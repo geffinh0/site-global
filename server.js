@@ -229,6 +229,9 @@ function fetchNews() {
 
 // ---------------------------------------------------------------- app
 const app = express();
+// Atrás de um proxy (nginx na VPS, por exemplo), TRUST_PROXY=1 faz o servidor ver o IP real de quem acessa,
+// para o limite de tentativas de senha valer por pessoa e não para o proxy inteiro.
+if (process.env.TRUST_PROXY) app.set('trust proxy', /^\d+$/.test(process.env.TRUST_PROXY) ? Number(process.env.TRUST_PROXY) : process.env.TRUST_PROXY);
 app.disable('x-powered-by');
 app.use(express.json({ limit: '1mb' }));
 
@@ -494,7 +497,7 @@ function runQueue() {
     progress.delete(v.id);
     if (!db.videos.includes(v)) { fs.rm(output, { force: true }, () => {}); return runQueue(); } // excluído no meio
     let outSize = 0;
-    try { outSize = fs.statSync(output).size; } catch { ok = false; error = 'O arquivo convertido sumiu. Envie o vídeo de novo.'; }
+    if (ok) { try { outSize = fs.statSync(output).size; } catch { ok = false; error = 'O arquivo convertido sumiu. Envie o vídeo de novo.'; } }
     if (ok) {
       v.file = outName;
       v.size = outSize;

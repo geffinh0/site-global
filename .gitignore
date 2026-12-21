@@ -3,3 +3,4 @@ data/
 logs/
 servico/WinSW*.exe
 servico/*.xml
+.env

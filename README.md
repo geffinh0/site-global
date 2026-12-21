@@ -67,6 +67,35 @@ A senha e a porta vêm do `configuracao.txt` ou das variáveis de ambiente
 `ADMIN_PASSWORD`, `PORT`, `DATA_DIR` (pasta dos vídeos, padrão `./data`) e
 `MAX_UPLOAD_MB` (padrão `2560`).
 
+## Ambiente de teste numa VPS com Docker
+
+Para testar e validar com um link público (por exemplo `tv.seunome.duckdns.org`).
+
+```bash
+git clone https://github.com/geffinh0/site-global.git /opt/painel-tv
+cd /opt/painel-tv
+echo "ADMIN_PASSWORD=$(openssl rand -base64 18)" > .env   # anote a senha: cat .env
+mkdir -p data && chown 1000:1000 data
+docker compose up -d --build
+curl -s localhost:3100/api/state | head -c 80                # deve responder JSON
+```
+
+O container escuta só em `127.0.0.1:3100`. O acesso público passa pelo nginx (ou outro proxy) da VPS,
+com HTTPS. No nginx, o bloco do site precisa permitir envios grandes e não segurar o upload na memória:
+
+```nginx
+client_max_body_size 2600m;
+proxy_request_buffering off;
+proxy_read_timeout 3h;
+proxy_send_timeout 3h;
+proxy_set_header Host $host;
+proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+proxy_set_header X-Forwarded-Proto $scheme;
+```
+
+Para atualizar depois de mudanças no GitHub: `cd /opt/painel-tv && git pull && docker compose up -d --build`.
+Os vídeos e as configurações ficam em `/opt/painel-tv/data` e não se perdem ao atualizar.
+
 ## O que o painel faz
 
 - **Vídeos:** enviar (arrastando), definir data de início e fim, reordenar, pausar,

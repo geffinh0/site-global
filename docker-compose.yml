@@ -1,0 +1,14 @@
+# Ambiente de teste na VPS. A senha fica no arquivo .env (não vai para o Git):
+#   ADMIN_PASSWORD=uma-senha-forte
+services:
+  painel-tv:
+    build: .
+    container_name: painel_tv
+    restart: unless-stopped
+    environment:
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:?defina ADMIN_PASSWORD no arquivo .env}
+      TRUST_PROXY: "1"
+    volumes:
+      - ./data:/data
+    ports:
+      - "127.0.0.1:3100:3000"   # só para testar na própria VPS; o acesso público passa pelo nginx
