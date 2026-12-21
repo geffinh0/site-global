@@ -5,6 +5,7 @@ services:
     build: .
     container_name: painel_tv
     restart: unless-stopped
+    cpus: "1.0"   # a conversão de vídeo usa no máximo 1 núcleo, para não deixar os outros sites da VPS lentos
     environment:
       ADMIN_PASSWORD: ${ADMIN_PASSWORD:?defina ADMIN_PASSWORD no arquivo .env}
       TRUST_PROXY: "1"
