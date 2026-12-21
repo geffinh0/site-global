@@ -1,0 +1,429 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Global Care · TV</title>
+<link rel="stylesheet" href="/assets/fonts.css">
+<style>
+  :root {
+    --red: #EF292A;
+    --red-dark: #C81F21;
+    --gray: #949DA4;
+    --gray-dark: #5B636A;
+    --ink: #2E3438;
+    --line: #E6E9EB;
+    --serif: 'Libre Baskerville', Georgia, 'Times New Roman', serif;
+    --sans: 'Montserrat', 'Segoe UI', Arial, sans-serif;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 100%; height: 100%; overflow: hidden; background: #000; cursor: none; }
+  body { font-family: var(--sans); color: var(--ink); -webkit-font-smoothing: antialiased; }
+
+  /* Palco fixo 1080x1920 (TV na vertical), escalado para caber na tela.
+     Faixa branca de informações (474 px) + destaque 1080x1350 (4:5) + notícias (96 px) */
+  #stage { position: absolute; left: 50%; top: 50%; width: 1080px; height: 1920px; background: #fff; overflow: hidden; }
+
+  header {
+    position: absolute; left: 56px; right: 56px; top: 0; height: 128px;
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  header .logo { height: 78px; }
+  header .marcas { height: 38px; }
+
+  .now {
+    position: absolute; left: 56px; right: 56px; top: 128px; height: 222px;
+    display: flex; align-items: center; justify-content: space-between; gap: 40px;
+  }
+  .clock { font-weight: 300; font-size: 168px; line-height: .86; letter-spacing: -6px; font-variant-numeric: tabular-nums; display: flex; align-items: baseline; margin-left: -8px; }
+  .clock .colon { color: var(--red); margin: 0 4px; position: relative; top: -12px; animation: blink 2s steps(1) infinite; }
+  @keyframes blink { 50% { opacity: .2; } }
+  .date { margin-top: 20px; font-size: 29px; font-weight: 500; color: var(--gray-dark); white-space: nowrap; }
+  .date b { color: var(--red); font-weight: 700; }
+
+  .weather { display: flex; align-items: center; gap: 18px; text-align: right; flex: none; }
+  .weather .icon { width: 116px; height: 116px; flex: none; }
+  .w-temp { font-size: 104px; font-weight: 300; line-height: .9; letter-spacing: -4px; }
+  .w-temp sup { font-size: 42px; color: var(--red); font-weight: 600; vertical-align: top; position: relative; top: 8px; margin-left: 4px; letter-spacing: 0; }
+  .w-desc { font-size: 26px; font-weight: 600; margin-top: 14px; white-space: nowrap; }
+  .w-city { font-size: 22px; font-weight: 500; color: var(--gray); margin-top: 4px; white-space: nowrap; }
+
+  .strip {
+    position: absolute; left: 56px; right: 56px; top: 360px; height: 104px;
+    display: flex; align-items: center; border-top: 2px solid var(--line);
+  }
+  .strip > div { flex: 1; height: 64px; display: flex; flex-direction: column; justify-content: center; align-items: center; }
+  .strip > div + div { border-left: 2px solid var(--line); }
+  .strip > .rate:first-of-type { border-left-color: var(--gray); }
+  .fc .d { font-size: 21px; font-weight: 600; color: var(--gray-dark); }
+  .fc .row { display: flex; align-items: center; gap: 8px; margin-top: 2px; }
+  .fc svg { width: 40px; height: 40px; }
+  .fc .t { font-size: 25px; font-weight: 600; }
+  .fc .t small { color: var(--gray); font-weight: 500; font-size: 22px; margin-left: 6px; }
+  .rate .lbl { font-size: 21px; font-weight: 600; color: var(--gray-dark); }
+  .rate .val { font-size: 31px; font-weight: 600; font-variant-numeric: tabular-nums; display: flex; align-items: baseline; gap: 10px; }
+  .rate .val small { font-size: 19px; color: var(--gray); font-weight: 600; }
+  .rate .chg { font-size: 18px; font-weight: 700; }
+  .up { color: #1E9E5A; } .down { color: var(--red); }
+
+  /* Área de destaque: exatamente 1080x1350 (4:5), sem bordas */
+  .feature { position: absolute; left: 0; top: 474px; width: 1080px; height: 1350px; overflow: hidden; background: #1F2427; }
+  .feature video {
+    position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain;
+    opacity: 0; transition: opacity .8s ease;
+  }
+  .feature video.on { opacity: 1; }
+  .feature .progress { position: absolute; left: 0; bottom: 0; height: 6px; width: 0; background: var(--red); z-index: 3; }
+  .feature .pager { position: absolute; left: 0; right: 0; bottom: 34px; display: flex; justify-content: center; gap: 10px; z-index: 3; }
+  .feature .pager i { width: 12px; height: 12px; border-radius: 6px; background: rgba(255,255,255,.45); transition: width .4s, background .4s; }
+  .feature .pager i.on { background: #fff; width: 40px; }
+
+  /* Cartões de texto: aparecem quando não há vídeo no ar */
+  .notices {
+    position: absolute; inset: 0; z-index: 2; transition: opacity .8s;
+    background:
+      linear-gradient(165deg, #F2393A 0%, var(--red) 45%, #B81A1C 100%);
+  }
+  .notices::after { content: ''; position: absolute; right: -190px; bottom: -170px; width: 760px; height: 760px; background: url(/assets/simbolo.png) no-repeat center / contain; filter: brightness(0) invert(1); opacity: .1; }
+  .notices.hide { opacity: 0; pointer-events: none; }
+  .notices.empty::after { right: auto; bottom: auto; left: 50%; top: 50%; width: 460px; height: 460px; transform: translate(-50%,-50%); opacity: .95; }
+  .notice {
+    position: absolute; inset: 0; padding: 120px 96px 160px; display: flex; flex-direction: column; justify-content: center;
+    color: #fff; opacity: 0; transform: translateY(24px); transition: opacity .9s ease, transform .9s ease;
+  }
+  .notice.show { opacity: 1; transform: none; }
+  .notice .kind { display: inline-flex; align-items: center; gap: 14px; font-size: 28px; font-weight: 700; color: var(--red); background: #fff; padding: 14px 30px 14px 22px; border-radius: 48px; align-self: flex-start; }
+  .notice .kind svg { width: 34px; height: 34px; }
+  .notice h2 { font-family: var(--serif); font-weight: 700; font-size: 86px; line-height: 1.12; margin-top: 52px; letter-spacing: -1px; }
+  .notice p { font-size: 42px; line-height: 1.45; margin-top: 36px; color: rgba(255,255,255,.88); font-weight: 500; max-width: 860px; }
+
+  /* Faixa de notícias */
+  .ticker {
+    position: absolute; left: 0; right: 0; bottom: 0; height: 96px;
+    background: var(--ink); color: #fff; display: flex; align-items: center; overflow: hidden;
+  }
+  .ticker .tag {
+    flex: none; margin-left: 40px; height: 56px; display: flex; align-items: center; gap: 12px;
+    padding: 0 26px; border-radius: 28px; background: var(--red); font-weight: 700; font-size: 25px; position: relative; z-index: 2;
+  }
+  .ticker .tag small { font-weight: 500; opacity: .85; font-size: 19px; }
+  .ticker .tag small:empty { display: none; }
+  .ticker .track-wrap {
+    flex: 1; overflow: hidden; height: 100%; display: flex; align-items: center;
+    -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 60px, #000 calc(100% - 60px), transparent);
+            mask-image: linear-gradient(90deg, transparent 0, #000 60px, #000 calc(100% - 60px), transparent);
+  }
+  .ticker .track { display: inline-flex; white-space: nowrap; font-size: 31px; font-weight: 500; will-change: transform; padding-left: 40px; }
+  .ticker .track span { display: inline-flex; align-items: center; }
+  .ticker .track span::after { content: ''; width: 10px; height: 10px; border-radius: 50%; background: var(--red); margin: 0 40px; }
+
+  .offline { position: absolute; right: 56px; top: 104px; font-size: 17px; color: var(--gray-dark); font-weight: 600; display: none; align-items: center; gap: 8px; }
+  .offline::before { content: ''; width: 10px; height: 10px; border-radius: 50%; background: #E0A21B; }
+  .offline.on { display: flex; }
+  .hint {
+    position: absolute; left: 50%; top: 520px; transform: translateX(-50%); z-index: 60; white-space: nowrap;
+    background: rgba(0,0,0,.72); color: #fff; padding: 14px 28px; border-radius: 40px; font-size: 22px; display: none;
+  }
+  .hint.on { display: block; }
+  @media (prefers-reduced-motion: reduce) { .clock .colon { animation: none; } .notice { transform: none; } }
+</style>
+</head>
+<body>
+<div id="stage">
+  <header>
+    <img class="logo" src="/assets/logo-texto.png" alt="Grupo Global Care · Health Solutions">
+    <img class="marcas" src="/assets/marcas.png" alt="Global Care · Global Kids · Global DN">
+  </header>
+  <div class="offline" id="offline">Sem conexão · últimos dados</div>
+
+  <section class="now">
+    <div>
+      <div class="clock"><span id="hh">--</span><span class="colon">:</span><span id="mm">--</span></div>
+      <div class="date" id="date"></div>
+    </div>
+    <div class="weather">
+      <div class="icon" id="w-icon"></div>
+      <div>
+        <div class="w-temp" id="w-temp">--<sup>°C</sup></div>
+        <div class="w-desc" id="w-desc">Carregando clima…</div>
+        <div class="w-city" id="w-city"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="strip" id="strip"></section>
+
+  <section class="feature" id="feature">
+    <video id="vA" playsinline muted preload="auto"></video>
+    <video id="vB" playsinline muted preload="auto"></video>
+    <div class="notices" id="notices"></div>
+    <div class="pager" id="pager"></div>
+    <div class="progress" id="progress"></div>
+  </section>
+
+  <div class="ticker">
+    <div class="tag">Notícias<small id="news-src"></small></div>
+    <div class="track-wrap"><div class="track" id="track"></div></div>
+  </div>
+
+  <div class="hint" id="hint">Pressione OK no controle para ativar o som</div>
+</div>
+
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s ?? '').replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
+  let state = null;   // /api/state
+  let info = null;    // /api/info
+  let lastVersion = null;
+
+  // ---------------------------------------------------------- escala do palco
+  function fit() {
+    const s = Math.min(innerWidth / 1080, innerHeight / 1920);
+    $('stage').style.transform = `translate(-50%,-50%) scale(${s})`;
+  }
+  addEventListener('resize', fit); fit();
+
+  // ---------------------------------------------------------- relógio
+  const tz = () => state?.config?.timezone || 'America/Sao_Paulo';
+  function tick() {
+    const now = new Date();
+    const p = Object.fromEntries(new Intl.DateTimeFormat('pt-BR', {
+      timeZone: tz(), hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false,
+    }).formatToParts(now).map((x) => [x.type, x.value]));
+    $('hh').textContent = p.hour; $('mm').textContent = p.minute;
+    const wd = new Intl.DateTimeFormat('pt-BR', { timeZone: tz(), weekday: 'long' }).format(now);
+    const d = new Intl.DateTimeFormat('pt-BR', { timeZone: tz(), day: 'numeric', month: 'long', year: 'numeric' }).format(now);
+    const html = `<b>${wd.charAt(0).toUpperCase() + wd.slice(1)}</b>, ${d.replace(/ de \d{4}$/, '')}`;
+    if ($('date').innerHTML !== html) $('date').innerHTML = html;
+    // recarrega todo dia às 04:00 para manter a TV estável
+    if (p.hour === '04' && p.minute === '00' && p.second === '00') setTimeout(() => location.reload(), 1500);
+  }
+  setInterval(tick, 1000); tick();
+
+  // ---------------------------------------------------------- ícones de clima (códigos WMO)
+  const C = { red: '#EF292A', gray: '#949DA4', light: '#C9CED2', blue: '#4A90C8' };
+  const sun = (cx = 50, cy = 50, r = 18) => `<circle cx="${cx}" cy="${cy}" r="${r}" fill="${C.red}"/>` +
+    [...Array(8)].map((_, i) => { const a = i * Math.PI / 4, r1 = r + 8, r2 = r + 17;
+      return `<line x1="${cx + Math.cos(a) * r1}" y1="${cy + Math.sin(a) * r1}" x2="${cx + Math.cos(a) * r2}" y2="${cy + Math.sin(a) * r2}" stroke="${C.red}" stroke-width="5" stroke-linecap="round"/>`; }).join('');
+  const moon = () => `<path d="M62 22a30 30 0 1 0 16 52A26 26 0 0 1 62 22z" fill="${C.gray}"/>`;
+  const cloud = (fill = C.gray, dy = 0) => `<path transform="translate(0 ${dy})" d="M30 78h44a16 16 0 0 0 0-32 22 22 0 0 0-42-4A18 18 0 0 0 30 78z" fill="${fill}"/>`;
+  const drops = (n = 3) => [...Array(n)].map((_, i) => `<line x1="${36 + i * 14}" y1="86" x2="${32 + i * 14}" y2="96" stroke="${C.blue}" stroke-width="5" stroke-linecap="round"/>`).join('');
+  function icon(code, isDay = true) {
+    let g;
+    if (code === 0) g = isDay ? sun() : moon();
+    else if (code <= 2) g = (isDay ? sun(38, 36, 15) : `<g transform="translate(-14 -14) scale(.8)">${moon()}</g>`) + cloud(C.gray, 6);
+    else if (code === 3) g = cloud(C.light, -8) + cloud(C.gray, 4);
+    else if (code === 45 || code === 48) g = [30, 46, 62, 78].map((y, i) => `<line x1="${16 + (i % 2) * 8}" y1="${y}" x2="${84 - (i % 2) * 8}" y2="${y}" stroke="${C.gray}" stroke-width="6" stroke-linecap="round"/>`).join('');
+    else if (code >= 95) g = cloud(C.gray, -8) + `<path d="M52 70 40 88h12l-6 14 18-22H52l6-10z" fill="${C.red}"/>`;
+    else if ((code >= 71 && code <= 77) || code === 85 || code === 86) g = cloud(C.gray, -8) + [36, 50, 64].map((x) => `<circle cx="${x}" cy="90" r="4" fill="${C.light}"/>`).join('');
+    else g = cloud(C.gray, -8) + drops(code >= 63 && code !== 80 ? 4 : 3);
+    return `<svg viewBox="0 0 100 104" xmlns="http://www.w3.org/2000/svg">${g}</svg>`;
+  }
+  function describe(code) {
+    if (code === 0) return 'Céu limpo';
+    if (code === 1) return 'Predomínio de sol';
+    if (code === 2) return 'Parcialmente nublado';
+    if (code === 3) return 'Nublado';
+    if (code === 45 || code === 48) return 'Neblina';
+    if (code >= 51 && code <= 57) return 'Garoa';
+    if (code >= 61 && code <= 67) return code >= 65 ? 'Chuva forte' : 'Chuva';
+    if (code >= 71 && code <= 77) return 'Neve';
+    if (code >= 80 && code <= 82) return 'Pancadas de chuva';
+    if (code >= 95) return 'Tempestade';
+    return '—';
+  }
+
+  // ---------------------------------------------------------- clima, cotações e notícias
+  const fmt = (n, d = 0) => Number(n).toLocaleString('pt-BR', { minimumFractionDigits: d, maximumFractionDigits: d });
+  function renderInfo() {
+    const cfg = state?.config || {};
+    $('w-city').textContent = [cfg.cityName, cfg.cityRegion].filter(Boolean).join(' · ');
+    const w = info?.weather;
+    if (w) {
+      $('w-icon').innerHTML = icon(w.code, w.isDay);
+      $('w-temp').innerHTML = `${fmt(w.temp)}<sup>°C</sup>`;
+      $('w-desc').textContent = describe(w.code);
+    }
+    const cells = [];
+    const days = w ? w.daily.slice(1, cfg.showRates === false ? 6 : 4) : [];
+    for (const d of days) {
+      const wd = new Intl.DateTimeFormat('pt-BR', { weekday: 'short', timeZone: 'UTC' }).format(new Date(d.date + 'T12:00:00Z')).replace('.', '');
+      const wdc = wd.charAt(0).toUpperCase() + wd.slice(1);
+      cells.push(`<div class="fc"><div class="d">${wdc}</div><div class="row">${icon(d.code)}<div class="t">${fmt(d.max)}°<small>${fmt(d.min)}°</small></div></div></div>`);
+    }
+    const r = info?.rates;
+    if (cfg.showRates !== false) {
+      for (const [k, lbl] of [['USD', 'Dólar'], ['EUR', 'Euro']]) {
+        const x = r?.[k];
+        cells.push(`<div class="rate"><div class="lbl">${lbl}</div><div class="val"><small>R$</small>${x ? fmt(x.bid, 2) : '--'}</div>` +
+          (x ? `<div class="chg ${x.pct >= 0 ? 'up' : 'down'}">${x.pct >= 0 ? '▲' : '▼'} ${fmt(Math.abs(x.pct), 2)}%</div>` : '') + '</div>');
+      }
+    }
+    $('strip').innerHTML = cells.join('');
+    $('strip').style.visibility = cells.length ? '' : 'hidden';
+    $('news-src').textContent = cfg.newsLabel || '';
+    renderTicker(info?.news || []);
+  }
+
+  let tickerKey = null, tickerX = 0, tickerW = 0, lastT = 0;
+  function renderTicker(items) {
+    const key = items.join('|');
+    if (key === tickerKey) return;
+    tickerKey = key;
+    const list = items.length ? items : ['Grupo Global Care · Health Solutions'];
+    const one = list.map((t) => `<span>${esc(t)}</span>`).join('');
+    $('track').innerHTML = one + one; // duplicado para rolar sem emenda
+    tickerW = $('track').scrollWidth / 2; tickerX = 0;
+  }
+  function scroll(t) {
+    const dt = lastT ? Math.min(100, t - lastT) : 16; lastT = t;
+    if (tickerW) {
+      tickerX -= dt * 0.09;
+      if (-tickerX >= tickerW) tickerX += tickerW;
+      $('track').style.transform = `translateX(${tickerX}px)`;
+    }
+    requestAnimationFrame(scroll);
+  }
+  requestAnimationFrame(scroll);
+
+  // ---------------------------------------------------------- cartões de texto (só quando não há vídeo)
+  const KIND = {
+    saude: { label: 'Dica de saúde', svg: '<path d="M17 30S3 21 3 11.5A7.5 7.5 0 0 1 17 7a7.5 7.5 0 0 1 14 4.5C31 21 17 30 17 30z" fill="#EF292A"/>' },
+    aviso: { label: 'Comunicado', svg: '<circle cx="17" cy="17" r="14" fill="#EF292A"/><rect x="15" y="8" width="4" height="12" rx="2" fill="#fff"/><circle cx="17" cy="25" r="2.4" fill="#fff"/>' },
+    aniversario: { label: 'Aniversariantes', svg: '<rect x="5" y="15" width="24" height="16" rx="3" fill="#EF292A"/><rect x="15" y="6" width="4" height="9" fill="#EF292A"/><circle cx="17" cy="5" r="3" fill="#EF292A"/>' },
+  };
+  let noticeIdx = -1, noticeTimer = null, noticeKey = '';
+  function renderNotices() {
+    const list = state?.notices || [];
+    const key = JSON.stringify(list);
+    if (key === noticeKey) return;
+    noticeKey = key;
+    $('notices').classList.toggle('empty', !list.length);
+    $('notices').innerHTML = list.map((n) => {
+      const k = KIND[n.kind] || KIND.aviso;
+      return `<div class="notice"><div class="kind"><svg viewBox="0 0 34 34">${k.svg}</svg>${k.label}</div>` +
+        (n.title ? `<h2>${esc(n.title)}</h2>` : '') + (n.text ? `<p>${esc(n.text)}</p>` : '') + '</div>';
+    }).join('');
+    noticeIdx = -1;
+    if (!playing) startNotices();
+  }
+  function startNotices() {
+    clearTimeout(noticeTimer);
+    $('notices').classList.remove('hide');
+    const els = [...$('notices').children];
+    if (!els.length) { setPager(0, 0); return; }
+    noticeIdx = (noticeIdx + 1) % els.length;
+    els.forEach((el, i) => el.classList.toggle('show', i === noticeIdx));
+    setPager(els.length, noticeIdx);
+    noticeTimer = setTimeout(startNotices, (state?.config?.slideSeconds || 12) * 1000);
+  }
+  function stopNotices() { clearTimeout(noticeTimer); $('notices').classList.add('hide'); }
+  function setPager(n, i) {
+    $('pager').innerHTML = n > 1 ? [...Array(n)].map((_, j) => `<i class="${j === i ? 'on' : ''}"></i>`).join('') : '';
+  }
+
+  // ---------------------------------------------------------- vídeos em destaque (playlist contínua)
+  // Dois players: enquanto um toca, o outro já carrega o próximo, e a troca é com fade.
+  let cur = $('vA'), nxt = $('vB');
+  let playing = false, forcedNext = null, soundOk = false;
+  let idx = Number(localStorage.getItem('gc_idx') || 0);
+  const vids = () => state?.videos || [];
+
+  function nextVideo() {
+    if (forcedNext) { const v = forcedNext; forcedNext = null; return v; }
+    const list = vids(); if (!list.length) return null;
+    idx = idx % list.length;
+    const v = list[idx];
+    idx = (idx + 1) % list.length;
+    localStorage.setItem('gc_idx', idx);
+    return v;
+  }
+  function preload(v) {
+    if (v && nxt.dataset.url !== v.url) { nxt.dataset.url = v.url; nxt.src = v.url; nxt.load(); }
+  }
+  function playVideo(v) {
+    if (!v) {
+      playing = false; cur.classList.remove('on'); cur.pause();
+      $('progress').style.width = 0; startNotices(); return;
+    }
+    playing = true; stopNotices();
+    // se o próximo já estava pré-carregado no outro player, troca os dois
+    if (nxt.dataset.url === v.url && cur.dataset.url !== v.url) [cur, nxt] = [nxt, cur];
+    else if (cur.dataset.url !== v.url) { cur.dataset.url = v.url; cur.src = v.url; }
+    nxt.classList.remove('on'); nxt.pause();
+    cur.currentTime = 0;
+    cur.muted = !soundOk;
+    cur.classList.add('on');
+    const list = vids();
+    setPager(list.length, list.findIndex((x) => x.url === v.url));
+    cur.play().catch(() => {
+      cur.muted = true;
+      if (!soundOk) { $('hint').classList.add('on'); setTimeout(() => $('hint').classList.remove('on'), 8000); }
+      cur.play().catch(() => setTimeout(advance, 3000));
+    });
+    if (list.length > 1) preload(list[idx % list.length]); // carrega o próximo em segundo plano
+  }
+  function advance() { playVideo(nextVideo()); }
+  for (const v of [$('vA'), $('vB')]) {
+    v.addEventListener('ended', () => { if (v === cur) advance(); });
+    v.addEventListener('error', () => { if (v === cur && playing) setTimeout(advance, 1000); });
+    v.addEventListener('timeupdate', () => { if (v === cur && v.duration) $('progress').style.width = (v.currentTime / v.duration * 100) + '%'; });
+  }
+  const unlock = () => { soundOk = true; cur.muted = false; $('hint').classList.remove('on'); };
+  addEventListener('keydown', unlock); addEventListener('click', unlock);
+
+  function syncPlaylist() {
+    const list = vids();
+    if (!playing) { if (list.length) advance(); return; }
+    // o vídeo atual saiu do ar (pausado, excluído ou venceu): pula para o próximo
+    if (!list.some((v) => v.url === cur.dataset.url)) advance();
+  }
+
+  // ---------------------------------------------------------- sincronização com o servidor
+  let lastPlayNow;
+  async function loadState() {
+    try {
+      const r = await fetch('/api/state', { cache: 'no-store' });
+      const s = await r.json();
+      const first = !state;
+      state = s;
+      localStorage.setItem('gc_state', JSON.stringify(s));
+      $('offline').classList.remove('on');
+      if (s.version !== lastVersion) {
+        lastVersion = s.version;
+        renderNotices(); renderInfo(); syncPlaylist();
+      }
+      // "Passar agora" vindo do painel
+      const at = s.playNow?.at || null;
+      if (first) lastPlayNow = at;
+      else if (at && at !== lastPlayNow) {
+        lastPlayNow = at;
+        if (s.playNow.video) { forcedNext = s.playNow.video; advance(); }
+      }
+    } catch {
+      $('offline').classList.add('on');
+      if (!state) {
+        const saved = localStorage.getItem('gc_state');
+        if (saved) { state = JSON.parse(saved); renderNotices(); renderInfo(); syncPlaylist(); }
+      }
+    }
+  }
+  async function loadInfo() {
+    try {
+      const r = await fetch('/api/info', { cache: 'no-store' });
+      info = await r.json();
+      localStorage.setItem('gc_info', JSON.stringify(info));
+    } catch {
+      if (!info) info = JSON.parse(localStorage.getItem('gc_info') || 'null');
+    }
+    renderInfo();
+  }
+
+  loadState().then(loadInfo);
+  setInterval(loadState, 15 * 1000);
+  setInterval(loadInfo, 5 * 60 * 1000);
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,655 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Global Care · Painel da TV</title>
+<link rel="stylesheet" href="/assets/fonts.css">
+<style>
+  :root {
+    color-scheme: light;
+    --red: #EF292A; --red-dark: #C81F21; --red-soft: #FDEDED;
+    --gray: #949DA4; --gray-dark: #5B636A; --ink: #2E3438;
+    --line: #E4E7E9; --bg: #F4F5F6; --green: #178A4E; --amber: #A86F00; --blue: #2F6DB0;
+    --sans: 'Montserrat', 'Segoe UI', Arial, sans-serif; --serif: 'Libre Baskerville', Georgia, serif;
+    --shadow: 0 1px 2px rgba(46,52,56,.06), 0 8px 24px rgba(46,52,56,.05);
+  }
+  * { box-sizing: border-box; min-width: 0; }
+  html, body { height: 100%; }
+  body { margin: 0; font: 15px/1.5 var(--sans); color: var(--ink); background: var(--bg); overflow-x: clip; -webkit-font-smoothing: antialiased; }
+  button, input, select, textarea { font: inherit; color: inherit; }
+  [hidden] { display: none !important; }
+  svg.i { width: 18px; height: 18px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  :focus-visible { outline: 3px solid rgba(239,41,42,.45); outline-offset: 2px; }
+
+  /* ---------- login */
+  #login { min-height: 100%; display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); background: #fff; }
+  .brand {
+    position: relative; overflow: hidden; color: #fff; padding: 56px; display: flex; flex-direction: column; justify-content: flex-end;
+    background: linear-gradient(160deg, #F2393A, var(--red) 45%, #B81A1C);
+  }
+  .brand::after { content: ''; position: absolute; right: -14%; top: -12%; width: 78%; aspect-ratio: 1; background: url(/assets/simbolo.png) no-repeat center / contain; filter: brightness(0) invert(1); opacity: .14; }
+  .brand h2 { font-family: var(--serif); font-size: clamp(32px, 3.6vw, 48px); line-height: 1.1; margin: 0 0 14px; position: relative; z-index: 1; }
+  .brand p { margin: 0; font-size: 17px; max-width: 440px; opacity: .9; position: relative; z-index: 1; }
+  .login-side { display: grid; place-items: center; padding: 40px 24px; }
+  .login-card { width: 100%; max-width: 360px; }
+  .login-card img { width: 210px; margin-bottom: 40px; }
+  .login-card h1 { font-size: 24px; margin: 0 0 6px; font-weight: 700; }
+  .login-card .sub { margin: 0 0 28px; }
+  .login-card form { display: grid; gap: 14px; }
+  .err { color: var(--red-dark); font-size: 14px; font-weight: 600; min-height: 21px; }
+
+  /* ---------- topo */
+  .top { background: #fff; border-bottom: 1px solid var(--line); position: sticky; top: 0; z-index: 10; }
+  .top-in, nav, .wrap { max-width: 1240px; margin: 0 auto; padding-left: max(24px, env(safe-area-inset-left)); padding-right: max(24px, env(safe-area-inset-right)); }
+  .top-in { height: 72px; display: flex; align-items: center; gap: 20px; }
+  .top img { height: 40px; }
+  .top .title { font-weight: 600; color: var(--gray-dark); border-left: 1px solid var(--line); padding-left: 20px; white-space: nowrap; }
+  .top .spacer { flex: 1; }
+  nav { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; }
+  nav button { border: 0; background: none; height: 48px; padding: 0 16px; font-weight: 600; color: var(--gray-dark); cursor: pointer; border-bottom: 3px solid transparent; white-space: nowrap; display: inline-flex; align-items: center; gap: 8px; }
+  nav button:hover { color: var(--ink); }
+  nav button.on { color: var(--red); border-bottom-color: var(--red); }
+  .wrap { padding-top: 32px; padding-bottom: 80px; }
+  .head { margin-bottom: 24px; }
+  h2 { font-family: var(--serif); font-size: 28px; line-height: 1.15; margin: 0 0 8px; font-weight: 700; }
+  h3 { font-size: 16px; margin: 0 0 4px; font-weight: 700; }
+  .sub { color: var(--gray-dark); margin: 0; max-width: 680px; }
+  .panel { background: #fff; border: 1px solid var(--line); border-radius: 16px; padding: 24px; box-shadow: var(--shadow); }
+
+  /* ---------- controles */
+  label.f { display: grid; gap: 6px; font-weight: 600; font-size: 13px; color: var(--gray-dark); }
+  input[type=text], input[type=password], input[type=date], input[type=number], input[type=url], select, textarea {
+    width: 100%; min-height: 44px; border: 1px solid #D5DADD; border-radius: 10px; padding: 9px 12px; background: #fff; font-size: 16px; font-weight: 500; color: var(--ink);
+  }
+  input:hover, select:hover, textarea:hover { border-color: var(--gray); }
+  input:focus, select:focus, textarea:focus { outline: none; border-color: var(--red); box-shadow: 0 0 0 3px var(--red-soft); }
+  textarea { resize: vertical; min-height: 84px; line-height: 1.45; }
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; border: 1px solid var(--red); border-radius: 10px; padding: 0 18px; font-weight: 600; cursor: pointer; background: var(--red); color: #fff; white-space: nowrap; text-decoration: none; transition: background .15s, border-color .15s; }
+  .btn:hover { background: var(--red-dark); border-color: var(--red-dark); }
+  .btn:disabled { opacity: .45; cursor: default; background: var(--red); }
+  .btn.ghost { background: #fff; color: var(--ink); border-color: #D5DADD; }
+  .btn.ghost:hover { border-color: var(--gray); background: #F8F9FA; }
+  .btn.ghost:disabled { background: #fff; }
+  .btn.sm { min-height: 38px; padding: 0 14px; font-size: 14px; }
+  .icon-btn { border: 1px solid #D5DADD; background: #fff; border-radius: 10px; width: 38px; height: 38px; cursor: pointer; display: inline-grid; place-items: center; color: var(--gray-dark); transition: .15s; }
+  .icon-btn:hover { border-color: var(--gray); color: var(--ink); }
+  .icon-btn:disabled { opacity: .3; cursor: default; }
+  .icon-btn.danger:hover { color: var(--red); border-color: var(--red); background: var(--red-soft); }
+  .row { display: flex; gap: 12px; align-items: flex-end; flex-wrap: wrap; }
+  .hint { font-size: 13px; color: var(--gray-dark); margin: 6px 0 0; }
+  .hint b { color: var(--ink); }
+
+  /* ---------- vídeos: envio à esquerda, lista à direita */
+  .videos-grid { display: grid; grid-template-columns: 360px minmax(0, 1fr); gap: 24px; align-items: start; }
+  .upload { position: sticky; top: 144px; display: grid; gap: 16px; }
+  .drop { border: 1.5px dashed #C9CFD3; border-radius: 14px; padding: 28px 20px; text-align: center; cursor: pointer; transition: .2s; color: var(--gray-dark); background: #FAFBFB; display: grid; justify-items: center; gap: 8px; }
+  .drop:hover, .drop.over { border-color: var(--red); background: var(--red-soft); }
+  .drop .ic { width: 52px; height: 52px; border-radius: 50%; background: var(--red-soft); color: var(--red); display: grid; place-items: center; }
+  .drop .ic svg { width: 24px; height: 24px; }
+  .drop .t { font-weight: 600; color: var(--ink); }
+  .drop .t b { color: var(--red); }
+  .drop .hint { margin: 0; line-height: 1.5; }
+  .drop .file { font-weight: 600; color: var(--ink); font-size: 14px; word-break: break-all; }
+  .drop .file:empty { display: none; }
+  .dates2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .bar { height: 8px; background: var(--line); border-radius: 4px; overflow: hidden; }
+  .bar i { display: block; height: 100%; width: 0; background: var(--red); transition: width .2s; }
+  .disk { font-size: 13px; color: var(--gray-dark); display: grid; gap: 8px; border-top: 1px solid var(--line); padding-top: 16px; }
+  .disk .meter { height: 6px; background: var(--line); border-radius: 3px; overflow: hidden; }
+  .disk .meter i { display: block; height: 100%; background: var(--gray); }
+  .disk.low { color: var(--red-dark); font-weight: 600; }
+  .disk.low .meter i { background: var(--red); }
+
+  .list-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 4px 4px 14px; }
+  .list-head .count { font-size: 13px; color: var(--gray-dark); font-weight: 600; }
+  #videos { display: grid; gap: 12px; }
+  .vid { display: grid; grid-template-columns: 38px 112px minmax(0, 1fr); gap: 18px; align-items: start; padding: 16px; background: #fff; border: 1px solid var(--line); border-radius: 16px; box-shadow: var(--shadow); }
+  .vid .ord { display: grid; gap: 6px; align-self: center; }
+  .vid video, .vid .thumb { width: 112px; height: 140px; border-radius: 10px; background: #1F2427; object-fit: contain; display: block; }
+  .vid .thumb { background: #EEF0F1; display: grid; place-content: center; text-align: center; color: var(--gray-dark); font-weight: 600; font-size: 12px; padding: 10px; gap: 8px; }
+  .vid .thumb b { font-size: 22px; color: var(--blue); }
+  .vid .thumb.bad { background: var(--red-soft); color: var(--red-dark); }
+  .vid .thumb .pbar { width: 80px; height: 5px; background: #D9DDE0; border-radius: 3px; overflow: hidden; }
+  .vid .thumb .pbar i { display: block; height: 100%; background: var(--blue); transition: width .5s; }
+  .vid .info { display: grid; gap: 12px; }
+  .vid .line1 { display: flex; align-items: center; gap: 10px; }
+  .vid .line1 input.title { flex: 1; font-weight: 700; font-size: 16px; border-color: transparent; padding: 8px 10px; margin-left: -10px; }
+  .vid .line1 input.title:hover { border-color: #D5DADD; }
+  .vid .dates { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; color: var(--gray-dark); font-size: 14px; }
+  .vid .dates input { width: 158px; min-height: 40px; padding: 6px 10px; font-size: 15px; }
+  .vid .line3 { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .vid .meta { flex: 1; font-size: 13px; color: var(--gray-dark); display: flex; gap: 6px 14px; flex-wrap: wrap; align-items: center; min-width: 180px; }
+  .vid .meta a { color: var(--gray-dark); font-weight: 600; display: inline-flex; align-items: center; gap: 4px; text-decoration: none; border-bottom: 1px solid #C9CFD3; }
+  .vid .meta a:hover { color: var(--red); border-color: var(--red); }
+  .vid .meta a svg { width: 14px; height: 14px; }
+  .vid .verr { color: var(--red-dark); font-size: 13px; font-weight: 600; }
+  .pill { display: inline-flex; align-items: center; gap: 7px; font-size: 12px; font-weight: 700; padding: 5px 11px 5px 9px; border-radius: 20px; white-space: nowrap; }
+  .pill::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+  .pill.live { background: #E4F4EA; color: var(--green); }
+  .pill.live::before { box-shadow: 0 0 0 3px rgba(23,138,78,.18); }
+  .pill.wait { background: #FFF3D9; color: var(--amber); }
+  .pill.off { background: #EEF0F1; color: var(--gray-dark); }
+  .pill.proc { background: #E6EFF9; color: var(--blue); }
+  .pill.err { background: var(--red-soft); color: var(--red-dark); }
+  .empty { text-align: center; color: var(--gray-dark); padding: 48px 24px; background: #fff; border: 1px dashed #C9CFD3; border-radius: 16px; display: grid; justify-items: center; gap: 6px; }
+  .empty .ic { width: 52px; height: 52px; border-radius: 50%; background: #EEF0F1; display: grid; place-items: center; margin-bottom: 6px; }
+  .empty b { color: var(--ink); }
+
+  /* ---------- avisos */
+  #notices { display: grid; gap: 12px; }
+  .notice-ed { display: grid; grid-template-columns: 132px minmax(0, 1fr) auto; gap: 20px; padding: 16px; background: #fff; border: 1px solid var(--line); border-radius: 16px; box-shadow: var(--shadow); align-items: start; }
+  .notice-ed .mini { width: 132px; height: 165px; border-radius: 10px; padding: 14px 12px; color: #fff; background: linear-gradient(165deg, #F2393A, #B81A1C); display: flex; flex-direction: column; justify-content: center; gap: 8px; overflow: hidden; }
+  .notice-ed .mini .k { align-self: flex-start; background: #fff; color: var(--red); font-size: 9px; font-weight: 700; padding: 3px 8px; border-radius: 10px; }
+  .notice-ed .mini .h { font-family: var(--serif); font-weight: 700; font-size: 14px; line-height: 1.15; }
+  .notice-ed .mini .p { font-size: 9px; line-height: 1.35; opacity: .88; display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
+  .notice-ed .fields { display: grid; gap: 10px; }
+  .notice-ed .fields select { max-width: 240px; }
+  .notice-ed .acts { display: grid; gap: 6px; }
+  .bottom-bar { display: flex; justify-content: space-between; gap: 12px; margin-top: 16px; flex-wrap: wrap; }
+
+  /* ---------- configurações */
+  .cfg { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
+  .cfg .panel { display: grid; gap: 14px; align-content: start; }
+  .cfg .panel > p.hint { margin-top: -10px; }
+  .cities { display: grid; gap: 6px; }
+  .cities:empty { display: none; }
+  .cities button { text-align: left; border: 1px solid #D5DADD; background: #fff; border-radius: 10px; padding: 10px 12px; min-height: 44px; cursor: pointer; }
+  .cities button:hover { border-color: var(--red); background: var(--red-soft); }
+  .check { display: flex; gap: 10px; align-items: center; font-weight: 600; font-size: 14px; min-height: 44px; cursor: pointer; }
+  .check input { width: 20px; height: 20px; accent-color: var(--red); }
+  .save-row { margin-top: 20px; display: flex; justify-content: flex-end; }
+
+  /* ---------- prévia */
+  .pv-grid { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 40px; align-items: center; }
+  .tvframe { width: min(400px, 80vw); padding: 14px; background: #1B1E20; border-radius: 22px; box-shadow: 0 30px 60px rgba(46,52,56,.25); }
+  .preview { position: relative; width: 100%; aspect-ratio: 9/16; border-radius: 8px; overflow: hidden; background: #000; }
+  .preview iframe { position: absolute; left: 0; top: 0; width: 1080px; height: 1920px; border: 0; transform-origin: 0 0; }
+  .legend { display: grid; gap: 18px; max-width: 420px; }
+  .legend div { display: grid; grid-template-columns: 14px 1fr; gap: 14px; }
+  .legend i { width: 14px; border-radius: 4px; }
+  .legend b { display: block; }
+  .legend span { color: var(--gray-dark); font-size: 14px; }
+
+  #toast { position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%) translateY(20px); background: var(--ink); color: #fff; padding: 12px 22px; border-radius: 30px; font-weight: 600; opacity: 0; transition: .3s; pointer-events: none; z-index: 99; box-shadow: 0 10px 30px rgba(0,0,0,.2); max-width: calc(100% - 32px); }
+  #toast.on { opacity: 1; transform: translateX(-50%); }
+  #toast.bad { background: var(--red-dark); }
+
+  @media (max-width: 960px) {
+    .videos-grid, .cfg, .pv-grid { grid-template-columns: minmax(0, 1fr); }
+    .upload { position: static; }
+    .tvframe { margin: 0 auto; }
+  }
+  @media (max-width: 760px) {
+    #login { grid-template-columns: 1fr; }
+    .brand { display: none; }
+    .top .title, .top .open-tv span { display: none; }
+    .vid { grid-template-columns: 88px minmax(0, 1fr); gap: 14px; }
+    .vid .ord { grid-column: 1 / -1; grid-row: 2; display: flex; }
+    .vid video, .vid .thumb { width: 88px; height: 110px; }
+    .notice-ed { grid-template-columns: minmax(0, 1fr); }
+    .notice-ed .mini { display: none; }
+    .notice-ed .acts { display: flex; }
+  }
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body>
+
+<!-- LOGIN -->
+<section id="login" hidden>
+  <div class="brand">
+    <h2>Painel da TV</h2>
+    <p>Envie os vídeos da semana, programe as datas e acompanhe o que está passando na recepção.</p>
+  </div>
+  <div class="login-side">
+    <div class="login-card">
+      <img src="/assets/logo.png" alt="Grupo Global Care">
+      <h1>Entrar</h1>
+      <p class="sub">Acesso da equipe de marketing.</p>
+      <form id="login-form">
+        <label class="f">Senha<input type="password" id="pw" autocomplete="current-password" required autofocus></label>
+        <div class="err" id="login-err" role="alert"></div>
+        <button class="btn" type="submit">Entrar</button>
+      </form>
+    </div>
+  </div>
+</section>
+
+<!-- APP -->
+<section id="app" hidden>
+  <div class="top">
+    <div class="top-in">
+      <img src="/assets/logo-texto.png" alt="Grupo Global Care">
+      <div class="title">Painel da TV</div>
+      <div class="spacer"></div>
+      <a class="btn ghost sm open-tv" href="/tv" target="_blank" rel="noopener"><svg class="i" viewBox="0 0 24 24"><rect x="5" y="2" width="14" height="20" rx="2"/><path d="M10 18h4"/></svg><span>Abrir tela da TV</span></a>
+      <button class="btn ghost sm" id="logout">Sair</button>
+    </div>
+    <nav>
+      <button data-tab="videos" class="on">Vídeos</button>
+      <button data-tab="avisos">Avisos e dicas</button>
+      <button data-tab="config">Configurações</button>
+      <button data-tab="previa">Prévia</button>
+    </nav>
+  </div>
+
+  <div class="wrap">
+    <!-- VÍDEOS -->
+    <div data-pane="videos">
+      <div class="head">
+        <h2>Vídeos da semana</h2>
+        <p class="sub">Os vídeos passam em sequência, sem parar, no destaque da TV. Cada um sai do ar sozinho depois da data final.</p>
+      </div>
+      <div class="videos-grid">
+        <form class="panel upload" id="up-form">
+          <h3>Enviar vídeo</h3>
+          <div class="drop" id="drop" tabindex="0" role="button" aria-label="Escolher vídeo">
+            <div class="ic"><svg class="i" viewBox="0 0 24 24"><path d="M12 16V4M7 9l5-5 5 5"/><path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg></div>
+            <div class="t"><b>Escolha o vídeo</b> ou arraste aqui</div>
+            <p class="hint">MP4 ou MOV, até <b id="max-up">2,5 GB</b>. Formato ideal: vertical 4:5 (1080×1350), o mesmo do feed do Instagram.</p>
+            <div class="file" id="file-name"></div>
+            <input type="file" id="file" accept="video/*" hidden>
+          </div>
+          <label class="f">Nome do anúncio<input type="text" id="up-title" placeholder="Ex.: Campanha Dezembro Laranja"></label>
+          <div class="dates2">
+            <label class="f">Começa em<input type="date" id="up-start"></label>
+            <label class="f">Termina em<input type="date" id="up-end"></label>
+          </div>
+          <button class="btn" id="up-btn" type="submit" disabled>Enviar vídeo</button>
+          <div class="bar" id="up-bar" hidden><i></i></div>
+          <p class="hint" style="margin:0">O servidor converte sozinho para rodar leve na TV e guarda o arquivo original.</p>
+          <div class="disk" id="disk"></div>
+        </form>
+
+        <div>
+          <div class="list-head"><h3>Na programação</h3><span class="count" id="v-count"></span></div>
+          <div id="videos"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- AVISOS -->
+    <div data-pane="avisos" hidden>
+      <div class="head">
+        <h2>Avisos e dicas</h2>
+        <p class="sub">Cartões de texto que aparecem no destaque da TV quando não há nenhum vídeo no ar.</p>
+      </div>
+      <div id="notices"></div>
+      <div class="bottom-bar">
+        <button class="btn ghost" id="add-notice"><svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Adicionar cartão</button>
+        <button class="btn" id="save-notices">Salvar avisos</button>
+      </div>
+    </div>
+
+    <!-- CONFIG -->
+    <div data-pane="config" hidden>
+      <div class="head">
+        <h2>Configurações</h2>
+        <p class="sub">Ajustes da tela da TV. As mudanças chegam na TV em até 15 segundos.</p>
+      </div>
+      <div class="cfg">
+        <div class="panel">
+          <h3>Cidade do clima</h3>
+          <p class="hint">Atual: <b id="city-now"></b></p>
+          <form class="row" id="city-form">
+            <label class="f" style="flex:1;min-width:200px">Buscar cidade<input type="text" id="city-q" placeholder="Ex.: Campinas"></label>
+            <button class="btn ghost" type="submit">Buscar</button>
+          </form>
+          <div class="cities" id="cities"></div>
+        </div>
+
+        <div class="panel">
+          <h3>Notícias e cotações</h3>
+          <p class="hint">A faixa de notícias no rodapé da TV.</p>
+          <label class="f">Fonte de notícias
+            <select id="c-news-preset">
+              <option value="https://g1.globo.com/rss/g1/|g1">g1 · Brasil</option>
+              <option value="https://g1.globo.com/rss/g1/ciencia-e-saude/|g1 Saúde">g1 · Ciência e Saúde</option>
+              <option value="https://agenciabrasil.ebc.com.br/rss/ultimasnoticias/feed.xml|Agência Brasil">Agência Brasil</option>
+              <option value="custom">Outra (link RSS)…</option>
+              <option value="|">Desligar notícias</option>
+            </select>
+          </label>
+          <label class="f" id="c-news-custom-wrap" hidden>Link RSS<input type="url" id="c-news-url" placeholder="https://..."></label>
+          <label class="check"><input type="checkbox" id="c-rates"> Mostrar cotação do dólar e do euro</label>
+        </div>
+
+        <div class="panel">
+          <h3>Cartões de texto</h3>
+          <p class="hint">Quanto tempo cada aviso fica na tela.</p>
+          <label class="f">Tempo de cada cartão (segundos)<input type="number" id="c-slide" min="4" max="120"></label>
+        </div>
+
+        <div class="panel">
+          <h3>Limpeza automática</h3>
+          <p class="hint">Libera espaço no servidor. Use 0 para nunca apagar.</p>
+          <label class="f">Apagar vídeos vencidos há mais de (dias)<input type="number" id="c-ret" min="0" max="3650"></label>
+        </div>
+      </div>
+      <div class="save-row"><button class="btn" id="save-config">Salvar configurações</button></div>
+    </div>
+
+    <!-- PRÉVIA -->
+    <div data-pane="previa" hidden>
+      <div class="head">
+        <h2>Prévia</h2>
+        <p class="sub">É exatamente o que está passando na TV agora.</p>
+      </div>
+      <div class="pv-grid">
+        <div class="tvframe"><div class="preview" id="preview"><iframe id="pv" title="Prévia da TV"></iframe></div></div>
+        <div class="legend">
+          <div><i style="background:#2E3438"></i><p style="margin:0"><b>Relógio, clima e cotações</b><span>Atualizam sozinhos pela internet. Sem conexão, a TV mostra os últimos dados.</span></p></div>
+          <div><i style="background:var(--red)"></i><p style="margin:0"><b>Destaque (1080×1350)</b><span>Os vídeos no ar, um depois do outro. Sem vídeo, passam os avisos e dicas.</span></p></div>
+          <div><i style="background:var(--gray)"></i><p style="margin:0"><b>Notícias</b><span>A fonte é escolhida em Configurações.</span></p></div>
+          <p class="hint" style="margin:0">Para colocar um vídeo na frente, use “Passar agora” na aba Vídeos. A TV troca em até 15 segundos.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div id="toast" role="status"></div>
+
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  let data = null;
+  const svg = (d) => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
+  const I = {
+    up: svg('<path d="M6 15l6-6 6 6"/>'), down: svg('<path d="M6 9l6 6 6-6"/>'),
+    play: svg('<path d="M7 4.5v15l12-7.5z" fill="currentColor" stroke="none"/>'),
+    pause: svg('<path d="M8 5v14M16 5v14"/>'), resume: svg('<path d="M5 12a7 7 0 1 0 2-5M5 4v4h4"/>'),
+    del: svg('<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>'), dl: svg('<path d="M12 4v11M7 10l5 5 5-5M5 20h14"/>'),
+    film: svg('<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M4 8h16M4 16h16M9 3v5M15 3v5M9 16v5M15 16v5"/>'),
+  };
+
+  function toast(msg, bad) {
+    const t = $('toast'); t.textContent = msg; t.className = 'on' + (bad ? ' bad' : '');
+    clearTimeout(t._h); t._h = setTimeout(() => (t.className = ''), 2800);
+  }
+  async function api(method, url, body) {
+    const r = await fetch(url, { method, headers: body ? { 'Content-Type': 'application/json' } : {}, body: body ? JSON.stringify(body) : undefined });
+    if (r.status === 401) { showLogin(); throw new Error('Sessão expirada'); }
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(j.error || 'Erro');
+    return j;
+  }
+
+  // ------------------------------------------------ login
+  function showLogin() { $('app').hidden = true; $('login').hidden = false; $('pw').focus(); }
+  $('login-form').onsubmit = async (e) => {
+    e.preventDefault(); $('login-err').textContent = '';
+    const r = await fetch('/api/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ password: $('pw').value }) });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) { $('login-err').textContent = j.error || 'Erro ao entrar'; return; }
+    $('pw').value = ''; boot();
+  };
+  $('logout').onclick = async () => { await fetch('/api/logout', { method: 'POST' }); showLogin(); };
+
+  async function boot() {
+    try { data = await api('GET', '/api/admin/data'); } catch { return; }
+    $('login').hidden = true; $('app').hidden = false;
+    renderVideos(); renderNotices(); renderConfig();
+  }
+  async function refresh() { data = await api('GET', '/api/admin/data'); renderVideos(); }
+
+  // ------------------------------------------------ abas
+  document.querySelectorAll('nav button').forEach((b) => b.onclick = () => {
+    document.querySelectorAll('nav button').forEach((x) => x.classList.toggle('on', x === b));
+    document.querySelectorAll('[data-pane]').forEach((p) => p.hidden = p.dataset.pane !== b.dataset.tab);
+    if (b.dataset.tab === 'previa') { if (!$('pv').src) $('pv').src = '/tv'; fitPreview(); }
+  });
+  function fitPreview() { const w = $('preview').clientWidth; $('pv').style.transform = `scale(${w / 1080})`; }
+  addEventListener('resize', fitPreview);
+
+  // ------------------------------------------------ upload
+  const iso = (d) => d.toISOString().slice(0, 10);
+  function resetDates() {
+    const t = new Date(); t.setMinutes(t.getMinutes() - t.getTimezoneOffset());
+    const e = new Date(t); e.setDate(e.getDate() + 6);
+    $('up-start').value = iso(t); $('up-end').value = iso(e);
+  }
+  resetDates();
+  let file = null;
+  const pick = (f) => {
+    if (!f) return;
+    if (!f.type.startsWith('video/') && !/\.(mp4|m4v|mov|webm)$/i.test(f.name)) return toast('Escolha um arquivo de vídeo (MP4 ou MOV)', true);
+    if (data && f.size > data.maxUploadMb * 1048576) return toast(`O vídeo tem ${fmtBytes(f.size)}. O limite é ${fmtBytes(data.maxUploadMb * 1048576)}.`, true);
+    file = f; $('file-name').textContent = `${f.name} · ${fmtBytes(f.size)}`;
+    if (!$('up-title').value) $('up-title').value = f.name.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ');
+    $('up-btn').disabled = false;
+  };
+  $('drop').onclick = () => $('file').click();
+  $('drop').onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); $('file').click(); } };
+  $('file').onchange = () => pick($('file').files[0]);
+  $('drop').ondragover = (e) => { e.preventDefault(); $('drop').classList.add('over'); };
+  $('drop').ondragleave = () => $('drop').classList.remove('over');
+  $('drop').ondrop = (e) => { e.preventDefault(); $('drop').classList.remove('over'); pick(e.dataTransfer.files[0]); };
+
+  $('up-form').onsubmit = (e) => {
+    e.preventDefault();
+    if (!file) return;
+    if ($('up-end').value && $('up-start').value > $('up-end').value) return toast('A data final é antes da inicial', true);
+    const fd = new FormData();
+    fd.append('title', $('up-title').value); fd.append('start', $('up-start').value); fd.append('end', $('up-end').value);
+    fd.append('file', file);
+    const xhr = new XMLHttpRequest();
+    xhr.open('POST', '/api/admin/videos');
+    $('up-bar').hidden = false; $('up-btn').disabled = true; $('up-btn').textContent = 'Enviando… 0%';
+    xhr.upload.onprogress = (ev) => {
+      if (!ev.lengthComputable) return;
+      const p = Math.round(ev.loaded / ev.total * 100);
+      $('up-bar').firstElementChild.style.width = p + '%'; $('up-btn').textContent = `Enviando… ${p}%`;
+    };
+    xhr.onloadend = async () => {
+      $('up-bar').hidden = true; $('up-bar').firstElementChild.style.width = 0; $('up-btn').textContent = 'Enviar vídeo';
+      if (xhr.status === 401) return showLogin();
+      if (xhr.status !== 200) { $('up-btn').disabled = false; let m = 'Falha no envio'; try { m = JSON.parse(xhr.responseText).error || m; } catch {} return toast(m, true); }
+      file = null; $('file').value = ''; $('file-name').textContent = ''; $('up-title').value = ''; resetDates();
+      toast('Vídeo enviado! Convertendo para a TV…'); refresh();
+    };
+    xhr.send(fd);
+  };
+
+  // ------------------------------------------------ lista de vídeos
+  function fmtBytes(n) {
+    if (n == null) return '—';
+    if (n >= 1024 ** 3) return (n / 1024 ** 3).toFixed(1).replace('.', ',') + ' GB';
+    return Math.max(0.1, n / 1048576).toFixed(1).replace('.', ',') + ' MB';
+  }
+  function renderDisk() {
+    const d = data.disk || {};
+    $('max-up').textContent = fmtBytes(data.maxUploadMb * 1048576);
+    if (d.free == null) { $('disk').textContent = `Vídeos ocupam ${fmtBytes(d.used)}`; return; }
+    const pct = d.total ? Math.round((1 - d.free / d.total) * 100) : 0;
+    const low = d.free < 5 * 1024 ** 3;
+    $('disk').className = 'disk' + (low ? ' low' : '');
+    $('disk').innerHTML = `<span>Espaço no servidor: <b>${fmtBytes(d.free)}</b> livres</span><span class="meter"><i style="width:${pct}%"></i></span>` +
+      `<span>Vídeos ocupam ${fmtBytes(d.used)}${d.originals ? `, dos quais ${fmtBytes(d.originals)} são originais` : ''}.</span>` +
+      (low ? '<span>Pouco espaço: exclua vídeos antigos.</span>' : '');
+    $('max-up').textContent = fmtBytes(data.maxUploadMb * 1048576);
+  }
+  // enquanto houver vídeo convertendo, atualiza a lista a cada 3 s
+  let pollTimer = null;
+  function schedulePoll() {
+    clearTimeout(pollTimer);
+    if (!data.videos.some((v) => v.status === 'processing')) return;
+    pollTimer = setTimeout(async () => {
+      if ($('videos').contains(document.activeElement) && document.activeElement.tagName === 'INPUT') return schedulePoll();
+      try { await refresh(); } catch {}
+    }, 3000);
+  }
+  function thumb(v) {
+    if (v.status === 'processing') return `<div class="thumb"><span>Convertendo</span><b>${v.progress || 0}%</b><div class="pbar"><i style="width:${v.progress || 0}%"></i></div></div>`;
+    if (v.status === 'error') return '<div class="thumb bad">Falhou</div>';
+    return `<video src="${esc(v.url)}#t=1" preload="metadata" muted></video>`;
+  }
+  function sizeText(v) {
+    if (v.status === 'processing') return `<span>Original ${fmtBytes(v.originalSize)}</span>`;
+    if (v.original) return `<span>${fmtBytes(v.size)} na TV</span><a href="/api/admin/videos/${esc(v.id)}/original" title="Baixar o arquivo original">${I.dl}Original ${fmtBytes(v.originalSize)}</a>`;
+    if (v.originalSize && v.size) return `${fmtBytes(v.size)} (original ${fmtBytes(v.originalSize)})`;
+    return fmtBytes(v.size);
+  }
+  function status(v) {
+    if (v.status === 'processing') return `<span class="pill proc">Convertendo ${v.progress || 0}%</span>`;
+    if (v.status === 'error') return '<span class="pill err">Erro</span>';
+    if (!v.active) return '<span class="pill off">Pausado</span>';
+    if (v.live) return '<span class="pill live">No ar</span>';
+    if (v.end && v.end < data.today) return '<span class="pill off">Encerrado</span>';
+    return '<span class="pill wait">Agendado</span>';
+  }
+  function renderVideos() {
+    renderDisk(); schedulePoll();
+    const box = $('videos');
+    const live = data.videos.filter((v) => v.live).length;
+    $('v-count').textContent = data.videos.length ? `${data.videos.length} vídeo${data.videos.length > 1 ? 's' : ''} · ${live} no ar` : '';
+    if (!data.videos.length) { box.innerHTML = `<div class="empty"><div class="ic">${I.film}</div><b>Nenhum vídeo ainda</b><span>Envie o primeiro anúncio pelo formulário ao lado.</span></div>`; return; }
+    box.innerHTML = data.videos.map((v, i) => `
+      <div class="vid" data-id="${esc(v.id)}">
+        <div class="ord">
+          <button class="icon-btn" data-act="up" title="Subir na ordem" aria-label="Subir" ${i === 0 ? 'disabled' : ''}>${I.up}</button>
+          <button class="icon-btn" data-act="down" title="Descer na ordem" aria-label="Descer" ${i === data.videos.length - 1 ? 'disabled' : ''}>${I.down}</button>
+        </div>
+        ${thumb(v)}
+        <div class="info">
+          <div class="line1"><input type="text" class="title" value="${esc(v.title)}" aria-label="Nome do anúncio"> ${status(v)}</div>
+          <div class="dates">De <input type="date" data-f="start" value="${esc(v.start)}" aria-label="Começa em"> até <input type="date" data-f="end" value="${esc(v.end)}" aria-label="Termina em"></div>
+          ${v.status === 'error' ? `<div class="verr">${esc(v.error)}</div>` : ''}
+          <div class="line3">
+            <div class="meta">${sizeText(v)}</div>
+            <button class="btn sm" data-act="play" title="Passar este vídeo na TV agora" ${v.status && v.status !== 'ready' ? 'disabled' : ''}>${I.play}Passar agora</button>
+            <button class="btn ghost sm" data-act="toggle">${v.active ? I.pause + 'Pausar' : I.resume + 'Ativar'}</button>
+            <button class="icon-btn danger" data-act="del" title="Excluir" aria-label="Excluir">${I.del}</button>
+          </div>
+        </div>
+      </div>`).join('');
+  }
+  $('videos').addEventListener('click', async (e) => {
+    const b = e.target.closest('[data-act]'); if (!b) return;
+    const id = b.closest('.vid').dataset.id;
+    const v = data.videos.find((x) => x.id === id);
+    const i = data.videos.indexOf(v);
+    try {
+      if (b.dataset.act === 'del') {
+        if (!confirm(`Excluir "${v.title}"? O arquivo será apagado.`)) return;
+        await api('DELETE', `/api/admin/videos/${id}`); toast('Vídeo excluído');
+      } else if (b.dataset.act === 'toggle') {
+        await api('PATCH', `/api/admin/videos/${id}`, { active: !v.active }); toast(v.active ? 'Vídeo pausado' : 'Vídeo ativado');
+      } else if (b.dataset.act === 'play') {
+        await api('POST', '/api/admin/play-now', { id }); toast('A TV passa este vídeo em instantes');
+        return;
+      } else {
+        const ids = data.videos.map((x) => x.id);
+        const j = b.dataset.act === 'up' ? i - 1 : i + 1;
+        [ids[i], ids[j]] = [ids[j], ids[i]];
+        await api('POST', '/api/admin/videos/reorder', { ids });
+      }
+      refresh();
+    } catch (err) { toast(err.message, true); }
+  });
+  $('videos').addEventListener('change', async (e) => {
+    const row = e.target.closest('.vid'); if (!row) return;
+    const id = row.dataset.id;
+    const body = e.target.classList.contains('title') ? { title: e.target.value } : { [e.target.dataset.f]: e.target.value };
+    try { await api('PATCH', `/api/admin/videos/${id}`, body); toast('Salvo'); refresh(); } catch (err) { toast(err.message, true); }
+  });
+
+  // ------------------------------------------------ avisos
+  let notices = [];
+  const KINDS = [['saude', 'Dica de saúde'], ['aviso', 'Comunicado'], ['aniversario', 'Aniversariantes']];
+  function renderNotices(fromData = true) {
+    if (fromData) notices = data.notices.map((n) => ({ ...n }));
+    const box = $('notices');
+    if (!notices.length) { box.innerHTML = '<div class="empty"><b>Nenhum cartão</b><span>Adicione avisos, dicas de saúde ou aniversariantes.</span></div>'; return; }
+    box.innerHTML = notices.map((n, i) => `
+      <div class="notice-ed" data-i="${i}">
+        <div class="mini" aria-hidden="true"><span class="k"></span><span class="h"></span><span class="p"></span></div>
+        <div class="fields">
+          <select data-f="kind" aria-label="Tipo">${KINDS.map(([k, l]) => `<option value="${k}" ${n.kind === k ? 'selected' : ''}>${l}</option>`).join('')}</select>
+          <input type="text" data-f="title" placeholder="Título" value="${esc(n.title)}" maxlength="80" aria-label="Título">
+          <textarea data-f="text" placeholder="Texto" maxlength="400" aria-label="Texto">${esc(n.text)}</textarea>
+        </div>
+        <div class="acts">
+          <button class="icon-btn" data-act="up" aria-label="Subir" ${i === 0 ? 'disabled' : ''}>${I.up}</button>
+          <button class="icon-btn" data-act="down" aria-label="Descer" ${i === notices.length - 1 ? 'disabled' : ''}>${I.down}</button>
+          <button class="icon-btn danger" data-act="del" aria-label="Excluir">${I.del}</button>
+        </div>
+      </div>`).join('');
+    [...box.children].forEach(mini);
+  }
+  // miniatura do cartão como aparece na TV
+  function mini(row) {
+    const n = notices[row.dataset.i], m = row.querySelector('.mini');
+    m.querySelector('.k').textContent = (KINDS.find(([k]) => k === n.kind) || KINDS[1])[1];
+    m.querySelector('.h').textContent = n.title || 'Título';
+    m.querySelector('.p').textContent = n.text || '';
+  }
+  $('notices').addEventListener('input', (e) => {
+    const row = e.target.closest('.notice-ed'); if (!row || !e.target.dataset.f) return;
+    notices[row.dataset.i][e.target.dataset.f] = e.target.value;
+    mini(row);
+  });
+  $('notices').addEventListener('change', (e) => { const row = e.target.closest('.notice-ed'); if (row && e.target.dataset.f === 'kind') { notices[row.dataset.i].kind = e.target.value; mini(row); } });
+  $('notices').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-act]'); if (!b) return;
+    const i = Number(b.closest('.notice-ed').dataset.i);
+    if (b.dataset.act === 'del') notices.splice(i, 1);
+    else { const j = b.dataset.act === 'up' ? i - 1 : i + 1; [notices[i], notices[j]] = [notices[j], notices[i]]; }
+    renderNotices(false);
+  });
+  $('add-notice').onclick = () => { notices.push({ kind: 'aviso', title: '', text: '' }); renderNotices(false); $('notices').lastElementChild.querySelector('input[type=text]').focus(); };
+  $('save-notices').onclick = async () => {
+    try { data.notices = await api('PUT', '/api/admin/notices', notices); renderNotices(); toast('Avisos salvos'); } catch (err) { toast(err.message, true); }
+  };
+
+  // ------------------------------------------------ configurações
+  let pendingCity = null;
+  function renderConfig() {
+    const c = data.config;
+    $('city-now').textContent = [c.cityName, c.cityRegion].filter(Boolean).join(' · ');
+    $('c-slide').value = c.slideSeconds; $('c-ret').value = c.retentionDays ?? 30;
+    $('c-rates').checked = c.showRates !== false;
+    const sel = $('c-news-preset');
+    const match = [...sel.options].find((o) => o.value !== 'custom' && o.value.split('|')[0] === (c.newsUrl || ''));
+    if (match) sel.value = match.value; else { sel.value = 'custom'; $('c-news-url').value = c.newsUrl; }
+    $('c-news-custom-wrap').hidden = sel.value !== 'custom';
+  }
+  $('c-news-preset').onchange = () => { $('c-news-custom-wrap').hidden = $('c-news-preset').value !== 'custom'; };
+  $('city-form').onsubmit = async (e) => {
+    e.preventDefault();
+    const q = $('city-q').value.trim(); if (!q) return;
+    $('cities').innerHTML = '<div class="hint">Buscando…</div>';
+    try {
+      const list = await api('GET', '/api/admin/geocode?q=' + encodeURIComponent(q));
+      $('cities').innerHTML = list.length ? list.map((c, i) => `<button type="button" data-i="${i}"><b>${esc(c.name)}</b> · ${esc(c.region)} · ${esc(c.country)}</button>`).join('') : '<div class="hint">Nenhuma cidade encontrada.</div>';
+      $('cities').onclick = (ev) => {
+        const b = ev.target.closest('button'); if (!b) return;
+        pendingCity = list[b.dataset.i];
+        $('city-now').textContent = `${pendingCity.name} · ${pendingCity.region} (clique em Salvar)`;
+        $('cities').innerHTML = '';
+      };
+    } catch (err) { $('cities').innerHTML = `<div class="hint">${esc(err.message)}</div>`; }
+  };
+  $('save-config').onclick = async () => {
+    const preset = $('c-news-preset').value;
+    let newsUrl, newsLabel;
+    if (preset === 'custom') { newsUrl = $('c-news-url').value.trim(); newsLabel = ''; try { newsLabel = new URL(newsUrl).hostname.replace(/^www\./, ''); } catch {} }
+    else [newsUrl, newsLabel] = preset.split('|');
+    const body = {
+      slideSeconds: Number($('c-slide').value), retentionDays: Number($('c-ret').value),
+      showRates: $('c-rates').checked, newsUrl, newsLabel,
+    };
+    if (pendingCity) Object.assign(body, { cityName: pendingCity.name, cityRegion: pendingCity.region, latitude: pendingCity.latitude, longitude: pendingCity.longitude, timezone: pendingCity.timezone });
+    try { data.config = await api('PUT', '/api/admin/config', body); pendingCity = null; renderConfig(); renderVideos(); toast('Configurações salvas'); } catch (err) { toast(err.message, true); }
+  };
+
+  // ------------------------------------------------ prévia
+
+  boot().then(() => { if ($('app').hidden) showLogin(); });
+})();
+</script>
+</body>
+</html>

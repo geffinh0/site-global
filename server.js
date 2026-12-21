@@ -1,0 +1,634 @@
+// Painel de TV - Grupo Global Care
+// Servidor único: entrega a tela da TV (/tv), o painel do marketing (/admin)
+// e a API que guarda vídeos, avisos e configurações.
+
+const express = require('express');
+const multer = require('multer');
+const crypto = require('crypto');
+const fs = require('fs');
+const path = require('path');
+const os = require('os');
+const { spawn, spawnSync } = require('child_process');
+
+// Mensagens com data e hora (no serviço do Windows elas vão para a pasta logs)
+for (const k of ['log', 'warn', 'error']) {
+  const orig = console[k].bind(console);
+  console[k] = (...a) => {
+    const t = new Date().toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo' });
+    return a.length && a[0] !== '' ? orig(`[${t}]`, ...a) : orig(...a);
+  };
+}
+
+// Lê configuracao.txt (linhas NOME=valor) se existir, para quem não usa variáveis de ambiente
+try {
+  for (const line of fs.readFileSync(path.join(__dirname, 'configuracao.txt'), 'utf8').split(/\r?\n/)) {
+    const m = line.match(/^\s*([A-Z_]+)\s*=\s*(.*?)\s*$/);
+    if (m && !process.env[m[1]]) process.env[m[1]] = m[2];
+  }
+} catch {}
+
+const PORT = process.env.PORT || 3000;
+const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || 'globalcare';
+const DATA_DIR = process.env.DATA_DIR || path.join(__dirname, 'data');
+const UPLOAD_DIR = path.join(DATA_DIR, 'uploads');     // vídeos prontos (convertidos)
+const INCOMING_DIR = path.join(DATA_DIR, 'incoming');  // envios esperando conversão
+const ORIGINALS_DIR = path.join(DATA_DIR, 'originais'); // arquivo original de cada vídeo, até ele ser apagado
+const BACKUP_DIR = path.join(DATA_DIR, 'backups');     // cópias diárias do db.json
+const DB_FILE = path.join(DATA_DIR, 'db.json');
+const MAX_UPLOAD_MB = Number(process.env.MAX_UPLOAD_MB || 2560); // 2,5 GB
+const GB = 1024 ** 3;
+
+for (const d of [UPLOAD_DIR, INCOMING_DIR, ORIGINALS_DIR, BACKUP_DIR]) fs.mkdirSync(d, { recursive: true });
+
+// Conversor de vídeo: usa o ffmpeg que vem junto (pacote ffmpeg-static) ou um instalado no sistema
+const FFMPEG = (() => {
+  const candidates = [];
+  try { candidates.push(require('ffmpeg-static')); } catch {}
+  candidates.push('ffmpeg');
+  for (const c of candidates) {
+    try { if (c && spawnSync(c, ['-version'], { stdio: 'ignore' }).status === 0) return c; } catch {}
+  }
+  console.warn('[aviso] ffmpeg não encontrado: os vídeos vão para a TV sem conversão.');
+  return null;
+})();
+
+if (!process.env.ADMIN_PASSWORD) {
+  console.warn('[aviso] ADMIN_PASSWORD não definida: usando a senha padrão "globalcare". Troque antes de colocar no ar.');
+}
+
+// ---------------------------------------------------------------- banco (JSON)
+const DEFAULT_DB = {
+  version: 1,
+  config: {
+    cityName: 'São Paulo',
+    cityRegion: 'SP',
+    latitude: -23.5475,
+    longitude: -46.6361,
+    timezone: 'America/Sao_Paulo',
+    slideSeconds: 12,       // tempo de cada cartão de texto (quando não há vídeo no ar)
+    retentionDays: 30,      // apaga vídeos vencidos há mais de X dias (0 = nunca apaga)
+    showRates: true,
+    newsUrl: 'https://g1.globo.com/rss/g1/',
+    newsLabel: 'g1',
+  },
+  videos: [],
+  notices: [
+    { id: 'n1', kind: 'saude', title: 'Hidrate-se', text: 'Beba água ao longo do dia. O ideal é cerca de 35 ml por quilo de peso.' },
+    { id: 'n2', kind: 'saude', title: 'Pausa ativa', text: 'A cada hora sentado, levante e alongue por 5 minutos. Seu corpo agradece.' },
+    { id: 'n3', kind: 'aviso', title: 'Bem-vindo à Global Care', text: 'Cuidar de você é o que nos move. Fique à vontade e conte com a nossa equipe.' },
+  ],
+};
+
+function loadDb() {
+  try {
+    const db = JSON.parse(fs.readFileSync(DB_FILE, 'utf8'));
+    return { ...DEFAULT_DB, ...db, config: { ...DEFAULT_DB.config, ...db.config } };
+  } catch {
+    return structuredClone(DEFAULT_DB);
+  }
+}
+let db = loadDb();
+function saveDb() {
+  db.version = (db.version || 0) + 1;
+  const tmp = DB_FILE + '.tmp';
+  fs.writeFileSync(tmp, JSON.stringify(db, null, 2));
+  for (let i = 0; ; i++) {
+    try { fs.renameSync(tmp, DB_FILE); break; } catch (e) {
+      // no Windows, antivírus ou backup às vezes seguram o arquivo por um instante
+      if (i >= 20 || !['EPERM', 'EBUSY', 'EACCES'].includes(e.code)) throw e;
+      Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 100);
+    }
+  }
+}
+if (!fs.existsSync(DB_FILE)) saveDb();
+
+const newId = () => crypto.randomBytes(8).toString('hex');
+
+function todayIn(tz) {
+  // YYYY-MM-DD no fuso configurado
+  return new Intl.DateTimeFormat('en-CA', { timeZone: tz, year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+}
+const isReady = (v) => (v.status || 'ready') === 'ready';
+function isLive(v, today) {
+  if (!v.active || !isReady(v)) return false;
+  if (v.start && today < v.start) return false;
+  if (v.end && today > v.end) return false;
+  return true;
+}
+
+// ---------------------------------------------------------------- sessões
+const sessions = new Map(); // token -> expira em (ms)
+const SESSION_MS = 12 * 60 * 60 * 1000;
+
+function getCookie(req, name) {
+  const raw = req.headers.cookie || '';
+  for (const part of raw.split(';')) {
+    const [k, ...v] = part.trim().split('=');
+    if (k === name) return decodeURIComponent(v.join('='));
+  }
+  return null;
+}
+function requireAdmin(req, res, next) {
+  const token = getCookie(req, 'gc_admin');
+  const exp = token && sessions.get(token);
+  if (!exp || exp < Date.now()) {
+    if (token) sessions.delete(token);
+    return res.status(401).json({ error: 'Não autorizado' });
+  }
+  sessions.set(token, Date.now() + SESSION_MS);
+  next();
+}
+function safeEqual(a, b) {
+  const ha = crypto.createHash('sha256').update(String(a)).digest();
+  const hb = crypto.createHash('sha256').update(String(b)).digest();
+  return crypto.timingSafeEqual(ha, hb);
+}
+
+// ---------------------------------------------------------------- dados externos (com cache)
+const cache = {};
+async function cached(key, ttlMs, fn) {
+  const c = cache[key];
+  if (c && Date.now() - c.at < ttlMs) return c.value;
+  try {
+    const value = await fn();
+    cache[key] = { at: Date.now(), value };
+    return value;
+  } catch (err) {
+    console.warn(`[${key}] falhou:`, err.message);
+    return c ? c.value : null; // mantém o último valor bom se a internet cair
+  }
+}
+async function getJson(url) {
+  const r = await fetch(url, { signal: AbortSignal.timeout(10000), headers: { 'User-Agent': 'global-care-tv/1.0' } });
+  if (!r.ok) throw new Error(`HTTP ${r.status}`);
+  return r.json();
+}
+
+function fetchWeather() {
+  const { latitude, longitude, timezone } = db.config;
+  const key = `weather:${latitude},${longitude}`;
+  return cached(key, 15 * 60 * 1000, async () => {
+    const u = new URL('https://api.open-meteo.com/v1/forecast');
+    u.searchParams.set('latitude', latitude);
+    u.searchParams.set('longitude', longitude);
+    u.searchParams.set('timezone', timezone);
+    u.searchParams.set('current', 'temperature_2m,apparent_temperature,relative_humidity_2m,weather_code,wind_speed_10m,is_day');
+    u.searchParams.set('daily', 'weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max');
+    u.searchParams.set('forecast_days', '5');
+    const j = await getJson(u);
+    return {
+      temp: j.current.temperature_2m,
+      feels: j.current.apparent_temperature,
+      humidity: j.current.relative_humidity_2m,
+      wind: j.current.wind_speed_10m,
+      code: j.current.weather_code,
+      isDay: j.current.is_day === 1,
+      daily: j.daily.time.map((d, i) => ({
+        date: d,
+        code: j.daily.weather_code[i],
+        max: j.daily.temperature_2m_max[i],
+        min: j.daily.temperature_2m_min[i],
+        rain: j.daily.precipitation_probability_max[i],
+      })),
+    };
+  });
+}
+
+function fetchRates() {
+  return cached('rates', 10 * 60 * 1000, async () => {
+    const j = await getJson('https://economia.awesomeapi.com.br/json/last/USD-BRL,EUR-BRL');
+    const pick = (k) => ({ bid: Number(j[k].bid), pct: Number(j[k].pctChange) });
+    return { USD: pick('USDBRL'), EUR: pick('EURBRL') };
+  });
+}
+
+function decodeEntities(s) {
+  return s
+    .replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, '$1')
+    .replace(/<[^>]+>/g, '')
+    .replace(/&#(\d+);/g, (_, n) => String.fromCharCode(n))
+    .replace(/&quot;/g, '"').replace(/&apos;|&#39;/g, "'")
+    .replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&')
+    .trim();
+}
+function fetchNews() {
+  const url = db.config.newsUrl;
+  if (!url) return Promise.resolve([]);
+  return cached(`news:${url}`, 15 * 60 * 1000, async () => {
+    const r = await fetch(url, { signal: AbortSignal.timeout(10000), headers: { 'User-Agent': 'global-care-tv/1.0' } });
+    if (!r.ok) throw new Error(`HTTP ${r.status}`);
+    const xml = await r.text();
+    const items = [...xml.matchAll(/<item[\s>][\s\S]*?<\/item>/g)].slice(0, 15);
+    return items
+      .map((m) => (m[0].match(/<title>([\s\S]*?)<\/title>/) || [])[1])
+      .filter(Boolean)
+      .map(decodeEntities)
+      .filter(Boolean);
+  });
+}
+
+// ---------------------------------------------------------------- app
+const app = express();
+app.disable('x-powered-by');
+app.use(express.json({ limit: '1mb' }));
+
+app.get('/', (req, res) => res.redirect('/tv'));
+app.get('/tv', (req, res) => res.sendFile(path.join(__dirname, 'public', 'tv.html')));
+app.get('/admin', (req, res) => res.sendFile(path.join(__dirname, 'public', 'admin.html')));
+app.use('/assets', express.static(path.join(__dirname, 'public', 'assets'), { maxAge: '7d' }));
+// nomes de arquivo são únicos, então a TV pode guardar o vídeo em cache por muito tempo
+app.use('/uploads', express.static(UPLOAD_DIR, { maxAge: '365d', immutable: true }));
+
+// --- público (TV)
+app.get('/api/state', (req, res) => {
+  const today = todayIn(db.config.timezone);
+  res.set('Cache-Control', 'no-store');
+  res.json({
+    version: db.version,
+    today,
+    config: db.config,
+    notices: db.notices,
+    videos: db.videos.filter((v) => isLive(v, today)).map(({ id, title, file }) => ({ id, title, url: `/uploads/${file}` })),
+    playNow: (() => {
+      if (!db.playNow) return null;
+      const v = db.playNow.id && db.videos.find((x) => x.id === db.playNow.id && isReady(x));
+      return { at: db.playNow.at, video: v ? { id: v.id, title: v.title, url: `/uploads/${v.file}` } : null };
+    })(),
+  });
+});
+
+app.get('/api/info', async (req, res) => {
+  const [weather, rates, news] = await Promise.all([
+    fetchWeather(),
+    db.config.showRates ? fetchRates() : null,
+    fetchNews(),
+  ]);
+  res.set('Cache-Control', 'no-store');
+  res.json({ weather, rates, news: news || [] });
+});
+
+// --- login
+const loginAttempts = new Map(); // ip -> { n, until }
+app.post('/api/login', (req, res) => {
+  const ip = req.ip;
+  const a = loginAttempts.get(ip) || { n: 0, until: 0 };
+  if (a.until > Date.now()) return res.status(429).json({ error: 'Muitas tentativas. Aguarde alguns minutos.' });
+  if (!safeEqual(req.body?.password || '', ADMIN_PASSWORD)) {
+    a.n += 1;
+    if (a.n >= 5) { a.until = Date.now() + 5 * 60 * 1000; a.n = 0; }
+    loginAttempts.set(ip, a);
+    return res.status(401).json({ error: 'Senha incorreta' });
+  }
+  loginAttempts.delete(ip);
+  const token = crypto.randomBytes(24).toString('hex');
+  sessions.set(token, Date.now() + SESSION_MS);
+  const secure = req.secure || req.headers['x-forwarded-proto'] === 'https' ? '; Secure' : '';
+  res.set('Set-Cookie', `gc_admin=${token}; HttpOnly; SameSite=Strict; Path=/; Max-Age=${SESSION_MS / 1000}${secure}`);
+  res.json({ ok: true });
+});
+app.post('/api/logout', (req, res) => {
+  const token = getCookie(req, 'gc_admin');
+  if (token) sessions.delete(token);
+  res.set('Set-Cookie', 'gc_admin=; HttpOnly; SameSite=Strict; Path=/; Max-Age=0');
+  res.json({ ok: true });
+});
+
+// --- admin
+const upload = multer({
+  storage: multer.diskStorage({
+    destination: INCOMING_DIR,
+    filename: (req, file, cb) => {
+      const ext = (path.extname(file.originalname) || '.mp4').toLowerCase().replace(/[^.a-z0-9]/g, '');
+      cb(null, `${Date.now()}-${newId()}${ext}`);
+    },
+  }),
+  limits: { fileSize: MAX_UPLOAD_MB * 1024 * 1024 },
+  fileFilter: (req, file, cb) => cb(null, /^video\//.test(file.mimetype) || /\.(mp4|m4v|webm|mov)$/i.test(file.originalname)),
+});
+
+function diskInfo() {
+  let free = null, total = null;
+  try { const s = fs.statfsSync(DATA_DIR); free = s.bavail * s.bsize; total = s.blocks * s.bsize; } catch {}
+  const sizeOf = (dir) => fs.readdirSync(dir).reduce((n, f) => { try { return n + fs.statSync(path.join(dir, f)).size; } catch { return n; } }, 0);
+  const originals = sizeOf(ORIGINALS_DIR);
+  return { free, total, used: sizeOf(UPLOAD_DIR) + sizeOf(INCOMING_DIR) + originals, originals };
+}
+
+app.get('/api/admin/data', requireAdmin, (req, res) => {
+  const today = todayIn(db.config.timezone);
+  res.json({
+    today,
+    config: db.config,
+    notices: db.notices,
+    maxUploadMb: MAX_UPLOAD_MB,
+    converter: !!FFMPEG,
+    disk: diskInfo(),
+    videos: db.videos.map((v) => ({
+      ...v,
+      url: v.file ? `/uploads/${v.file}` : null,
+      live: isLive(v, today),
+      progress: v.status === 'processing' ? (progress.get(v.id) || 0) : undefined,
+    })),
+  });
+});
+
+app.post('/api/admin/videos', requireAdmin, (req, res) => {
+  // recusa logo de cara se não houver espaço (o original + margem de 1 GB)
+  const incoming = Number(req.headers['content-length'] || 0);
+  const { free } = diskInfo();
+  if (free !== null && incoming && free < incoming + GB) {
+    return res.status(507).json({ error: 'Sem espaço no servidor para este vídeo. Exclua vídeos antigos e tente de novo.' });
+  }
+  upload.single('file')(req, res, (err) => {
+    if (err) {
+      if (req.file) fs.rm(req.file.path, { force: true }, () => {});
+      return res.status(400).json({ error: err.code === 'LIMIT_FILE_SIZE' ? `Arquivo maior que ${(MAX_UPLOAD_MB / 1024).toFixed(1).replace('.', ',')} GB` : err.message });
+    }
+    if (!req.file) return res.status(400).json({ error: 'Envie um arquivo de vídeo (MP4 ou MOV).' });
+    const v = {
+      id: newId(),
+      title: String(req.body.title || req.file.originalname).slice(0, 120),
+      file: null,
+      source: req.file.filename,      // original em data/incoming
+      originalSize: req.file.size,
+      size: 0,
+      status: 'processing',
+      start: req.body.start || '',
+      end: req.body.end || '',
+      active: true,
+      createdAt: new Date().toISOString(),
+    };
+    db.videos.push(v);
+    saveDb();
+    enqueue(v.id);
+    res.json(v);
+  });
+});
+
+app.get('/api/admin/videos/:id/original', requireAdmin, (req, res) => {
+  const v = db.videos.find((x) => x.id === req.params.id);
+  if (!v || !v.original) return res.status(404).json({ error: 'Original não disponível' });
+  const ext = path.extname(v.original);
+  let name = (v.title || 'video').replace(/[\\/:*?"<>|]+/g, ' ').trim();
+  if (!name.toLowerCase().endsWith(ext)) name += ext;
+  res.download(path.join(ORIGINALS_DIR, v.original), name);
+});
+
+app.patch('/api/admin/videos/:id', requireAdmin, (req, res) => {
+  const v = db.videos.find((x) => x.id === req.params.id);
+  if (!v) return res.status(404).json({ error: 'Vídeo não encontrado' });
+  const b = req.body || {};
+  if (typeof b.title === 'string') v.title = b.title.slice(0, 120);
+  if (typeof b.start === 'string') v.start = b.start;
+  if (typeof b.end === 'string') v.end = b.end;
+  if (typeof b.active === 'boolean') v.active = b.active;
+  saveDb();
+  res.json(v);
+});
+
+app.post('/api/admin/videos/reorder', requireAdmin, (req, res) => {
+  const ids = Array.isArray(req.body?.ids) ? req.body.ids : [];
+  const byId = new Map(db.videos.map((v) => [v.id, v]));
+  const ordered = ids.map((id) => byId.get(id)).filter(Boolean);
+  const rest = db.videos.filter((v) => !ids.includes(v.id));
+  db.videos = [...ordered, ...rest];
+  saveDb();
+  res.json({ ok: true });
+});
+
+app.delete('/api/admin/videos/:id', requireAdmin, (req, res) => {
+  const i = db.videos.findIndex((x) => x.id === req.params.id);
+  if (i < 0) return res.status(404).json({ error: 'Vídeo não encontrado' });
+  const [v] = db.videos.splice(i, 1);
+  if (current && current.id === v.id) current.proc.kill();
+  removeFiles(v);
+  saveDb();
+  res.json({ ok: true });
+});
+
+// "Passar agora": a TV percebe na próxima consulta (até ~15 s) e coloca o vídeo no destaque
+app.post('/api/admin/play-now', requireAdmin, (req, res) => {
+  const id = req.body?.id || null;
+  if (id && !db.videos.some((v) => v.id === id && isReady(v))) return res.status(404).json({ error: 'Vídeo ainda não está pronto' });
+  db.playNow = { id, at: Date.now() };
+  saveDb();
+  res.json({ ok: true });
+});
+
+app.put('/api/admin/config', requireAdmin, (req, res) => {
+  const b = req.body || {};
+  const c = db.config;
+  const num = (x, min, max, def) => (Number.isFinite(Number(x)) ? Math.min(max, Math.max(min, Number(x))) : def);
+  if (b.cityName) c.cityName = String(b.cityName).slice(0, 80);
+  if (typeof b.cityRegion === 'string') c.cityRegion = b.cityRegion.slice(0, 40);
+  if (b.latitude !== undefined) c.latitude = num(b.latitude, -90, 90, c.latitude);
+  if (b.longitude !== undefined) c.longitude = num(b.longitude, -180, 180, c.longitude);
+  if (b.timezone) c.timezone = String(b.timezone);
+  if (b.slideSeconds !== undefined) c.slideSeconds = num(b.slideSeconds, 4, 120, c.slideSeconds);
+  if (b.retentionDays !== undefined) c.retentionDays = Math.round(num(b.retentionDays, 0, 3650, c.retentionDays));
+  if (typeof b.showRates === 'boolean') c.showRates = b.showRates;
+  if (typeof b.newsUrl === 'string') c.newsUrl = b.newsUrl.trim();
+  if (typeof b.newsLabel === 'string') c.newsLabel = b.newsLabel.slice(0, 30);
+  saveDb();
+  res.json(c);
+});
+
+app.put('/api/admin/notices', requireAdmin, (req, res) => {
+  const list = Array.isArray(req.body) ? req.body : [];
+  db.notices = list.slice(0, 50).map((n) => ({
+    id: n.id || newId(),
+    kind: ['saude', 'aviso', 'aniversario'].includes(n.kind) ? n.kind : 'aviso',
+    title: String(n.title || '').slice(0, 80),
+    text: String(n.text || '').slice(0, 400),
+  })).filter((n) => n.title || n.text);
+  saveDb();
+  res.json(db.notices);
+});
+
+app.get('/api/admin/geocode', requireAdmin, async (req, res) => {
+  const q = String(req.query.q || '').trim();
+  if (!q) return res.json([]);
+  try {
+    const u = new URL('https://geocoding-api.open-meteo.com/v1/search');
+    u.searchParams.set('name', q);
+    u.searchParams.set('count', '6');
+    u.searchParams.set('language', 'pt');
+    const j = await getJson(u);
+    res.json((j.results || []).map((r) => ({
+      name: r.name, region: r.admin1 || '', country: r.country || '',
+      latitude: r.latitude, longitude: r.longitude, timezone: r.timezone,
+    })));
+  } catch (err) {
+    res.status(502).json({ error: 'Não foi possível buscar a cidade agora.' });
+  }
+});
+
+// ---------------------------------------------------------------- conversão de vídeos
+// Converte cada vídeo enviado para um MP4 leve que qualquer TV roda:
+// cabe em 1080x1350 (Full HD) sem nunca aumentar vídeo menor, H.264, até 30 quadros/s,
+// som AAC, pronto para começar a tocar rápido. O original fica guardado em data/originais.
+const progress = new Map(); // id -> 0..100 (só em memória, para não mexer na TV a cada %)
+const queue = [];
+let current = null;         // { id, proc }
+
+function removeFiles(v) {
+  if (v.file) fs.rm(path.join(UPLOAD_DIR, v.file), { force: true }, () => {});
+  if (v.source) fs.rm(path.join(INCOMING_DIR, v.source), { force: true }, () => {});
+  if (v.original) fs.rm(path.join(ORIGINALS_DIR, v.original), { force: true }, () => {});
+}
+function enqueue(id) { if (!queue.includes(id)) queue.push(id); runQueue(); }
+const toSec = (t) => { const [h, m, s] = t.split(':').map(Number); return h * 3600 + m * 60 + s; };
+
+function runQueue() {
+  if (current) return;
+  const id = queue.shift();
+  if (!id) return;
+  const v = db.videos.find((x) => x.id === id);
+  if (!v || v.status !== 'processing') return runQueue();
+  const input = path.join(INCOMING_DIR, v.source);
+  const outName = `${Date.now()}-${v.id}.mp4`;
+  const output = path.join(UPLOAD_DIR, outName);
+
+  const finish = (ok, error) => {
+    current = null;
+    progress.delete(v.id);
+    if (!db.videos.includes(v)) { fs.rm(output, { force: true }, () => {}); return runQueue(); } // excluído no meio
+    let outSize = 0;
+    try { outSize = fs.statSync(output).size; } catch { ok = false; error = 'O arquivo convertido sumiu. Envie o vídeo de novo.'; }
+    if (ok) {
+      v.file = outName;
+      v.size = outSize;
+      v.status = 'ready';
+      if (FFMPEG) { // guarda o original (o arquivo enviado) até o vídeo ser apagado
+        const origName = `${v.id}${path.extname(v.source).toLowerCase() || '.mp4'}`;
+        try { fs.renameSync(input, path.join(ORIGINALS_DIR, origName)); v.original = origName; }
+        catch { fs.rm(input, { force: true }, () => {}); }
+      }
+      delete v.source;
+      delete v.error;
+    } else {
+      v.status = 'error';
+      v.error = error || 'Não foi possível converter este vídeo.';
+      fs.rm(output, { force: true }, () => {});
+      fs.rm(input, { force: true }, () => {});
+      delete v.source;
+    }
+    saveDb();
+    runQueue();
+  };
+
+  if (!FFMPEG) { // sem conversor: usa o arquivo como veio
+    try { fs.renameSync(input, output); } catch (e) { return finish(false, e.message); }
+    return finish(true);
+  }
+
+  const args = [
+    '-hide_banner', '-nostdin', '-y', '-i', input,
+    '-map', '0:v:0', '-map', '0:a:0?',
+    // reduz para caber em 1080x1350, mas nunca aumenta um vídeo menor que isso
+    '-vf', "scale='min(1080,iw)':'min(1350,ih)':force_original_aspect_ratio=decrease:force_divisible_by=2",
+    '-fpsmax', '30',
+    '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '21', '-maxrate', '8M', '-bufsize', '16M',
+    '-profile:v', 'high', '-level', '4.1', '-pix_fmt', 'yuv420p',
+    '-c:a', 'aac', '-b:a', '128k', '-ac', '2',
+    '-movflags', '+faststart',
+    output,
+  ];
+  const proc = spawn(FFMPEG, args, { stdio: ['ignore', 'ignore', 'pipe'], windowsHide: true });
+  current = { id: v.id, proc, out: outName };
+  // prioridade baixa para o servidor não ficar lento durante a conversão
+  try { os.setPriority(proc.pid, os.constants.priority.PRIORITY_BELOW_NORMAL); } catch {}
+  let duration = 0, tail = '';
+  proc.stderr.on('data', (buf) => {
+    const txt = buf.toString();
+    tail = (tail + txt).slice(-4000);
+    if (!duration) { const d = tail.match(/Duration: (\d+:\d+:\d+\.\d+)/); if (d) duration = toSec(d[1]); }
+    const t = [...txt.matchAll(/time=(\d+:\d+:\d+\.\d+)/g)].pop();
+    if (t && duration) progress.set(v.id, Math.min(99, Math.round(toSec(t[1]) / duration * 100)));
+  });
+  proc.on('error', (e) => finish(false, e.message));
+  proc.on('close', (code) => {
+    if (code === 0) return finish(true);
+    console.warn(`[conversão] falhou (${v.title}):`, tail.split('\n').slice(-4).join(' | '));
+    finish(false, /Invalid data|could not find codec|does not contain any stream/i.test(tail)
+      ? 'Arquivo de vídeo inválido ou corrompido.'
+      : 'Não foi possível converter este vídeo.');
+  });
+}
+
+// se o servidor for desligado, encerra a conversão junto (ela recomeça quando ligar de novo)
+const stopConversion = () => { try { current?.proc.kill('SIGKILL'); } catch {} };
+process.on('exit', stopConversion);
+for (const sig of ['SIGINT', 'SIGTERM', 'SIGHUP', 'SIGBREAK']) {
+  try { process.on(sig, () => { stopConversion(); process.exit(0); }); } catch {}
+}
+
+// ao ligar: retoma conversões que foram interrompidas
+cleanOrphans(0); // sobras de antes de ligar (ainda não há envio nem conversão rodando)
+for (const v of db.videos) {
+  if (v.status !== 'processing') continue;
+  if (v.source && fs.existsSync(path.join(INCOMING_DIR, v.source))) enqueue(v.id);
+  else { v.status = 'error'; v.error = 'Envio interrompido. Envie o vídeo de novo.'; saveDb(); }
+}
+
+// ---------------------------------------------------------------- manutenção diária
+// backup do db.json, limpeza de vídeos vencidos e de arquivos soltos
+let lastMaintenance = '';
+function maintenance() {
+  const today = todayIn(db.config.timezone);
+  if (today === lastMaintenance) return;
+  lastMaintenance = today;
+
+  try {
+    fs.copyFileSync(DB_FILE, path.join(BACKUP_DIR, `db-${today}.json`));
+    const backups = fs.readdirSync(BACKUP_DIR).filter((f) => /^db-.*\.json$/.test(f)).sort();
+    for (const f of backups.slice(0, -30)) fs.rmSync(path.join(BACKUP_DIR, f), { force: true });
+  } catch (e) { console.warn('[backup] falhou:', e.message); }
+
+  const days = db.config.retentionDays;
+  if (days > 0) {
+    const limit = new Date(`${today}T12:00:00Z`);
+    limit.setUTCDate(limit.getUTCDate() - days);
+    const cut = limit.toISOString().slice(0, 10);
+    const old = db.videos.filter((v) => v.end && v.end < cut && v.status !== 'processing');
+    if (old.length) {
+      old.forEach(removeFiles);
+      db.videos = db.videos.filter((v) => !old.includes(v));
+      saveDb();
+      console.log(`[limpeza] ${old.length} vídeo(s) vencido(s) apagado(s).`);
+    }
+  }
+
+  cleanOrphans(24 * 3600 * 1000);
+}
+
+// apaga arquivos que não pertencem a nenhum vídeo (envio ou conversão interrompidos)
+function cleanOrphans(minAgeMs) {
+  const keep = new Set(db.videos.flatMap((v) => [v.file, v.source, v.original]).filter(Boolean));
+  if (current) keep.add(current.out); // arquivo sendo convertido agora
+  for (const dir of [UPLOAD_DIR, INCOMING_DIR, ORIGINALS_DIR]) {
+    for (const f of fs.readdirSync(dir)) {
+      const p = path.join(dir, f);
+      try { if (!keep.has(f) && Date.now() - fs.statSync(p).mtimeMs >= minAgeMs) fs.rmSync(p, { force: true }); } catch {}
+    }
+  }
+}
+maintenance();
+setInterval(maintenance, 60 * 60 * 1000);
+
+const server = app.listen(PORT, () => {
+  // mostra o endereço deste computador na rede, que é o que a TV deve abrir
+  const ips = Object.values(require('os').networkInterfaces()).flat()
+    .filter((i) => i && i.family === 'IPv4' && !i.internal).map((i) => i.address);
+  const host = ips[0] || 'localhost';
+  console.log('');
+  console.log('  Painel da TV - Grupo Global Care: LIGADO');
+  if (process.stdout.isTTY) console.log('  Não feche esta janela.');
+  console.log('');
+  console.log(`  Abra na TV:          http://${host}:${PORT}/tv`);
+  console.log(`  Painel do marketing: http://${host}:${PORT}/admin`);
+  if (ips.length > 1) console.log(`  (outros endereços deste computador: ${ips.slice(1).join(', ')})`);
+  console.log('');
+});
+// envios grandes (até 2,5 GB) podem levar bastante tempo: dá até 3 horas por envio
+server.requestTimeout = 3 * 60 * 60 * 1000;

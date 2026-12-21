@@ -1,0 +1,6 @@
+# Configuração do Painel da TV
+# Troque a senha abaixo antes de usar. É a senha do painel do marketing.
+ADMIN_PASSWORD=troque-esta-senha
+
+# Porta usada no endereço (http://IP-DO-COMPUTADOR:3000/tv)
+PORT=3000
