@@ -13,7 +13,7 @@
     --gray: #949DA4; --gray-dark: #5B636A; --ink: #2E3438;
     --line: #E4E7E9; --bg: #F4F5F6; --green: #178A4E; --amber: #A86F00; --blue: #2F6DB0;
     --sans: 'Montserrat', 'Segoe UI', Arial, sans-serif; --serif: 'Libre Baskerville', Georgia, serif;
-    --shadow: 0 1px 2px rgba(46,52,56,.06), 0 8px 24px rgba(46,52,56,.05);
+    --shadow: 0 1px 2px rgba(46,52,56,.04), 0 6px 20px rgba(46,52,56,.035);
   }
   * { box-sizing: border-box; min-width: 0; }
   html, body { height: 100%; }
@@ -21,13 +21,13 @@
   button, input, select, textarea { font: inherit; color: inherit; }
   [hidden] { display: none !important; }
   svg.i { width: 18px; height: 18px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-  :focus-visible { outline: 3px solid rgba(239,41,42,.45); outline-offset: 2px; }
+  :focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
 
   /* ---------- login */
   #login { min-height: 100%; display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); background: #fff; }
   .brand {
     position: relative; overflow: hidden; color: #fff; padding: 56px; display: flex; flex-direction: column; justify-content: flex-end;
-    background: linear-gradient(160deg, #F2393A, var(--red) 45%, #B81A1C);
+    background: var(--red-dark);
   }
   .brand::after { content: ''; position: absolute; right: -14%; top: -12%; width: 78%; aspect-ratio: 1; background: url(/assets/simbolo.png) no-repeat center / contain; filter: brightness(0) invert(1); opacity: .14; }
   .brand h2 { font-family: var(--serif); font-size: clamp(32px, 3.6vw, 48px); line-height: 1.1; margin: 0 0 14px; position: relative; z-index: 1; }
@@ -38,19 +38,30 @@
   .login-card h1 { font-size: 24px; margin: 0 0 6px; font-weight: 700; }
   .login-card .sub { margin: 0 0 28px; }
   .login-card form { display: grid; gap: 14px; }
-  .err { color: var(--red-dark); font-size: 14px; font-weight: 600; min-height: 21px; }
+  .err { color: var(--red-dark); font-size: 14px; font-weight: 600; }
+  .err:empty { display: none; }
+  .pw { position: relative; display: block; }
+  .pw input { padding-right: 92px; }
+  .pw button { position: absolute; right: 4px; top: 4px; bottom: 4px; border: 0; border-radius: 7px; background: none; padding: 0 12px; font-weight: 600; cursor: pointer; }
+  .pw button:hover { background: var(--bg); color: var(--ink); }
 
   /* ---------- topo */
   .top { background: #fff; border-bottom: 1px solid var(--line); position: sticky; top: 0; z-index: 10; }
-  .top-in, nav, .wrap { max-width: 1240px; margin: 0 auto; padding-left: max(24px, env(safe-area-inset-left)); padding-right: max(24px, env(safe-area-inset-right)); }
-  .top-in { height: 72px; display: flex; align-items: center; gap: 20px; }
+  .top-in, .wrap { max-width: 1240px; margin: 0 auto; padding-left: max(24px, env(safe-area-inset-left)); padding-right: max(24px, env(safe-area-inset-right)); }
+  .top-in { height: 72px; display: flex; align-items: center; gap: 12px; }
   .top img { height: 40px; }
-  .top .title { font-weight: 600; color: var(--gray-dark); border-left: 1px solid var(--line); padding-left: 20px; white-space: nowrap; }
+  .top .title { font-weight: 600; color: var(--gray-dark); border-left: 1px solid var(--line); padding-left: 20px; margin-left: 8px; white-space: nowrap; }
   .top .spacer { flex: 1; }
-  nav { display: flex; gap: 2px; overflow-x: auto; scrollbar-width: none; }
-  nav button { flex: none; border: 0; background: none; height: 48px; padding: 0 10px; font-weight: 600; color: var(--gray-dark); cursor: pointer; border-bottom: 3px solid transparent; white-space: nowrap; display: inline-flex; align-items: center; gap: 8px; }
-  nav button:hover { color: var(--ink); }
-  nav button.on { color: var(--red); border-bottom-color: var(--red); }
+  nav button { border: 0; border-radius: 10px; background: none; width: 100%; height: 44px; padding: 0 12px; font-weight: 600; color: var(--gray-dark); cursor: pointer; white-space: nowrap; text-align: left; display: flex; align-items: center; gap: 12px; }
+  nav button svg { color: var(--gray); }
+  nav button:hover { background: var(--bg); color: var(--ink); }
+  nav button.on { background: var(--red-soft); color: var(--red-dark); }
+  nav button.on svg { color: var(--red); }
+  nav .grp { display: block; font-size: 12px; font-weight: 600; color: var(--gray-dark); padding: 14px 12px 4px; }
+  .tv-now { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; color: var(--gray-dark); }
+  .tv-now::before { content: ''; flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--gray); }
+  .tv-now.live::before { background: var(--green); } .tv-now.pin::before { background: var(--amber); }
+  .tv-now span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .wrap { padding-top: 32px; padding-bottom: 80px; }
   .head { margin-bottom: 24px; }
   h2 { font-family: var(--serif); font-size: 28px; line-height: 1.15; margin: 0 0 8px; font-weight: 700; }
@@ -58,20 +69,55 @@
   .sub { color: var(--gray-dark); margin: 0; max-width: 680px; }
   .panel { background: #fff; border: 1px solid var(--line); border-radius: 16px; padding: 24px; box-shadow: var(--shadow); }
 
+  /* telas estreitas: o botão Menu abre todas as seções de uma vez */
+  @media (max-width: 1099px) {
+    #menu { display: none; position: absolute; left: 0; right: 0; top: 100%; max-height: calc(100vh - 72px); max-height: calc(100dvh - 72px); overflow-y: auto; overscroll-behavior: contain; background: #fff; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); box-shadow: 0 18px 30px rgba(46,52,56,.14); padding: 4px 12px 16px; }
+    #menu.open { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; row-gap: 12px; }
+    nav { flex: 1 0 100%; display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 0 12px; }
+    .tv-now { flex: 1; margin-left: 12px; }
+    .upload, .side-grid > div.side { top: 96px !important; }
+  }
+  @media (max-width: 1099px) and (max-height: 720px) { nav button { height: 40px; } nav .grp { padding-top: 8px; } }
+  /* telas largas: menu lateral */
+  @media (min-width: 1100px) {
+    #app { padding-left: 232px; }
+    .top { position: fixed; left: 0; top: 0; bottom: 0; width: 232px; border-bottom: 0; border-right: 1px solid var(--line); display: flex; flex-direction: column; overflow-y: auto; }
+    .top-in, #menu { display: contents; }
+    .top .title, .top .spacer, #menu-btn { display: none; }
+    .top img { order: 0; height: 52px; margin: 24px 0 14px 26px; align-self: flex-start; }
+    nav { order: 1; flex: 1 0 auto; padding: 0 14px; }
+    nav button { height: 40px; margin-bottom: 2px; }
+    .tv-now { order: 2; margin: 16px 26px 0; }
+    .top .open-tv { order: 3; margin: 10px 14px 8px; }
+    #logout { order: 4; margin: 0 14px 20px; }
+    .wrap { max-width: 1400px; margin: 0; padding-left: 36px; padding-right: 36px; }
+    .upload, .side-grid > div.side { top: 32px !important; }
+  }
+
+  @media (min-width: 1100px) and (max-height: 820px) {
+    .top img { margin: 16px 0 6px 26px; height: 46px; }
+    nav button { height: 36px; } nav .grp { padding-top: 8px; }
+    .tv-now { margin-top: 8px; } #logout { margin-bottom: 12px; }
+  }
+
   /* ---------- controles */
   label.f, div.f { display: grid; gap: 6px; font-weight: 600; font-size: 13px; color: var(--gray-dark); }
   input[type=text], input[type=password], input[type=date], input[type=number], input[type=url], select, textarea {
     width: 100%; min-height: 44px; border: 1px solid #D5DADD; border-radius: 10px; padding: 9px 12px; background: #fff; font-size: 16px; font-weight: 500; color: var(--ink);
   }
   input:hover, select:hover, textarea:hover { border-color: var(--gray); }
-  input:focus, select:focus, textarea:focus { outline: none; border-color: var(--red); box-shadow: 0 0 0 3px var(--red-soft); }
+  /* foco escuro: o vermelho fica só para erro */
+  input:focus, select:focus, textarea:focus { outline: none; border-color: var(--ink); box-shadow: 0 0 0 3px rgba(46,52,56,.14); }
+  input[type=checkbox]:focus-visible, input[type=radio]:focus-visible { outline: 2px solid var(--ink); }
   textarea { resize: vertical; min-height: 84px; line-height: 1.45; }
   .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; border: 1px solid var(--red); border-radius: 10px; padding: 0 18px; font-weight: 600; cursor: pointer; background: var(--red); color: #fff; white-space: nowrap; text-decoration: none; transition: background .15s, border-color .15s; }
   .btn:hover { background: var(--red-dark); border-color: var(--red-dark); }
-  .btn:disabled { opacity: .45; cursor: default; background: var(--red); }
+  .btn:disabled { cursor: default; background: var(--line); border-color: var(--line); color: var(--gray-dark); }
   .btn.ghost { background: #fff; color: var(--ink); border-color: #D5DADD; }
   .btn.ghost:hover { border-color: var(--gray); background: #F8F9FA; }
-  .btn.ghost:disabled { background: #fff; }
+  .btn.ghost:disabled { background: #fff; opacity: .45; }
+  .btn.go { color: var(--red-dark); border-color: #F0B5B5; }
+  .btn.go:hover { background: var(--red-soft); border-color: var(--red); }
   .btn.sm { min-height: 38px; padding: 0 14px; font-size: 14px; }
   .icon-btn { border: 1px solid #D5DADD; background: #fff; border-radius: 10px; width: 38px; height: 38px; cursor: pointer; display: inline-grid; place-items: center; color: var(--gray-dark); transition: .15s; }
   .icon-btn:hover { border-color: var(--gray); color: var(--ink); }
@@ -93,9 +139,20 @@
   .drop .hint { margin: 0; line-height: 1.5; }
   .drop .file { font-weight: 600; color: var(--ink); font-size: 14px; word-break: break-all; }
   .drop .file:empty { display: none; }
+  .drop .pic { display: none; }
+  .up-more { display: grid; gap: 16px; }
+  .up-acts { display: flex; gap: 10px; } .up-acts [type=submit] { flex: 1; }
+  .upload details.sched { border-top: 1px solid var(--line); padding-top: 10px; }
+  .upload details.sched + details.sched, #up-sched + details.sched { margin-top: -6px; }
+  /* depois de escolher o arquivo, o quadro encolhe e mostra a imagem */
+  .upload.picked .drop { grid-template-columns: auto minmax(0, 1fr); justify-items: start; align-items: center; gap: 2px 16px; padding: 12px; text-align: left; border-style: solid; border-color: var(--line); }
+  .upload.picked .drop .ic, .upload.picked .drop .hint { display: none; }
+  .upload.picked .drop .pic { display: block; grid-row: 1 / 3; width: 84px; height: 105px; border-radius: 10px; background: #1F2427; object-fit: contain; }
+  .upload.picked .drop .file { grid-row: 1; grid-column: 2; align-self: end; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+  .upload.picked .drop .t { grid-column: 2; align-self: start; font-size: 14px; }
   .dates2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
   .dt { position: relative; display: block; }
-  .dt > input[type=text] { padding: 9px 34px 9px 10px; font-size: 15px; font-variant-numeric: tabular-nums; }
+  .dt > input[type=text] { padding: 9px 34px 9px 10px; font-size: 15px; }
   .dt > input.bad { border-color: var(--red); box-shadow: 0 0 0 3px var(--red-soft); }
   .dt > button { position: absolute; right: 3px; top: 50%; transform: translateY(-50%); width: 36px; height: 36px; border: 0; background: none; color: var(--gray-dark); cursor: pointer; display: grid; place-items: center; border-radius: 8px; }
   .dt > button:hover { color: var(--red); background: var(--red-soft); }
@@ -104,32 +161,51 @@
   .bar i { display: block; height: 100%; width: 0; background: var(--red); transition: width .2s; }
   .disk { font-size: 13px; color: var(--gray-dark); display: grid; gap: 8px; border-top: 1px solid var(--line); padding-top: 16px; }
   .disk .meter { height: 6px; background: var(--line); border-radius: 3px; overflow: hidden; }
-  .disk .meter i { display: block; height: 100%; background: var(--gray); }
+  .disk .meter i { display: block; height: 100%; border-radius: 3px; background: var(--gray); }
   .disk.low { color: var(--red-dark); font-weight: 600; }
   .disk.low .meter i { background: var(--red); }
 
-  .list-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 4px 4px 14px; }
+  .list-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 4px 0 14px; }
   .list-head .count { font-size: 13px; color: var(--gray-dark); font-weight: 600; }
   #videos { display: grid; gap: 12px; }
-  .vid { display: grid; grid-template-columns: 38px 112px minmax(0, 1fr); gap: 18px; align-items: start; padding: 16px; background: #fff; border: 1px solid var(--line); border-radius: 16px; box-shadow: var(--shadow); }
-  .vid .ord { display: grid; gap: 6px; align-self: center; }
-  .vid video, .vid img, .vid .thumb { width: 112px; height: 140px; border-radius: 10px; background: #1F2427; object-fit: contain; display: block; }
+  .vid-head { display: flex; align-items: baseline; justify-content: space-between; gap: 4px 12px; flex-wrap: wrap; padding: 4px 0 0; }
+  * + .vid-head { margin-top: 20px; }
+  .vid-head h3 { margin: 0; }
+  .vid-head span { font-size: 13px; color: var(--gray-dark); font-weight: 500; }
+  .vid-none { padding: 16px; border: 1px dashed #C9CFD3; border-radius: 16px; color: var(--gray-dark); font-size: 14px; }
+  .vid { position: relative; display: grid; grid-template-columns: 38px 100px minmax(0, 1fr); gap: 18px; align-items: start; padding: 16px; background: #fff; border: 1px solid var(--line); border-radius: 16px; box-shadow: var(--shadow); }
+  .vid.idle { background: #FAFBFB; }
+  .vid.idle img, .vid.idle video { opacity: .55; }
+  .vid.solo { grid-template-columns: 100px minmax(0, 1fr); }
+  .vid .ord { display: grid; justify-items: center; gap: 4px; }
+  .vid .ord b { font-size: 15px; line-height: 38px; font-weight: 600; color: var(--gray-dark); }
+  .vid video, .vid img, .vid .thumb { width: 100px; height: 125px; border-radius: 10px; background: #1F2427; object-fit: contain; display: block; }
   .vid .thumb { background: #EEF0F1; display: grid; place-content: center; text-align: center; color: var(--gray-dark); font-weight: 600; font-size: 12px; padding: 10px; gap: 8px; }
   .vid .thumb b { font-size: 22px; color: var(--blue); }
   .vid .thumb.bad { background: var(--red-soft); color: var(--red-dark); }
   .vid .thumb .pbar { width: 80px; height: 5px; background: #D9DDE0; border-radius: 3px; overflow: hidden; }
   .vid .thumb .pbar i { display: block; height: 100%; background: var(--blue); transition: width .5s; }
-  .vid .info { display: grid; gap: 12px; }
-  .vid .line1 { display: flex; align-items: center; gap: 10px; }
-  .vid .line1 input.title { flex: 1; font-weight: 700; font-size: 16px; border-color: transparent; padding: 8px 10px; margin-left: -10px; }
-  .vid .line1 input.title:hover { border-color: #D5DADD; }
-  .vid .dates { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; color: var(--gray-dark); font-size: 14px; }
+  .vid .info { display: grid; gap: 8px; }
+  .adj summary { cursor: pointer; font-size: 14px; color: var(--gray-dark); padding: 4px 0; list-style: none; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .adj summary::-webkit-details-marker { display: none; }
+  .adj summary b { color: var(--ink); font-weight: 600; }
+  .adj summary i { font-style: normal; font-weight: 600; color: var(--red-dark); text-decoration: underline; text-underline-offset: 3px; }
+  .adj[open] summary i { color: var(--gray-dark); }
+  .adj .box { display: grid; gap: 16px; margin: 8px 0 4px; padding: 16px; background: #F8F9FA; border-radius: 12px; }
+  .vid .line1 { display: flex; align-items: flex-start; gap: 10px; }
+  .vid .line1 .pill { margin-top: 6px; }
+  .vid textarea.title { flex: 1; min-width: 0; min-height: 0; field-sizing: content; resize: none; font-weight: 700; font-size: 16px; line-height: 1.35; border-color: transparent; background: transparent; padding: 7px 10px; margin-left: -11px; }
+  .vid textarea.title:hover { border-color: #D5DADD; }
+  .vid .box .f { font-size: 13px; }
+  .vid .dates { display: flex; gap: 12px 16px; align-items: flex-end; flex-wrap: wrap; }
   .vid .dates input[type=text] { width: 148px; min-height: 40px; padding: 6px 38px 6px 10px; font-size: 15px; }
   .vid .dates .check { font-size: 14px; min-height: 40px; }
-  .vid .dates input[type=number] { width: 76px; min-height: 40px; padding: 6px 10px; font-size: 15px; }
-  .vid .secs { display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; }
+  .vid .dates input[type=number] { width: 100px; min-height: 40px; padding: 6px 10px; font-size: 15px; }
+  .vid .box > .f input[type=text] { min-height: 40px; padding: 6px 10px; font-size: 15px; }
+  .vid .sched .in { padding: 0; }
   .vid .line3 { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-  .vid .meta { flex: 1; font-size: 13px; color: var(--gray-dark); display: flex; gap: 6px 14px; flex-wrap: wrap; align-items: center; min-width: 180px; }
+  .vid .line3 .danger { margin-left: auto; }
+  .vid .meta { font-size: 13px; color: var(--gray-dark); display: flex; gap: 6px 14px; flex-wrap: wrap; align-items: center; min-width: 70px; }
   .vid .meta a { color: var(--gray-dark); font-weight: 600; display: inline-flex; align-items: center; gap: 4px; text-decoration: none; border-bottom: 1px solid #C9CFD3; }
   .vid .meta a:hover { color: var(--red); border-color: var(--red); }
   .vid .meta a svg { width: 14px; height: 14px; }
@@ -150,17 +226,16 @@
   #notices { display: grid; gap: 12px; }
   .notice-ed { display: grid; grid-template-columns: 132px minmax(0, 1fr) auto; gap: 20px; padding: 16px; background: #fff; border: 1px solid var(--line); border-radius: 16px; box-shadow: var(--shadow); align-items: start; }
   .notice-ed .mini { width: 132px; height: 165px; border-radius: 10px; padding: 14px 12px; color: #fff; background: linear-gradient(165deg, #F2393A, #B81A1C); display: flex; flex-direction: column; justify-content: center; gap: 8px; overflow: hidden; }
-  .notice-ed .mini .k { align-self: flex-start; background: #fff; color: var(--red); font-size: 9px; font-weight: 700; padding: 3px 8px; border-radius: 10px; }
+  .notice-ed .mini .k { align-self: flex-start; border: 1px solid currentColor; font-size: 9px; font-weight: 700; padding: 3px 8px; border-radius: 10px; }
   .notice-ed .mini .h { font-family: var(--serif); font-weight: 700; font-size: 14px; line-height: 1.15; }
   .notice-ed .mini .p { font-size: 9px; line-height: 1.35; display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
   .notice-ed .fields { display: grid; gap: 10px; }
   .notice-ed .fields select { max-width: 240px; }
   .notice-ed .acts { display: grid; gap: 6px; }
-  .bottom-bar { display: flex; justify-content: space-between; gap: 12px; margin-top: 16px; flex-wrap: wrap; }
 
   /* ---------- agenda */
   .side { display: grid; gap: 20px; }
-  .side .panel { display: grid; gap: 14px; }
+  .side .panel:not(.fold) { display: grid; gap: 14px; }
   .steps { margin: 0; padding-left: 20px; display: grid; gap: 10px; color: var(--gray-dark); font-size: 14px; }
   .steps b { color: var(--ink); }
   .problems { background: #FFF3D9; border-radius: 12px; padding: 14px 16px; font-size: 13px; display: grid; gap: 6px; }
@@ -168,7 +243,7 @@
   .events { background: #fff; border: 1px solid var(--line); border-radius: 16px; box-shadow: var(--shadow); overflow: hidden; }
   .event { display: grid; grid-template-columns: 116px minmax(0, 1fr) auto 38px; gap: 16px; align-items: center; padding: 14px 16px; border-top: 1px solid var(--line); }
   .event:first-child { border-top: 0; }
-  .event .when { font-size: 13px; font-weight: 700; color: var(--red-dark); font-variant-numeric: tabular-nums; }
+  .event .when { font-size: 13px; font-weight: 700; color: var(--red-dark); }
   .event b { display: block; line-height: 1.35; }
   .event span.d { font-size: 13px; color: var(--gray-dark); }
   .event.p { grid-template-columns: 70px minmax(0, 1fr) auto 38px; }
@@ -184,12 +259,10 @@
   .days label { position: relative; cursor: pointer; }
   .days input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer; }
   .days span { display: grid; place-items: center; min-width: 46px; height: 40px; padding: 0 8px; border: 1px solid #D5DADD; border-radius: 10px; font-weight: 600; background: #fff; }
-  .days input:checked + span { background: var(--red); border-color: var(--red); color: #fff; }
+  .days input:checked + span { background: var(--red-soft); border-color: var(--red); color: var(--red-dark); }
   .days input:focus-visible + span { outline: 3px solid rgba(239,41,42,.45); outline-offset: 2px; }
   .hours { display: flex; align-items: center; gap: 8px; }
   .hours input[type=time] { width: 122px; min-height: 40px; padding: 6px 10px; font-size: 15px; border: 1px solid #D5DADD; border-radius: 10px; background: #fff; }
-  .vid .linkrow { display: flex; align-items: center; gap: 10px; color: var(--gray-dark); font-size: 14px; }
-  .vid .linkrow input { min-height: 40px; padding: 6px 10px; font-size: 15px; }
   .list-acts { display: flex; gap: 8px; flex-wrap: wrap; }
 
   /* ---------- configurações */
@@ -206,11 +279,10 @@
   .news-list .check { min-height: 40px; }
   .news-list .own { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
   .news-list .own .check { min-width: 0; overflow-wrap: anywhere; }
-  .save-row { margin-top: 20px; display: flex; justify-content: flex-end; }
 
-  /* ---------- rodapé, temas e fixar */
+  /* ---------- rodapé, fitas e fixar */
   .pinbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; background: #FFF3D9; border: 1px solid #F0D49A; border-radius: 14px; padding: 10px 12px 10px 18px; margin-bottom: 24px; font-weight: 500; }
-  .side-grid { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 24px; align-items: start; }
+  .side-grid { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 24px; align-items: start; }
   .side-grid > div.side { position: sticky; top: 144px; }
   .side-grid form { display: grid; gap: 16px; }
   .side-grid .tvframe { width: 260px; margin: 0 auto; padding: 10px; border-radius: 18px; }
@@ -224,7 +296,7 @@
   .speed b { margin-right: 6px; } .speed small { color: var(--gray-dark); font-size: 13px; margin-left: 6px; }
   .speed input { position: absolute; opacity: 0; pointer-events: none; }
   .speed span { display: grid; place-items: center; min-height: 40px; padding: 0 18px; border: 1px solid #D5DADD; border-radius: 20px; background: #fff; font-weight: 600; font-size: 14px; cursor: pointer; }
-  .speed input:checked + span { background: var(--red); border-color: var(--red); color: #fff; }
+  .speed input:checked + span { background: var(--red-soft); border-color: var(--red); color: var(--red-dark); }
   .speed input:focus-visible + span { outline: 3px solid rgba(239,41,42,.45); outline-offset: 2px; }
   .tip { display: grid; grid-template-columns: 52px minmax(0, 1fr); gap: 16px; background: #fff; border: 1px solid var(--line); border-radius: 16px; padding: 16px; margin-top: 12px; box-shadow: var(--shadow); }
   .tip.on { border-color: var(--red); }
@@ -233,23 +305,28 @@
   .tip .tl small { color: var(--gray-dark); font-size: 13px; }
   .tip .in2 { display: grid; gap: 10px; margin-top: 12px; }
   .tip textarea { min-height: 70px; }
-  .th-cat { display: grid; grid-template-columns: repeat(auto-fill, minmax(148px, 1fr)); gap: 12px; }
-  .th-card { border: 1px solid var(--line); background: #fff; border-radius: 14px; padding: 0 0 12px; overflow: hidden; cursor: pointer; text-align: center; box-shadow: var(--shadow); display: grid; gap: 2px; align-content: start; }
-  .th-card:hover { border-color: var(--gray); }
-  .th-card.on { border-color: var(--red); box-shadow: 0 0 0 3px var(--red-soft); }
-  .th-card .sw { height: 84px; display: grid; place-items: center; margin-bottom: 8px; }
-  .th-card .sw span, .th-row .sw span { display: grid; place-items: center; background: #fff; border-radius: 50%; width: 56px; height: 56px; }
-  .th-card b { font-size: 14px; line-height: 1.25; padding: 0 8px; }
-  .th-card small { font-size: 13px; color: var(--gray-dark); }
-  .th-row { display: grid; grid-template-columns: 48px minmax(0, 1fr) auto auto 38px; gap: 14px; align-items: center; background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 10px 14px; margin-top: 10px; }
-  .th-row.on { border-color: var(--red); }
-  .th-row .sw { width: 48px; height: 48px; border-radius: 12px; display: grid; place-items: center; }
-  .th-row .sw span { width: 36px; height: 36px; }
-  .th-row b, .th-row small { display: block; } .th-row small { color: var(--gray-dark); font-size: 13px; }
+  .topview .preview { aspect-ratio: 1080 / 128; } .topview .preview iframe { top: 0; bottom: auto; transform-origin: 0 0; }
+  #ft-form { display: grid; gap: 20px; }
+  .ft-models { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 10px; }
+  .ft-models button { display: grid; justify-items: center; gap: 10px; padding: 16px 8px 12px; border: 1px solid var(--line); border-radius: 14px; background: #fff; color: var(--gray-dark); font-weight: 500; font-size: 13px; cursor: pointer; }
+  .ft-models button:hover { border-color: var(--gray); }
+  .ft-models button.on { border-color: var(--red); background: var(--red-soft); color: var(--red-dark); font-weight: 600; }
+  .ft-colors { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .ft-colors button { width: 32px; height: 32px; padding: 0; border: 1px solid rgba(46,52,56,.16); border-radius: 50%; cursor: pointer; }
+  .ft-colors button.on { outline: 2px solid var(--ink); outline-offset: 2px; }
+  .ft-colors label { display: flex; align-items: center; gap: 10px; min-height: 40px; padding: 0 14px 0 6px; border: 1px solid #D5DADD; border-radius: 20px; font-weight: 600; font-size: 14px; cursor: pointer; }
+  .ft-colors input { width: 30px; height: 30px; min-height: 0; padding: 0; border: 0; border-radius: 50%; background: none; cursor: pointer; }
+  .ft-colors input::-webkit-color-swatch-wrapper { padding: 0; } .ft-colors input::-webkit-color-swatch { border: 1px solid rgba(46,52,56,.16); border-radius: 50%; }
+  .ft-colors input::-moz-color-swatch { border: 1px solid rgba(46,52,56,.16); border-radius: 50%; }
+  .ft-line { display: grid; grid-template-columns: minmax(0, 1fr) 170px 170px; gap: 14px; }
+  .ft-end { display: flex; justify-content: flex-end; gap: 10px; }
+  .ft-row { display: grid; grid-template-columns: 40px minmax(0, 1fr) auto auto 38px; gap: 14px; align-items: center; background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 10px 14px; margin-top: 10px; }
+  .ft-row.on { border-color: var(--red); }
+  .ft-row b, .ft-row small { display: block; overflow-wrap: anywhere; } .ft-row small { color: var(--gray-dark); font-size: 13px; }
 
   /* ---------- prévia */
   .pv-grid { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 40px; align-items: center; }
-  .tvframe { width: min(400px, 80vw); padding: 14px; background: #1B1E20; border-radius: 22px; box-shadow: 0 30px 60px rgba(46,52,56,.25); }
+  .tvframe { width: min(400px, 80vw); padding: 14px; background: #1B1E20; border-radius: 22px; box-shadow: 0 20px 48px rgba(46,52,56,.18); }
   .preview { position: relative; width: 100%; aspect-ratio: 9/16; border-radius: 8px; overflow: hidden; background: #000; }
   .preview iframe { position: absolute; left: 0; top: 0; width: 1080px; height: 1920px; border: 0; transform-origin: 0 0; }
   .legend { display: grid; gap: 18px; max-width: 420px; }
@@ -265,6 +342,8 @@
   @media (max-width: 960px) {
     .videos-grid, .cfg, .pv-grid { grid-template-columns: minmax(0, 1fr); }
     .upload { position: static; }
+    /* uma coluna: envio, lista e só depois os ajustes da TV */
+    .videos-grid > .side { display: contents; } .videos-grid .natv { order: 3; }
     .side-grid { grid-template-columns: minmax(0, 1fr); } .side-grid > div.side { position: static; }
     .tvframe { margin: 0 auto; }
   }
@@ -272,16 +351,72 @@
     #login { grid-template-columns: 1fr; }
     .brand { display: none; }
     .top .title, .top .open-tv span { display: none; }
-    .vid { grid-template-columns: 88px minmax(0, 1fr); gap: 14px; }
-    .vid .ord { grid-column: 1 / -1; grid-row: 2; display: flex; }
+    .wrap { padding: 24px 16px 64px; } .top-in { padding: 0 16px; } .head h2 { font-size: 25px; }
+    /* no celular: foto ao lado do nome, o resto na largura toda e a ordem no canto de baixo */
+    .vid, .vid.solo { grid-template-columns: 88px minmax(0, 1fr); gap: 10px 14px; }
     .vid video, .vid img, .vid .thumb { width: 88px; height: 110px; }
+    .vid .info { display: contents; }
+    .drop { padding: 18px 16px; } .drop .ic { display: none; }
+    .vid .line1 { flex-direction: column-reverse; align-items: stretch; gap: 4px; } .vid .line1 .pill { align-self: flex-start; margin: 0; }
+    .vid .adj, .vid .verr, .vid .line3 { grid-column: 1 / -1; }
+    .vid .ord { position: absolute; right: 16px; bottom: 16px; display: flex; gap: 6px; }
+    .vid .ord b { order: -1; margin-right: 4px; }
+    .vid .line3 [data-act=play] { flex: 1 1 60%; } .vid .line3 .danger { margin-left: 0; }
+    .vid .hours { width: 100%; } .vid .hours input[type=time] { flex: 1; min-width: 0; width: auto; }
     .cd, .cd.note { grid-template-columns: minmax(0, 1fr); }
-    .th-row { grid-template-columns: 48px minmax(0, 1fr) 38px; } .th-row .pill { grid-column: 2; justify-self: start; } .th-row .icon-btn { grid-column: 3; grid-row: 1; }
+
     .event, .event.p, #team .event.p { grid-template-columns: minmax(0, 1fr) auto; gap: 6px 12px; }
     .event .when { grid-column: 1; } .event .pill { grid-column: 1; justify-self: start; } .event .icon-btn { grid-column: 2; grid-row: 1 / 3; }
     .notice-ed { grid-template-columns: minmax(0, 1fr); }
     .notice-ed .mini { display: none; }
     .notice-ed .acts { display: flex; }
+  }
+  /* ---------- abas: padrão comum (menos Vídeos e fotos) */
+  .savebar { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 10px 12px; margin: 12px -13px 0; padding: 12px; border: 1px solid transparent; border-radius: 14px; }
+  @media (min-width: 1100px) { #v-count { display: none; } } /* o menu ao lado já diz */
+  .savebar[hidden] { display: none; }
+  .savebar .state { font-size: 14px; color: var(--gray-dark); margin-right: 4px; }
+  .savebar.dirty .state { color: var(--ink); font-weight: 600; }
+  .savebar.dirty .state::before { content: ''; display: inline-block; width: 8px; height: 8px; margin-right: 8px; border-radius: 50%; background: var(--red); vertical-align: 1px; }
+  .savebar.dirty { position: sticky; bottom: 12px; z-index: 5; background: #fff; border-color: var(--line); box-shadow: 0 6px 24px rgba(46,52,56,.16); }
+  .panel .savebar, .panel .savebar.dirty { position: static; margin: 0; padding: 0; border: 0; box-shadow: none; }
+  .panel .savebar.dirty .state { flex: 1 0 100%; } .panel .savebar.dirty .btn { flex: 1; }
+  .add-row { margin-top: 16px; }
+  .fold > summary { list-style: none; display: flex; align-items: center; justify-content: space-between; gap: 12px; cursor: pointer; }
+  .fold > summary::-webkit-details-marker { display: none; }
+  .fold > summary h3 { margin: 0; }
+  .fold > summary svg { color: var(--gray); transition: transform .15s; }
+  .fold[open] > summary svg { transform: rotate(180deg); }
+  .fold > .in { display: grid; gap: 14px; margin-top: 14px; }
+  .clear-list { display: block; margin: 12px 4px 0 auto; padding: 10px 0; border: 0; background: none; color: var(--gray-dark); font-size: 14px; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+  .clear-list:hover { color: var(--red-dark); }
+  .seg { display: flex; gap: 8px; margin-bottom: 20px; flex-wrap: wrap; }
+  .seg button { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 18px; border: 1px solid #D5DADD; border-radius: 22px; background: #fff; font-weight: 600; font-size: 14px; cursor: pointer; }
+  .seg button[aria-pressed=true] { background: var(--red-soft); border-color: var(--red); color: var(--red-dark); }
+  .seg button.dirty::after { content: ''; width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
+  .seg button.dirty:not([aria-pressed=true])::after { background: var(--red); }
+  .notice-ed textarea, .tip textarea { field-sizing: content; }
+  .event b, .event span.d { overflow-wrap: anywhere; }
+  .cd { grid-template-columns: minmax(0, 2fr) 150px 190px minmax(0, 1.5fr) 38px; }
+  .cd .st { grid-column: 1 / -1; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; min-height: 26px; font-size: 13px; color: var(--gray-dark); }
+  @media (min-width: 961px) {
+    .cfg { grid-template-rows: auto auto 1fr; align-items: start; }
+    .cfg .news { grid-column: 2; grid-row: 1 / 4; }
+  }
+  @media (max-width: 760px) {
+    .cd, .cd.note { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+    .cd > :first-child, .cd > .wide { grid-column: 1 / -1; }
+    .cd .st { grid-column: 1 / -1; grid-row: 4; padding-right: 50px; min-height: 38px; }
+    .cd .icon-btn { grid-column: 2; grid-row: 4; justify-self: end; margin: 0; }
+    .cd.note .st, .cd.note .icon-btn { grid-row: 3; }
+    .ft-models { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; } .ft-models button { padding: 12px 4px 10px; font-size: 12px; line-height: 1.2; align-content: start; }
+    .ft-line { grid-template-columns: 1fr 1fr; } .ft-line > :first-child { grid-column: 1 / 3; }
+    .ft-row { grid-template-columns: 40px minmax(0, 1fr) auto 38px; gap: 8px 12px; } .ft-row > div { grid-column: 2 / 4; } .ft-row .pill { grid-column: 2; justify-self: start; }
+    .ft-row .icon-btn { grid-column: 4; grid-row: 1; } .ft-row .btn { grid-column: 3 / 5; }
+    .topview .preview { aspect-ratio: 680 / 128; }
+    .speed b { flex: 1 0 100%; } .speed small { margin-left: 0; }
+    .savebar { justify-content: stretch; } .savebar .state { flex: 1; margin: 0; }
+    .savebar.dirty .state { flex: 1 0 100%; } .savebar.dirty .btn { flex: 1; }
   }
   @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 </style>
@@ -298,9 +433,9 @@
     <div class="login-card">
       <img src="/assets/logo.png" alt="Grupo Global Care">
       <h1>Entrar</h1>
-      <p class="sub">Acesso da equipe de marketing.</p>
+      <p class="sub">Painel da TV, acesso da equipe de marketing.</p>
       <form id="login-form">
-        <label class="f">Senha<input type="password" id="pw" autocomplete="current-password" required autofocus></label>
+        <div class="f"><label for="pw">Senha</label><span class="pw"><input type="password" id="pw" autocomplete="current-password" required autofocus><button type="button" id="pw-show" aria-label="Mostrar senha">Mostrar</button></span></div>
         <div class="err" id="login-err" role="alert"></div>
         <button class="btn" type="submit">Entrar</button>
       </form>
@@ -315,22 +450,30 @@
       <img src="/assets/logo-texto.png" alt="Grupo Global Care">
       <div class="title">Painel da TV</div>
       <div class="spacer"></div>
-      <a class="btn ghost sm open-tv" href="/tv" target="_blank" rel="noopener"><svg class="i" viewBox="0 0 24 24"><rect x="5" y="2" width="14" height="20" rx="2"/><path d="M10 18h4"/></svg><span>Abrir tela da TV</span></a>
-      <button class="btn ghost sm" id="logout">Sair</button>
+      <a class="btn ghost sm open-tv" href="/tv" target="_blank" rel="noopener" aria-label="Abrir tela da TV"><svg class="i" viewBox="0 0 24 24"><rect x="5" y="2" width="14" height="20" rx="2"/><path d="M10 18h4"/></svg><span>Abrir tela da TV</span></a>
+      <button class="btn ghost sm" id="menu-btn" type="button" aria-expanded="false" aria-controls="menu"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>Menu</button>
     </div>
-    <nav>
-      <button data-tab="videos" class="on">Vídeos e fotos</button>
-      <button data-tab="agenda">Agenda cultural</button>
-      <button data-tab="niver">Aniversários</button>
-      <button data-tab="equipe">Equipe</button>
-      <button data-tab="contagem">Contagem</button>
-      <button data-tab="avisos">Avisos e dicas</button>
-      <button data-tab="rodape">Rodapé</button>
-      <button data-tab="temas">Temas</button>
-      <button data-tab="fixar">Fixar na TV</button>
-      <button data-tab="config">Configurações</button>
-      <button data-tab="previa">Prévia</button>
+    <div id="menu">
+    <nav aria-label="Seções do painel">
+      <div role="group" aria-labelledby="g-cont"><span class="grp" id="g-cont">Conteúdo</span>
+      <button data-tab="videos" class="on"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M10 9l5 3-5 3z"/></svg>Vídeos e fotos</button>
+      <button data-tab="agenda"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M8 3v4M16 3v4"/></svg>Agenda cultural</button>
+      <button data-tab="contagem"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M9 2h6"/></svg>Contagem</button>
+      <button data-tab="avisos"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/><path d="M8 9h8M8 12h5"/></svg>Avisos e dicas</button>
+      <button data-tab="rodape"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 15h18M7 17.5h7"/></svg>Rodapé</button>
+      </div><div role="group" aria-labelledby="g-pes"><span class="grp" id="g-pes">Pessoas</span>
+      <button data-tab="niver"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h16M5 20v-8h14v8M5 15c2 0 2 1.5 3.5 1.5S10 15 12 15s2 1.5 3.500 1.500S17 15 19 15M12 12V8M12 5v.5"/></svg>Aniversários</button>
+      <button data-tab="equipe"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.500"/><path d="M2.500 20c0-4 3-6 6.500-6s6.500 2 6.500 6M16 5a3.500 3.500 0 0 1 0 6.500M18 14.500c2.300.8 3.500 2.700 3.500 5.500"/></svg>Equipe</button>
+      </div><div role="group" aria-labelledby="g-tv"><span class="grp" id="g-tv">Tela da TV</span>
+      <button data-tab="fitas"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21 14 9.5C16 6.5 14.5 3 12 3S8 6.5 10 9.5L19 21"/></svg>Fitas</button>
+      <button data-tab="fixar"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6l-1 6 4 4H6l4-4zM12 13v8"/></svg>Fixar na TV</button>
+      <button data-tab="previa"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>Prévia</button>
+      <button data-tab="config"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg>Configurações</button>
+      </div>
     </nav>
+    <div class="tv-now" id="tv-now"><span></span></div>
+    <button class="btn ghost sm" id="logout" type="button">Sair</button>
+    </div>
   </div>
 
   <div class="wrap">
@@ -346,28 +489,29 @@
           <h3>Enviar vídeo ou foto</h3>
           <div class="drop" id="drop" tabindex="0" role="button" aria-label="Escolher vídeo ou foto">
             <div class="ic"><svg class="i" viewBox="0 0 24 24"><path d="M12 16V4M7 9l5-5 5 5"/><path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg></div>
-            <div class="t"><b>Escolha o vídeo ou a foto</b> ou arraste aqui</div>
+            <div class="t" id="drop-text"><b>Escolha o vídeo ou a foto</b> ou arraste aqui</div>
             <p class="hint">Vídeo MP4 ou MOV, até <b id="max-up">2,5 GB</b>. Foto JPG, PNG ou WebP, até 50 MB. Formato ideal: vertical 4:5 (1080×1350), o mesmo do feed do Instagram.</p>
             <div class="file" id="file-name"></div>
             <input type="file" id="file" accept="video/*,image/jpeg,image/png,image/webp" hidden>
           </div>
-          <label class="f">Nome do anúncio<input type="text" id="up-title" placeholder="Ex.: Campanha Dezembro Laranja"></label>
+          <div class="up-more" id="up-more" hidden>
+          <label class="f">Nome do anúncio<input type="text" id="up-title" placeholder="Ex.: Dezembro Laranja"></label>
           <div class="dates2">
             <div class="f"><label for="up-start">Começa em</label><span id="up-start-box"></span></div>
             <div class="f"><label for="up-end">Termina em</label><span id="up-end-box"></span></div>
           </div>
+          <label class="f" id="up-secs-wrap" hidden>Tempo da foto na tela (segundos)<input type="number" id="up-secs" min="3" max="120" value="10"></label>
           <label class="check"><input type="checkbox" id="up-perm"> Campanha permanente: passa todo dia, sem data para sair</label>
           <div id="up-sched"></div>
-          <label class="f">Link para o QR code (opcional)<input type="text" id="up-link" inputmode="url" placeholder="site.com.br/campanha"></label>
-          <label class="f" id="up-secs-wrap" hidden>Tempo da foto na tela (segundos)<input type="number" id="up-secs" min="3" max="120" value="10"></label>
-          <button class="btn" id="up-btn" type="submit" disabled>Enviar</button>
+          <details class="sched" id="up-qr"><summary>QR code (opcional): <b>sem QR code</b></summary><label class="f" style="padding-top:8px">Link que o QR code abre<input type="text" id="up-link" inputmode="url" placeholder="site.com.br/campanha"></label></details>
+          <div class="up-acts"><button class="btn" id="up-btn" type="submit" disabled>Enviar</button><button class="btn ghost" id="up-cancel" type="button">Cancelar</button></div>
           <div class="bar" id="up-bar" hidden><i></i></div>
           <p class="hint" style="margin:0">O servidor converte sozinho para rodar leve na TV e guarda o arquivo original.</p>
+          </div>
           <div class="disk" id="disk"></div>
         </form>
 
         <div>
-          <div class="list-head"><h3>Na programação</h3><span class="count" id="v-count"></span></div>
           <div id="videos"></div>
         </div>
       </div>
@@ -377,23 +521,23 @@
     <div data-pane="avisos" hidden>
       <div class="head">
         <h2>Avisos e dicas</h2>
-        <p class="sub">Cartões de texto que aparecem no destaque da TV quando não há nenhum vídeo ou foto no ar.</p>
+        <p class="sub" id="av-sub"></p>
       </div>
+      <div class="seg" id="av-seg" role="group" aria-label="O que editar">
+        <button type="button" data-seg="cards" aria-pressed="true">Cartões de texto</button>
+        <button type="button" data-seg="tips" aria-pressed="false">Dicas do clima</button>
+      </div>
+      <div id="av-cards">
       <div id="notices"></div>
-      <div class="bottom-bar">
-        <button class="btn ghost" id="add-notice"><svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Adicionar cartão</button>
-        <button class="btn" id="save-notices">Salvar avisos</button>
+      <div class="add-row"><button class="btn ghost" id="add-notice"><svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Adicionar cartão</button></div>
+      <div class="savebar"><button class="btn" id="save-notices" type="button">Salvar avisos</button></div>
       </div>
 
-      <div class="head" style="margin-top:44px">
-        <h2>Dicas conforme o clima</h2>
-        <p class="sub">Entram sozinhas no meio dos vídeos quando o tempo na sua cidade pede, e saem quando muda. Você pode trocar os textos.</p>
-      </div>
-      <div class="side-grid">
+      <div class="side-grid" id="av-tips" hidden>
         <div>
           <label class="check"><input type="checkbox" id="tips-on"> Mostrar dicas do clima na TV</label>
           <div id="tips"></div>
-          <div class="bottom-bar" style="justify-content:flex-end"><button class="btn" id="save-tips" type="button">Salvar dicas</button></div>
+          <div class="savebar"><button class="btn" id="save-tips" type="button">Salvar dicas</button></div>
         </div>
         <div class="side"><div class="tvframe"><div class="preview"><iframe data-tv title="Prévia da dica"></iframe></div></div></div>
       </div>
@@ -407,8 +551,9 @@
       </div>
       <div class="videos-grid">
         <div class="side">
-          <div class="panel">
-            <h3>Enviar a planilha do mês</h3>
+          <details class="panel fold" data-fold open>
+            <summary><h3>Enviar a planilha do mês</h3><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary>
+            <div class="in">
             <ol class="steps">
               <li>Baixe o modelo e abra no Excel.</li>
               <li>Preencha <b>uma linha por evento</b>. Só o título e uma data são obrigatórios.</li>
@@ -420,20 +565,21 @@
             <input type="file" id="ag-file" accept=".csv,text/csv" hidden>
             <p class="hint" style="margin:0" id="ag-mode"></p>
             <div class="problems" id="ag-problems" role="status" hidden></div>
-          </div>
-          <div class="panel">
+            </div>
+          </details>
+          <div class="panel natv">
             <h3>Na TV</h3>
             <label class="check"><input type="checkbox" id="ag-on"> Mostrar a agenda na TV</label>
             <label class="f">Segundos na tela<input type="number" id="ag-secs" min="5" max="120"></label>
             <label class="f">Frase do rodapé<input type="text" id="ag-note" maxlength="90"></label>
-            <button class="btn ghost" id="ag-save" type="button">Salvar</button>
+            <div class="savebar"><button class="btn" id="ag-save" type="button">Salvar</button></div>
           </div>
         </div>
         <div>
           <div class="list-head" style="align-items:center;flex-wrap:wrap"><div><h3 style="margin:0">Eventos</h3><span class="count" id="ag-count"></span></div>
             <div class="list-acts">
               <a class="btn ghost sm" id="ag-export" href="/api/admin/agenda/planilha">Baixar planilha atual</a>
-              <button class="btn sm" id="ag-now" type="button">Mostrar agora</button>
+              <button class="btn ghost sm go" id="ag-now" type="button"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l12-7.5z" fill="currentColor" stroke="none"/></svg>Mostrar agora</button>
             </div></div>
           <div id="events"></div>
         </div>
@@ -448,8 +594,9 @@
       </div>
       <div class="videos-grid">
         <div class="side">
-          <div class="panel">
-            <h3>Enviar a lista</h3>
+          <details class="panel fold" data-fold open>
+            <summary><h3>Enviar a lista</h3><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary>
+            <div class="in">
             <ol class="steps">
               <li>Baixe o modelo e abra no Excel.</li>
               <li>Preencha <b>nome</b>, <b>dia</b> (26/12) e <b>setor</b>. O ano não é guardado.</li>
@@ -460,22 +607,23 @@
             <input type="file" id="bd-file" accept=".csv,text/csv" hidden>
             <p class="hint" style="margin:0">A planilha nova substitui a lista inteira. Inclua só quem concordou em aparecer.</p>
             <div class="problems" id="bd-problems" role="status" hidden></div>
-          </div>
-          <div class="panel"><label class="check"><input type="checkbox" id="bd-on"> Mostrar aniversários na TV</label></div>
-          <div class="panel">
-            <h3>Festa do mês</h3>
-            <p class="hint" style="margin:0">No dia da comemoração, deixe na TV só a lista dos aniversariantes do mês.</p>
-            <button class="btn ghost" type="button" data-pin="birthdays">Fixar na TV</button>
+            </div>
+          </details>
+          <div class="panel natv">
+            <h3>Na TV</h3>
+            <label class="check"><input type="checkbox" id="bd-on"> Mostrar aniversários na TV</label>
+            <p class="hint" style="margin:0"><b>Festa do mês:</b> no dia da comemoração, deixe na TV só a lista dos aniversariantes do mês.</p>
+            <button class="btn ghost" type="button" data-pin="birthdays">Fixar a lista na TV</button>
           </div>
         </div>
         <div>
           <div class="list-head" style="align-items:center;flex-wrap:wrap"><div><h3 style="margin:0">Pessoas</h3><span class="count" id="bd-count"></span></div>
             <div class="list-acts">
-              <button class="btn ghost sm" id="bd-clear" type="button">Apagar lista</button>
               <a class="btn ghost sm" id="bd-export" href="/api/admin/aniversarios/planilha">Baixar lista atual</a>
-              <button class="btn sm" id="bd-now" type="button">Mostrar agora</button>
+              <button class="btn ghost sm go" id="bd-now" type="button"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l12-7.5z" fill="currentColor" stroke="none"/></svg>Mostrar agora</button>
             </div></div>
           <div id="people"></div>
+          <button class="clear-list" id="bd-clear" type="button">Apagar a lista inteira</button>
         </div>
       </div>
     </div>
@@ -495,29 +643,31 @@
             <label class="f">Setor (opcional)<input type="text" id="tm-sector" maxlength="50"></label>
             <button class="btn" type="submit">Adicionar</button>
           </form>
-          <div class="panel">
-            <h3>O que mostrar</h3>
-            <label class="check"><input type="checkbox" id="tm-welcome"> Boas-vindas a quem entrou</label>
-            <label class="f">Por quantos dias dar as boas-vindas<input type="number" id="tm-days" min="1" max="60"></label>
-            <label class="check"><input type="checkbox" id="tm-years"> Tempo de casa: no dia e na lista do mês</label>
-          </div>
-          <div class="panel">
-            <h3>Enviar uma lista</h3>
+          <details class="panel fold" data-fold open>
+            <summary><h3>Enviar uma lista</h3><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary>
+            <div class="in">
             <p class="hint" style="margin:0">Preencha <b>nome</b>, <b>entrada</b> (15/03/2019) e <b>setor</b>, salve como <b>CSV</b> e envie. A planilha nova substitui a lista inteira. Inclua só quem concordou em aparecer.</p>
             <a class="btn ghost" href="/api/admin/equipe/modelo"><svg class="i" viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>Baixar modelo</a>
             <button class="btn ghost" id="tm-send" type="button">Enviar planilha (CSV)</button>
             <input type="file" id="tm-file" accept=".csv,text/csv" hidden>
             <div class="problems" id="tm-problems" role="status" hidden></div>
+            </div>
+          </details>
+          <div class="panel natv">
+            <h3>Na TV</h3>
+            <label class="check"><input type="checkbox" id="tm-welcome"> Boas-vindas a quem entrou</label>
+            <label class="f">Por quantos dias dar as boas-vindas<input type="number" id="tm-days" min="1" max="60"></label>
+            <label class="check"><input type="checkbox" id="tm-years"> Tempo de casa: no dia e na lista do mês</label>
           </div>
         </div>
         <div>
           <div class="list-head" style="align-items:center;flex-wrap:wrap"><div><h3 style="margin:0">Pessoas</h3><span class="count" id="tm-count"></span></div>
             <div class="list-acts">
-              <button class="btn ghost sm" id="tm-clear" type="button">Apagar lista</button>
               <a class="btn ghost sm" id="tm-export" href="/api/admin/equipe/planilha">Baixar lista atual</a>
-              <button class="btn sm" id="tm-now" type="button">Mostrar agora</button>
+              <button class="btn ghost sm go" id="tm-now" type="button"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l12-7.5z" fill="currentColor" stroke="none"/></svg>Mostrar agora</button>
             </div></div>
           <div id="team"></div>
+          <button class="clear-list" id="tm-clear" type="button">Apagar a lista inteira</button>
         </div>
       </div>
     </div>
@@ -528,11 +678,11 @@
         <h2>Contagem regressiva</h2>
         <p class="sub">"Faltam 5 dias para a campanha de vacinação". Aparece na TV no período escolhido e some sozinha depois do dia.</p>
       </div>
+      <div class="list-head" style="align-items:center;flex-wrap:wrap"><div><h3 style="margin:0">Contagens</h3><span class="count" id="cd-count"></span></div>
+        <button class="btn ghost sm go" id="cd-now" type="button"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l12-7.5z" fill="currentColor" stroke="none"/></svg>Mostrar agora</button></div>
       <div id="countdowns"></div>
-      <div class="bottom-bar">
-        <button class="btn ghost" id="cd-add" type="button"><svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Adicionar contagem</button>
-        <div class="list-acts"><button class="btn ghost" id="cd-now" type="button">Mostrar agora</button><button class="btn" id="cd-save" type="button">Salvar contagens</button></div>
-      </div>
+      <div class="add-row"><button class="btn ghost" id="cd-add" type="button"><svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Adicionar contagem</button></div>
+      <div class="savebar"><button class="btn" id="cd-save" type="button">Salvar contagens</button></div>
     </div>
 
     <!-- CONFIG -->
@@ -552,7 +702,7 @@
           <div class="cities" id="cities"></div>
         </div>
 
-        <div class="panel">
+        <div class="panel news">
           <h3>Notícias e cotações</h3>
           <p class="hint">Marque quantas fontes quiser: a faixa do rodapé alterna uma notícia de cada. Sem nenhuma marcada, as notícias ficam desligadas.</p>
           <div class="news-list" id="c-news" role="group" aria-label="Fontes de notícias"></div>
@@ -565,7 +715,7 @@
 
         <div class="panel">
           <h3>Páginas no meio dos vídeos</h3>
-          <p class="hint">Agenda, aniversários, equipe, contagem, dicas do clima e mensagem do tema se revezam: entra uma por vez.</p>
+          <p class="hint">Agenda, aniversários, equipe, contagem e dicas do clima se revezam: entra uma por vez.</p>
           <label class="f">Mostrar uma página a cada quantos vídeos ou fotos<input type="number" id="c-every" min="1" max="50"></label>
           <label class="f">Tempo de cada página e aviso, menos a agenda (segundos)<input type="number" id="c-slide" min="4" max="120"></label>
         </div>
@@ -576,7 +726,7 @@
           <label class="f">Apagar vídeos e fotos vencidos há mais de (dias)<input type="number" id="c-ret" min="0" max="3650"></label>
         </div>
       </div>
-      <div class="save-row"><button class="btn" id="save-config">Salvar configurações</button></div>
+      <div class="savebar"><button class="btn" id="save-config" type="button">Salvar configurações</button></div>
     </div>
 
     <!-- RODAPÉ -->
@@ -592,41 +742,30 @@
         <label><input type="radio" name="speed" value="rapida"><span>Rápida</span></label>
         <small>Vale para os recados e as notícias.</small></div>
       <div id="notes"></div>
-      <div class="bottom-bar">
-        <button class="btn ghost" id="add-note" type="button"><svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Adicionar recado</button>
-        <button class="btn" id="save-notes" type="button">Salvar recados</button>
-      </div>
+      <div class="add-row"><button class="btn ghost" id="add-note" type="button"><svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Adicionar recado</button></div>
+      <div class="savebar"><button class="btn" id="save-notes" type="button">Salvar recados</button></div>
     </div>
 
-    <!-- TEMAS -->
-    <div data-pane="temas" hidden>
+    <!-- FITAS -->
+    <div data-pane="fitas" hidden>
       <div class="head">
-        <h2>Temas de época</h2>
-        <p class="sub">O tema muda as cores da TV, põe um enfeite no topo e pode mostrar uma mensagem. Entra e sai sozinho nas datas que você escolher. O logo e os vídeos não mudam.</p>
+        <h2>Fitas</h2>
+        <p class="sub">Uma fita pequena com o nome da campanha, ao lado do logo na TV. Você escolhe o modelo, a cor e o título. Ela entra e sai sozinha nas datas.</p>
       </div>
-      <div class="side-grid">
-        <div>
-          <h3>Agendados</h3>
-          <div id="th-list"></div>
-          <h3 class="gap">Datas comemorativas</h3>
-          <div class="th-cat" id="th-datas"></div>
-          <h3 class="gap">Campanhas de saúde</h3>
-          <div class="th-cat" id="th-saude"></div>
+      <div class="footview topview"><div class="preview"><iframe data-tv title="Prévia da fita"></iframe></div></div>
+      <form class="panel" id="ft-form">
+        <h3 id="ft-name" style="margin:0"></h3>
+        <div class="ft-models" id="ft-models" role="group" aria-label="Modelo da fita"></div>
+        <div class="f"><span>Cor</span><div class="ft-colors" id="ft-colors"></div></div>
+        <div class="ft-line">
+          <label class="f">Título<input type="text" id="ft-title" maxlength="36" placeholder="Ex.: Dezembro Vermelho"></label>
+          <div class="f"><label for="ft-start">Começa em</label><span id="ft-start-box"></span></div>
+          <div class="f"><label for="ft-end">Termina em</label><span id="ft-end-box"></span></div>
         </div>
-        <form class="panel side" id="th-form">
-          <h3 id="th-name"></h3>
-          <div class="tvframe"><div class="preview"><iframe data-tv title="Prévia do tema"></iframe></div></div>
-          <div class="dates2">
-            <div class="f"><label for="th-start">Começa em</label><span id="th-start-box"></span></div>
-            <div class="f"><label for="th-end">Termina em</label><span id="th-end-box"></span></div>
-          </div>
-          <label class="check"><input type="checkbox" id="th-greet"> Mostrar a mensagem na sequência</label>
-          <label class="f">Título<input type="text" id="th-title" maxlength="60"></label>
-          <label class="f">Mensagem<textarea id="th-text" maxlength="220"></textarea></label>
-          <button class="btn" id="th-save" type="submit"></button>
-          <button class="btn ghost" id="th-new" type="button" hidden>Cancelar edição</button>
-        </form>
-      </div>
+        <div class="ft-end"><button class="btn ghost" id="ft-new" type="button" hidden>Cancelar edição</button><button class="btn" id="ft-save" type="submit"></button></div>
+      </form>
+      <h3 style="margin:28px 0 12px">Suas fitas</h3>
+      <div id="ft-list"></div>
     </div>
 
     <!-- FIXAR -->
@@ -670,7 +809,7 @@
 
 <div id="toast" role="status"></div>
 
-<script src="/assets/temas.js"></script>
+<script src="/assets/fitas.js"></script>
 <script src="/assets/dicas.js"></script>
 <script>
 (() => {
@@ -689,7 +828,7 @@
 
   function toast(msg, bad) {
     const t = $('toast'); t.textContent = msg; t.className = 'on' + (bad ? ' bad' : '');
-    clearTimeout(t._h); t._h = setTimeout(() => (t.className = ''), 2800);
+    clearTimeout(t._h); t._h = setTimeout(() => (t.className = ''), bad ? 5000 : 2800); // erro fica mais tempo para dar para ler
   }
   async function api(method, url, body) {
     const r = await fetch(url, { method, headers: body ? { 'Content-Type': 'application/json' } : {}, body: body ? JSON.stringify(body) : undefined });
@@ -743,18 +882,22 @@
   function showLogin() { $('app').hidden = true; $('login').hidden = false; $('pw').focus(); }
   $('login-form').onsubmit = async (e) => {
     e.preventDefault(); $('login-err').textContent = '';
-    const r = await fetch('/api/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ password: $('pw').value }) });
+    const r = await fetch('/api/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ password: $('pw').value }) }).catch(() => null);
+    if (!r) { $('login-err').textContent = 'Sem conexão com o servidor. Tente de novo.'; return; }
     const j = await r.json().catch(() => ({}));
-    if (!r.ok) { $('login-err').textContent = j.error || 'Erro ao entrar'; return; }
-    $('pw').value = ''; boot();
+    if (!r.ok) { $('login-err').textContent = j.error || 'Erro ao entrar'; $('pw').select(); return; }
+    $('pw').value = ''; showPw(false); boot();
   };
+  function showPw(on) { $('pw').type = on ? 'text' : 'password'; $('pw-show').textContent = on ? 'Ocultar' : 'Mostrar'; $('pw-show').setAttribute('aria-label', on ? 'Ocultar senha' : 'Mostrar senha'); }
+  $('pw-show').onclick = () => { showPw($('pw').type === 'password'); $('pw').focus(); };
   $('logout').onclick = async () => { await fetch('/api/logout', { method: 'POST' }); showLogin(); };
 
   async function boot() {
     try { data = await api('GET', '/api/admin/data'); } catch { return; }
     $('login').hidden = true; $('app').hidden = false;
     renderVideos(); renderNotices(); renderConfig(); renderAgenda(); renderAgendaConfig(); renderPeople(); renderCountdowns();
-    renderNotes(); renderThemes(); renderPin(); renderTeam(); renderTips();
+    renderNotes(); pickRibbon(); renderPin(); renderTeam(); renderTips();
+    openTab(tabInUrl());
   }
   async function refresh() { data = await api('GET', '/api/admin/data'); renderVideos(); renderPin(); }
 
@@ -762,21 +905,34 @@
   let tab = 'videos';
   function openTab(name) {
     tab = name;
-    document.querySelectorAll('nav button').forEach((x) => { x.classList.toggle('on', x.dataset.tab === name); if (x.dataset.tab === name) x.scrollIntoView({ block: 'nearest', inline: 'nearest' }); });
+    document.querySelectorAll('nav button').forEach((x) => {
+      const on = x.dataset.tab === name; x.classList.toggle('on', on);
+      if (on) { x.setAttribute('aria-current', 'page'); document.title = x.textContent + ' · Painel da TV'; } else x.removeAttribute('aria-current');
+    });
+    // a seção fica no endereço: recarregar mantém e o Voltar do navegador funciona
+    if (tabInUrl() !== name) history.pushState(null, '', name === 'videos' ? location.pathname : '#' + name);
+    toggleMenu(false);
     document.querySelectorAll('[data-pane]').forEach((p) => {
       p.hidden = p.dataset.pane !== name;
       // só a prévia da aba aberta fica rodando
       const tv = p.querySelector('iframe[data-tv]'); if (!tv) return;
-      if (p.hidden) tv.removeAttribute('src'); else if (!tv.getAttribute('src')) { tv.onload = () => { lastDraft = ''; showDraft(); }; tv.src = '/tv'; }
+      if (p.hidden) { if (tv.src) { const n = tv.cloneNode(); n.removeAttribute('src'); tv.replaceWith(n); } } // troca o quadro para não sujar o Voltar
+      else if (!tv.getAttribute('src')) { tv.onload = () => { lastDraft = ''; showDraft(); }; tv.src = '/tv'; }
     });
     if (name === 'fixar') renderPin();
     if (name === 'avisos') loadTipNow();
     fitPreview();
   }
-  document.querySelectorAll('nav button').forEach((b) => b.onclick = () => openTab(b.dataset.tab));
-  function fitPreview() { document.querySelectorAll('.preview').forEach((p) => { if (p.clientWidth) p.firstElementChild.style.transform = `scale(${p.clientWidth / 1080})`; }); }
+  function tabInUrl() { const n = location.hash.slice(1); return [...document.querySelectorAll('nav button')].some((b) => b.dataset.tab === n) ? n : 'videos'; }
+  function toggleMenu(open) { $('menu').classList.toggle('open', open); $('menu-btn').setAttribute('aria-expanded', open); }
+  document.querySelectorAll('nav button').forEach((b) => b.onclick = () => { openTab(b.dataset.tab); scrollTo(0, 0); });
+  addEventListener('popstate', () => { if (data && tabInUrl() !== tab) { openTab(tabInUrl()); scrollTo(0, 0); } });
+  $('menu-btn').onclick = () => toggleMenu(!$('menu').classList.contains('open'));
+  document.addEventListener('click', (e) => { if (!e.target.closest('.top')) toggleMenu(false); });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && $('menu').classList.contains('open')) { toggleMenu(false); $('menu-btn').focus(); } });
+  function fitPreview() { document.querySelectorAll('.preview').forEach((p) => { if (p.clientWidth) p.firstElementChild.style.transform = `scale(${p.clientWidth / (p.closest('.topview') && innerWidth <= 760 ? 680 : 1080)})`; }); }
   // manda para a prévia o que está sendo montado, antes de salvar
-  const drafts = { rodape: () => ({ ticker: noteDraft(), speed: document.querySelector('[name=speed]:checked')?.value }), avisos: () => tipDraft(), temas: () => themeDraft(), fixar: () => pinDraft() };
+  const drafts = { rodape: () => ({ ticker: noteDraft(), speed: document.querySelector('[name=speed]:checked')?.value }), avisos: () => tipDraft(), fitas: () => ribbonDraft(), fixar: () => pinDraft() };
   let draftTimer = null, lastDraft = '';
   function showDraft() {
     clearTimeout(draftTimer);
@@ -820,16 +976,35 @@
   }
   resetDates();
   let file = null;
+  // os campos só aparecem depois de escolher o arquivo, com uma prévia dele
+  function showPicked(photo) {
+    const old = $('drop').querySelector('.pic'); if (old) { URL.revokeObjectURL(old.src); old.remove(); }
+    $('up-form').classList.toggle('picked', !!file); $('up-more').hidden = !file;
+    $('drop-text').innerHTML = file ? '<b>Trocar arquivo</b>' : '<b>Escolha o vídeo ou a foto</b> ou arraste aqui';
+    $('file-name').textContent = file ? `${file.name} · ${fmtBytes(file.size)}` : '';
+    $('up-secs-wrap').hidden = !file || !photo; $('up-btn').disabled = !file;
+    if (!file) return;
+    const pic = document.createElement(photo ? 'img' : 'video');
+    pic.className = 'pic'; pic.muted = true; if (photo) pic.alt = ''; else pic.preload = 'metadata';
+    pic.onerror = () => pic.remove(); // formato que este navegador não abre: segue sem prévia
+    pic.src = URL.createObjectURL(file) + (photo ? '' : '#t=1');
+    $('drop').prepend(pic);
+  }
+  const qrText = () => { $('up-qr').querySelector('summary b').textContent = $('up-link').value.trim() || 'sem QR code'; };
+  $('up-link').oninput = qrText;
+  function clearUp() {
+    file = null; $('file').value = ''; $('up-title').value = ''; $('up-link').value = ''; $('up-secs').value = 10; $('up-qr').open = false;
+    qrText(); resetDates(); resetSched(); showPicked();
+  }
+  $('up-cancel').onclick = clearUp;
   const pick = (f) => {
-    if (!f) return;
+    if (!f || !$('up-bar').hidden) return; // durante o envio não troca de arquivo
     const photo = /\.(jpe?g|png|webp)$/i.test(f.name);
     if (!photo && !f.type.startsWith('video/') && !/\.(mp4|m4v|mov|webm)$/i.test(f.name)) return toast(/\.(heic|heif)$/i.test(f.name) ? 'Foto HEIC (iPhone) não abre na TV. Salve como JPG e envie de novo.' : 'Escolha um vídeo (MP4 ou MOV) ou uma foto (JPG, PNG ou WebP)', true);
     const max = photo ? 50 * 1048576 : data ? data.maxUploadMb * 1048576 : Infinity;
     if (f.size > max) return toast(`O arquivo tem ${fmtBytes(f.size)}. O limite é ${fmtBytes(max)}.`, true);
-    $('up-secs-wrap').hidden = !photo;
-    file = f; $('file-name').textContent = `${f.name} · ${fmtBytes(f.size)}`;
+    file = f; showPicked(photo);
     if (!$('up-title').value) $('up-title').value = f.name.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ');
-    $('up-btn').disabled = false;
   };
   $('drop').onclick = () => $('file').click();
   $('drop').onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); $('file').click(); } };
@@ -854,18 +1029,17 @@
     fd.append('file', file);
     const xhr = new XMLHttpRequest();
     xhr.open('POST', '/api/admin/videos');
-    $('up-bar').hidden = false; $('up-btn').disabled = true; $('up-btn').textContent = 'Enviando… 0%';
+    $('up-bar').hidden = false; $('up-btn').disabled = $('up-cancel').disabled = true; $('up-btn').textContent = 'Enviando… 0%';
     xhr.upload.onprogress = (ev) => {
       if (!ev.lengthComputable) return;
       const p = Math.round(ev.loaded / ev.total * 100);
       $('up-bar').firstElementChild.style.width = p + '%'; $('up-btn').textContent = `Enviando… ${p}%`;
     };
     xhr.onloadend = async () => {
-      $('up-bar').hidden = true; $('up-bar').firstElementChild.style.width = 0; $('up-btn').textContent = 'Enviar';
+      $('up-bar').hidden = true; $('up-bar').firstElementChild.style.width = 0; $('up-btn').textContent = 'Enviar'; $('up-cancel').disabled = false;
       if (xhr.status === 401) return showLogin();
       if (xhr.status !== 200) { $('up-btn').disabled = false; let m = 'Falha no envio'; try { m = JSON.parse(xhr.responseText).error || m; } catch {} return toast(m, true); }
-      file = null; $('file').value = ''; $('file-name').textContent = ''; $('up-title').value = ''; $('up-link').value = ''; resetDates(); resetSched();
-      const photo = !$('up-secs-wrap').hidden; $('up-secs-wrap').hidden = true; $('up-secs').value = 10;
+      const photo = !$('up-secs-wrap').hidden; clearUp();
       toast(photo ? 'Foto enviada!' : 'Vídeo enviado! Convertendo para a TV…');
       if (photo) await new Promise((ok) => setTimeout(ok, 700)); // a foto fica pronta quase na hora
       refresh();
@@ -897,7 +1071,7 @@
     clearTimeout(pollTimer);
     if (!data.videos.some((v) => v.status === 'processing')) return;
     pollTimer = setTimeout(async () => {
-      if ($('videos').contains(document.activeElement) && ['INPUT', 'BUTTON'].includes(document.activeElement.tagName) && document.activeElement.closest('.dates, .line1, .linkrow, .sched')) return schedulePoll();
+      if ($('videos').contains(document.activeElement) && ['INPUT', 'BUTTON'].includes(document.activeElement.tagName) && document.activeElement.closest('.adj, .line1')) return schedulePoll();
       try { await refresh(); } catch {}
     }, 3000);
   }
@@ -920,38 +1094,59 @@
     if (v.onNow) return '<span class="pill live">No ar</span>';
     if (v.live) return '<span class="pill wait">Fora do horário</span>';
     if (v.end && v.end < data.today) return '<span class="pill off">Encerrado</span>';
-    return '<span class="pill wait">Agendado</span>';
+    return `<span class="pill wait">${v.start > data.today ? `Entra em ${br(v.start).slice(0, 5)}` : 'Agendado'}</span>`;
+  }
+  // grupos da lista: o que está passando primeiro, depois o que vai entrar e o que já saiu
+  const GROUPS = [['envio', 'Envios'], ['ar', 'Na programação'], ['depois', 'Vão entrar'], ['fora', 'Fora do ar']];
+  const groupOf = (v) => v.status === 'processing' || v.status === 'error' ? 'envio' : v.live ? 'ar' : v.active && !(v.end && v.end < data.today) ? 'depois' : 'fora';
+  const onAirText = () => { const n = data.videos.filter((v) => v.onNow).length; return n ? `${n} no ar agora, em sequência` : 'Nada no ar agora'; };
+  // resumo do item: quando passa e por quanto tempo
+  function whenText(v) {
+    const short = (d) => br(d).slice(0, 5), dates = v.permanent ? 'Permanente' : v.start && v.end ? `${short(v.start)} a ${short(v.end)}` : v.end ? `Até ${short(v.end)}` : v.start ? `A partir de ${short(v.start)}` : 'Sem data para sair';
+    return [dates, (v.days?.length || v.from || v.to) && schedText(v), v.type === 'image' && `${v.seconds} segundos`, v.link && 'com QR code'].filter(Boolean).join(' · ');
   }
   function renderVideos() {
     renderDisk(); schedulePoll();
     const box = $('videos');
-    const live = data.videos.filter((v) => v.onNow).length;
-    $('v-count').textContent = data.videos.length ? `${data.videos.length} ite${data.videos.length > 1 ? 'ns' : 'm'} · ${live} no ar` : '';
-    if (!data.videos.length) { box.innerHTML = `<div class="empty"><div class="ic">${I.film}</div><b>Nenhum vídeo ou foto ainda</b><span>Envie o primeiro anúncio pelo formulário ao lado.</span></div>`; return; }
-    box.innerHTML = data.videos.map((v, i) => `
-      <div class="vid" data-id="${esc(v.id)}">
-        <div class="ord">
-          <button class="icon-btn" data-act="up" title="Subir na ordem" aria-label="Subir" ${i === 0 ? 'disabled' : ''}>${I.up}</button>
-          <button class="icon-btn" data-act="down" title="Descer na ordem" aria-label="Descer" ${i === data.videos.length - 1 ? 'disabled' : ''}>${I.down}</button>
-        </div>
+    if (!data.videos.length) { box.innerHTML = `<div class="empty"><div class="ic">${I.film}</div><b>Nenhum vídeo ou foto ainda</b><span>Escolha o primeiro no quadro “Enviar vídeo ou foto”.</span></div>`; return; }
+    box.innerHTML = GROUPS.map(([g, name]) => {
+      const list = data.videos.filter((v) => groupOf(v) === g);
+      if (!list.length && g !== 'ar') return '';
+      return `<div class="vid-head"><h3>${name}</h3>${g === 'ar' && list.length ? `<span id="v-count">${onAirText()}</span>` : ''}</div>` +
+        (list.length ? list.map((v, i) => vidCard(v, g, i, list.length)).join('') : '<div class="vid-none">Nenhum vídeo ou foto no ar agora.</div>');
+    }).join('');
+  }
+  function vidCard(v, g, i, n) {
+    const ready = !v.status || v.status === 'ready', over = v.end && !v.permanent && v.end < data.today;
+    return `
+      <div class="vid${v.onNow || v.status === 'processing' ? '' : ' idle'}${g === 'ar' ? '' : ' solo'}" data-id="${esc(v.id)}">
+        ${g === 'ar' ? `<div class="ord">
+          <button class="icon-btn" data-act="up" title="Passar antes" aria-label="Subir na ordem" ${i === 0 ? 'disabled' : ''}>${I.up}</button>
+          <b title="Posição na sequência">${i + 1}</b>
+          <button class="icon-btn" data-act="down" title="Passar depois" aria-label="Descer na ordem" ${i === n - 1 ? 'disabled' : ''}>${I.down}</button>
+        </div>` : ''}
         ${thumb(v)}
         <div class="info">
-          <div class="line1"><input type="text" class="title" value="${esc(v.title)}" aria-label="Nome do anúncio"> ${status(v)}</div>
-          <div class="dates">${v.permanent ? '<span>Passa todo dia</span>' : `De ${dateField(v.start, 'data-f="start" aria-label="Começa em"')} até ${dateField(v.end, 'data-f="end" aria-label="Termina em"')}`}${v.type === 'image' ? `<span class="secs">por <input type="number" data-f="seconds" min="3" max="120" value="${esc(v.seconds)}" aria-label="Segundos na tela"> s</span>` : ''}
-            <label class="check"><input type="checkbox" data-f="permanent" ${v.permanent ? 'checked' : ''}> Permanente</label></div>
-          <details class="sched" ${openSched.has(v.id) ? 'open' : ''}><summary>Dias e horário: <b>${schedText(v)}</b></summary>${schedIn(v)}</details>
-          <label class="linkrow"><span style="white-space:nowrap">QR code</span> <input type="text" data-f="link" inputmode="url" placeholder="Link (opcional)" value="${esc(v.link)}"></label>
-          ${v.status === 'error' ? `<div class="verr">${esc(v.error)}</div>` : ''}
+          <div class="line1"><textarea class="title" rows="1" aria-label="Nome do anúncio">${esc(v.title)}</textarea> ${status(v)}</div>
+          ${v.status === 'error' ? `<div class="verr">${esc(v.error)}</div>` : `<details class="adj" ${openSched.has(v.id) ? 'open' : ''}><summary><b>${esc(whenText(v))}</b> <i>Ajustar</i></summary><div class="box">
+          <div class="dates">${v.permanent ? '' : `<div class="f">Começa em ${dateField(v.start, 'data-f="start" aria-label="Começa em"')}</div><div class="f">Termina em ${dateField(v.end, 'data-f="end" aria-label="Termina em"')}</div>`}
+            <label class="check"><input type="checkbox" data-f="permanent" ${v.permanent ? 'checked' : ''}> Permanente, sem data para sair</label></div>
+          <div class="sched f"><span>Dias e horário (sem nada marcado, passa sempre)</span>${schedIn(v)}</div>
+          ${v.type === 'image' ? `<div class="dates"><label class="f">Segundos na tela<input type="number" data-f="seconds" min="3" max="120" value="${esc(v.seconds)}"></label></div>` : ''}
+          <label class="f">Link do QR code (opcional)<input type="text" data-f="link" inputmode="url" placeholder="site.com.br/campanha" value="${esc(v.link)}"></label>
+          <div class="meta">${sizeText(v)}</div>
+          </div></details>`}
           <div class="line3">
-            <div class="meta">${sizeText(v)}</div>
-            <button class="btn sm" data-act="play" title="Passar este item na TV agora" ${v.status && v.status !== 'ready' ? 'disabled' : ''}>${I.play}Passar agora</button>
-            <button class="btn ghost sm" type="button" data-pin="video:${esc(v.id)}" title="Deixar só este item na TV" ${v.status && v.status !== 'ready' ? 'disabled' : ''}>Fixar</button>
-            <button class="btn ghost sm" data-act="toggle">${v.active ? I.pause + 'Pausar' : I.resume + 'Ativar'}</button>
+            ${ready ? `<button class="btn ghost sm go" data-act="play" title="Passar este item na TV agora">${I.play}Passar agora</button>
+            <button class="btn ghost sm" type="button" data-pin="video:${esc(v.id)}" title="Deixar só este item na TV">Fixar</button>` : ''}
+            ${v.status === 'error' || (over && v.active) ? '' : `<button class="btn ghost sm" data-act="toggle">${v.active ? I.pause + 'Pausar' : I.resume + 'Ativar'}</button>`}
             <button class="icon-btn danger" data-act="del" title="Excluir" aria-label="Excluir">${I.del}</button>
           </div>
         </div>
-      </div>`).join('');
+      </div>`;
   }
+  // Enter no nome salva, sem quebrar linha
+  $('videos').addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.classList.contains('title')) { e.preventDefault(); e.target.blur(); } });
   $('videos').addEventListener('toggle', (e) => { const row = e.target.closest('.vid'); if (row) openSched[e.target.open ? 'add' : 'delete'](row.dataset.id); }, true);
   $('videos').addEventListener('click', async (e) => {
     const b = e.target.closest('[data-act]'); if (!b) return;
@@ -968,8 +1163,10 @@
         await api('POST', '/api/admin/play-now', { id }); toast('A TV passa este item em instantes');
         return;
       } else {
-        const ids = data.videos.map((x) => x.id);
-        const j = b.dataset.act === 'up' ? i - 1 : i + 1;
+        // troca de lugar com o vizinho que aparece na programação
+        const ids = data.videos.map((x) => x.id), list = data.videos.filter((x) => groupOf(x) === groupOf(v));
+        const j = data.videos.indexOf(list[list.indexOf(v) + (b.dataset.act === 'up' ? -1 : 1)]);
+        if (j < 0) return;
         [ids[i], ids[j]] = [ids[j], ids[i]];
         await api('POST', '/api/admin/videos/reorder', { ids });
       }
@@ -981,7 +1178,7 @@
     const id = row.dataset.id;
     const el = e.target, f = el.dataset.f;
     const box = el.closest('.sched');
-    const body = box ? readSched(box) : el.classList.contains('title') ? { title: el.value } : { [f]: f === 'permanent' ? el.checked : el.classList.contains('dtx') ? readDate(el.value) : el.value };
+    const body = box ? readSched(box) : el.classList.contains('title') ? { title: el.value.replace(/\s+/g, ' ').trim() } : { [f]: f === 'permanent' ? el.checked : el.classList.contains('dtx') ? readDate(el.value) : el.value };
     try {
       const saved = await api('PATCH', `/api/admin/videos/${id}`, body); toast('Salvo');
       // redesenhar a lista tiraria o cursor de quem já passou para o próximo campo
@@ -991,18 +1188,60 @@
         data = await api('GET', '/api/admin/data');
         const nv = data.videos.find((x) => x.id === id), pill = row.querySelector('.line1 .pill');
         if (nv && pill) pill.outerHTML = status(nv);
-        if (nv && box) box.querySelector('summary b').textContent = schedText(nv);
+        if (nv) row.querySelector('.adj summary b').textContent = whenText(nv);
+        if ($('v-count')) $('v-count').textContent = onAirText(); renderPin();
       }
     } catch (err) { toast(err.message, true); if (el.classList.contains('dtx')) el.classList.add('bad'); if (box) refresh(); if (f === 'link') el.value = data.videos.find((x) => x.id === id)?.link || ''; }
   });
 
+  // ------------------------------------------------ alterações não salvas (mesmo aviso em todas as abas com botão Salvar)
+  const edits = {};
+  const snap = (v) => JSON.stringify(v, (k, x) => (typeof x === 'number' ? String(x) : x));
+  function watchEdits(id, read, undo) { // read: o que está na tela; undo: volta ao que está salvo
+    const btn = $(id), bar = btn.parentElement, off = document.createElement('button'), state = document.createElement('span');
+    state.className = 'state'; state.setAttribute('role', 'status');
+    off.type = 'button'; off.className = 'btn ghost'; off.textContent = 'Descartar'; off.onclick = undo;
+    btn.before(state, off); edits[id] = { btn, bar, off, state, read, saved: '', dirty: false };
+  }
+  function markSaved(id) { edits[id].saved = snap(edits[id].read()); checkEdits(); }
+  function checkEdits() {
+    for (const e of Object.values(edits)) {
+      e.dirty = snap(e.read()) !== e.saved;
+      const text = e.dirty ? 'Alterações não salvas' : 'Tudo salvo';
+      if (e.state.textContent !== text) e.state.textContent = text;
+      const shown = e.read(); e.bar.hidden = !e.dirty && Array.isArray(shown) && !shown.length; // lista vazia: nada para salvar
+      e.bar.classList.toggle('dirty', e.dirty); e.btn.disabled = !e.dirty; e.off.hidden = !e.dirty;
+    }
+    document.querySelector('[data-seg=cards]').classList.toggle('dirty', edits['save-notices'].dirty);
+    document.querySelector('[data-seg=tips]').classList.toggle('dirty', edits['save-tips'].dirty);
+  }
+  for (const ev of ['input', 'change', 'click']) document.addEventListener(ev, () => { if (data) checkEdits(); });
+  addEventListener('beforeunload', (e) => { if (Object.values(edits).some((x) => x.dirty)) e.preventDefault(); });
+  // ao trocar de aba o texto continua lá, mas ainda não foi para a TV
+  document.querySelector('nav').addEventListener('click', (e) => {
+    const to = e.target.closest('[data-tab]')?.dataset.tab, pane = document.querySelector('[data-pane]:not([hidden])');
+    if (to && to !== pane.dataset.pane && Object.values(edits).some((x) => x.dirty && pane.contains(x.btn))) toast('Você saiu sem salvar. As alterações continuam na aba anterior.', true);
+  }, true);
+  // no celular, as instruções da planilha começam recolhidas quando já existe lista
+  const foldSheet = (pane, n) => { const d = document.querySelector(`[data-pane="${pane}"] [data-fold]`); if (!n) d.open = true; else if (!d.dataset.ok && innerWidth <= 960) d.open = false; d.dataset.ok = 1; };
+
   // ------------------------------------------------ avisos
+  const SEGS = { cards: 'Cartões de texto que aparecem no destaque da TV quando não há nenhum vídeo ou foto no ar.', tips: 'Entram sozinhas no meio dos vídeos quando o tempo na sua cidade pede, e saem quando muda. Você pode trocar os textos.' };
+  function openSeg(name) {
+    $('av-sub').textContent = SEGS[name];
+    for (const k in SEGS) { $('av-' + k).hidden = k !== name; document.querySelector(`[data-seg=${k}]`).setAttribute('aria-pressed', k === name); }
+    fitPreview();
+  }
+  $('av-seg').onclick = (e) => { const b = e.target.closest('[data-seg]'); if (b) openSeg(b.dataset.seg); };
+  openSeg('cards');
+  watchEdits('save-notices', () => notices, () => renderNotices());
+  const ICO_MSG = svg('<path d="M4 5h16v11H9l-5 4z"/><path d="M8 9h8M8 12h5"/>');
   let notices = [];
   const KINDS = [['saude', 'Dica de saúde'], ['aviso', 'Comunicado'], ['aniversario', 'Aniversariantes']];
   function renderNotices(fromData = true) {
-    if (fromData) notices = data.notices.map((n) => ({ ...n }));
+    if (fromData) { notices = data.notices.map((n) => ({ ...n })); markSaved('save-notices'); }
     const box = $('notices');
-    if (!notices.length) { box.innerHTML = '<div class="empty"><b>Nenhum cartão</b><span>Adicione avisos, dicas de saúde ou aniversariantes.</span></div>'; return; }
+    if (!notices.length) { box.innerHTML = `<div class="empty"><div class="ic">${ICO_MSG}</div><b>Nenhum cartão</b><span>Clique em “Adicionar cartão” para escrever um aviso ou uma dica de saúde.</span></div>`; return; }
     box.innerHTML = notices.map((n, i) => `
       <div class="notice-ed" data-i="${i}">
         <div class="mini" aria-hidden="true"><span class="k"></span><span class="h"></span><span class="p"></span></div>
@@ -1048,9 +1287,9 @@
   function renderAgenda() {
     const list = data.events, n = list.length, on = list.filter((e) => e.end >= data.today).length;
     $('ag-count').textContent = n ? `${n} evento${n > 1 ? 's' : ''} · ${on} em cartaz ou por vir` : '';
-    $('ag-export').hidden = !n; $('ag-now').disabled = !on || !data.config.agendaOn;
+    foldSheet('agenda', n); $('ag-export').hidden = $('ag-now').hidden = !n; $('ag-now').disabled = !on || !data.config.agendaOn;
     $('ag-now').title = data.config.agendaOn ? '' : 'Ligue a agenda para mostrar na TV';
-    $('events').innerHTML = !n ? `<div class="empty"><div class="ic">${I.cal}</div><b>Nenhum evento ainda</b><span>Baixe o modelo, preencha e envie a planilha do mês.</span></div>`
+    $('events').innerHTML = !n ? `<div class="empty"><div class="ic">${I.cal}</div><b>Nenhum evento ainda</b><span>Em “Enviar a planilha do mês”, baixe o modelo, preencha e envie.</span></div>`
       : `<div class="events">${list.map((e) => {
         const past = e.end < data.today, soon = e.start && e.start > data.today;
         const dates = !e.start ? `até ${br(e.end)}` : e.start === e.end ? br(e.end) : `${br(e.start)}<br>a ${br(e.end)}`;
@@ -1062,7 +1301,7 @@
   }
   function renderAgendaConfig() {
     const c = data.config;
-    $('ag-on').checked = c.agendaOn; $('ag-secs').value = c.agendaSeconds; $('ag-note').value = c.agendaNote;
+    $('ag-on').checked = c.agendaOn; $('ag-secs').value = c.agendaSeconds; $('ag-note').value = c.agendaNote; markSaved('ag-save');
   }
   const agMode = () => { $('ag-mode').textContent = $('ag-add').checked ? 'Eventos repetidos são ignorados.' : 'A planilha nova substitui a agenda atual inteira.'; };
   $('ag-add').onchange = agMode; agMode();
@@ -1092,15 +1331,18 @@
     toast(`${j.added} evento${j.added === 1 ? '' : 's'} na agenda${j.repeated ? ` (${j.repeated} repetido${j.repeated > 1 ? 's' : ''})` : ''}`);
     await reloadAgenda();
   });
+  watchEdits('ag-save', () => [$('ag-secs').value, $('ag-note').value], renderAgendaConfig);
+  $('ag-on').onchange = async (e) => { const r = await put('config', { agendaOn: e.target.checked }); if (r) { data.config = r; renderAgenda(); toast('Salvo'); } else e.target.checked = !e.target.checked; };
   $('ag-save').onclick = async () => {
     try {
-      data.config = await api('PUT', '/api/admin/config', { agendaOn: $('ag-on').checked, agendaSeconds: Number($('ag-secs').value), agendaNote: $('ag-note').value });
+      data.config = await api('PUT', '/api/admin/config', { agendaSeconds: Number($('ag-secs').value), agendaNote: $('ag-note').value });
       renderAgendaConfig(); renderAgenda(); toast('Salvo');
     } catch (err) { toast(err.message, true); }
   };
   $('ag-now').onclick = showNow('agenda');
   $('events').onclick = async (e) => {
     const b = e.target.closest('.icon-btn'); if (!b) return;
+    if (!confirm(`Excluir "${b.closest('.event').querySelector('b').textContent}"?`)) return;
     try { await api('DELETE', '/api/admin/agenda/' + b.closest('.event').dataset.id); await reloadAgenda(); toast('Evento excluído'); } catch (err) { toast(err.message, true); }
   };
 
@@ -1109,10 +1351,10 @@
     const list = data.birthdays, n = list.length, today = data.today.slice(5);
     $('bd-on').checked = data.config.birthdaysOn;
     $('bd-count').textContent = n ? `${n} pessoa${n > 1 ? 's' : ''}` : '';
-    $('bd-export').hidden = $('bd-clear').hidden = !n; $('bd-now').disabled = !n || !data.config.birthdaysOn;
+    foldSheet('niver', n); $('bd-export').hidden = $('bd-clear').hidden = $('bd-now').hidden = !n; $('bd-now').disabled = !n || !data.config.birthdaysOn;
     // começa por quem faz aniversário primeiro a partir de hoje
     const order = [...list.filter((p) => p.day >= today), ...list.filter((p) => p.day < today)];
-    $('people').innerHTML = !n ? `<div class="empty"><div class="ic">${I.cal}</div><b>Nenhuma pessoa ainda</b><span>Baixe o modelo, preencha e envie a lista.</span></div>`
+    $('people').innerHTML = !n ? `<div class="empty"><div class="ic">${I.cal}</div><b>Nenhuma pessoa ainda</b><span>Em “Enviar a lista”, baixe o modelo, preencha e envie.</span></div>`
       : `<div class="events">${order.map((p) => `<div class="event p" data-id="${esc(p.id)}"><div class="when">${p.day.split('-').reverse().join('/')}</div>
           <div><b>${esc(p.name)}</b><span class="d">${esc(p.sector)}</span></div>${p.day === today ? '<span class="pill live">Hoje</span>' : '<span></span>'}
           <button class="icon-btn danger" title="Excluir" aria-label="Excluir ${esc(p.name)}">${I.del}</button></div>`).join('')}</div>`;
@@ -1127,6 +1369,7 @@
   };
   $('people').onclick = async (e) => {
     const b = e.target.closest('.icon-btn'); if (!b) return;
+    if (!confirm(`Excluir "${b.closest('.event').querySelector('b').textContent}"?`)) return;
     try { await api('DELETE', '/api/admin/aniversarios/' + b.closest('.event').dataset.id); await reloadPeople(); toast('Pessoa excluída'); } catch (err) { toast(err.message, true); }
   };
 
@@ -1136,16 +1379,16 @@
     const list = data.team, n = list.length, c = data.config, t = data.today;
     $('tm-welcome').checked = c.welcomeOn; $('tm-years').checked = c.yearsOn; $('tm-days').value = c.welcomeDays;
     $('tm-count').textContent = n ? `${n} pessoa${n > 1 ? 's' : ''}` : '';
-    $('tm-export').hidden = $('tm-clear').hidden = !n; $('tm-now').disabled = !n;
+    foldSheet('equipe', n); $('tm-export').hidden = $('tm-clear').hidden = $('tm-now').hidden = !n; $('tm-now').disabled = !n;
     const info = (p) => {
       if (p.start > t) return ['Vai entrar', '<span class="pill wait">Agendado</span>'];
       const last = new Date(Date.parse(p.start) + (c.welcomeDays - 1) * 86400000).toISOString().slice(0, 10);
-      if (last >= t) return [`Boas-vindas até ${br(last)}`, c.welcomeOn ? '<span class="pill live">Na TV</span>' : '<span class="pill off">Desligado</span>'];
+      if (last >= t) return [`Boas-vindas até ${br(last)}`, c.welcomeOn ? '<span class="pill live">No ar</span>' : '<span class="pill off">Desligado</span>'];
       const y = t.slice(0, 4) - p.start.slice(0, 4), month = p.start.slice(5, 7) === t.slice(5, 7) && y > 0;
       const done = y - (p.start.slice(5) > t.slice(5) ? 1 : 0), years = month ? y : done;
       return [years > 0 ? `${month && y > done ? 'Completa ' : ''}${years} ano${years > 1 ? 's' : ''}` : 'Menos de 1 ano', month ? (c.yearsOn ? '<span class="pill live">Este mês</span>' : '<span class="pill off">Desligado</span>') : '<span></span>'];
     };
-    $('team').innerHTML = !n ? `<div class="empty"><div class="ic">${I.cal}</div><b>Nenhuma pessoa ainda</b><span>Adicione uma por vez ou envie a planilha.</span></div>`
+    $('team').innerHTML = !n ? `<div class="empty"><div class="ic">${I.cal}</div><b>Nenhuma pessoa ainda</b><span>Preencha “Adicionar uma pessoa” ou envie a planilha com todas.</span></div>`
       : `<div class="events">${list.map((p) => { const [txt, pill] = info(p); return `<div class="event p" data-id="${esc(p.id)}"><div class="when">${br(p.start)}</div>
           <div><b>${esc(p.name)}</b><span class="d">${esc([p.sector, txt].filter(Boolean).join(' · '))}</span></div>${pill}
           <button class="icon-btn danger" title="Excluir" aria-label="Excluir ${esc(p.name)}">${I.del}</button></div>`; }).join('')}</div>`;
@@ -1170,6 +1413,7 @@
   };
   $('team').onclick = async (e) => {
     const b = e.target.closest('.icon-btn'); if (!b) return;
+    if (!confirm(`Excluir "${b.closest('.event').querySelector('b').textContent}"?`)) return;
     try { await api('DELETE', '/api/admin/equipe/' + b.closest('.event').dataset.id); await reloadTeam(); toast('Pessoa excluída'); } catch (err) { toast(err.message, true); }
   };
 
@@ -1180,7 +1424,7 @@
     $('tips').innerHTML = tips.map((t) => `<div class="tip" data-id="${t.id}">${Dicas.svg(t.id, 52)}<div>
       <div class="tl"><b>${t.name}</b><small>${t.when}</small><span class="pill live" hidden>Agora</span><label class="check"><input type="checkbox" data-f="on" ${t.on ? 'checked' : ''}> Usar</label></div>
       <div class="in2"><input type="text" data-f="title" maxlength="60" value="${esc(t.title)}" aria-label="Título da dica de ${t.name}"><textarea data-f="text" maxlength="220" aria-label="Texto da dica de ${t.name}">${esc(t.text)}</textarea></div></div></div>`).join('');
-    markTips();
+    markSaved('save-tips'); markTips();
   }
   function markTips() {
     document.querySelectorAll('.tip').forEach((el) => { el.classList.toggle('on', el.dataset.id === tipId); el.querySelector('.pill').hidden = !tipNow?.includes(el.dataset.id); });
@@ -1196,6 +1440,7 @@
     tipId = el.dataset.id; markTips();
   });
   $('tips-on').onchange = async (e) => { const r = await put('config', { tipsOn: e.target.checked }); if (r) { data.config = r; toast('Salvo'); } };
+  watchEdits('save-tips', () => tips.map(({ id, on, title, text }) => [id, on, title, text]), () => renderTips());
   $('save-tips').onclick = async () => {
     const r = await put('config', { tips: Object.fromEntries(tips.map(({ id, on, title, text }) => [id, { on, title, text }])) });
     if (r) { data.config = r; renderTips(); toast('Dicas salvas'); }
@@ -1204,19 +1449,28 @@
   // ------------------------------------------------ contagem regressiva
   let counts = [];
   function renderCountdowns(fromData = true) {
-    if (fromData) counts = data.countdowns.map((c) => ({ ...c, date: br(c.date) }));
-    $('cd-now').disabled = !data.countdowns.length;
-    $('countdowns').innerHTML = !counts.length ? `<div class="empty"><div class="ic">${I.cal}</div><b>Nenhuma contagem</b><span>Adicione a data de uma campanha ou de um evento interno.</span></div>`
+    if (fromData) { counts = data.countdowns.map((c) => ({ ...c, date: br(c.date) })); markSaved('cd-save'); }
+    $('cd-now').hidden = !data.countdowns.length; $('cd-count').textContent = counts.length ? `${counts.length} ${counts.length > 1 ? 'contagens' : 'contagem'}` : '';
+    $('countdowns').innerHTML = !counts.length ? `<div class="empty"><div class="ic">${svg('<circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M9 2h6"/>')}</div><b>Nenhuma contagem</b><span>Clique em “Adicionar contagem” e informe a data de uma campanha ou de um evento interno.</span></div>`
       : counts.map((c, i) => `<div class="cd" data-i="${i}">
           <label class="f">Faltam X dias para…<input type="text" data-f="title" maxlength="80" placeholder="a campanha de vacinação" value="${esc(c.title)}"></label>
           <div class="f"><label for="cd-d${i}">Dia do evento</label>${dateField('', `id="cd-d${i}" data-f="date"`)}</div>
-          <label class="f">Mostrar quantos dias antes<input type="number" data-f="from" min="0" max="365" value="${esc(c.from)}"></label>
-          <label class="f">Link do QR code (opcional)<input type="text" data-f="link" inputmode="url" value="${esc(c.link)}"></label>
-          <button class="icon-btn danger" title="Excluir" aria-label="Excluir contagem">${I.del}</button></div>`).join('');
-    counts.forEach((c, i) => { if ($('cd-d' + i)) $('cd-d' + i).value = c.date; });
+          <label class="f">Aparece quantos dias antes<input type="number" data-f="from" min="0" max="365" value="${esc(c.from)}"></label>
+          <label class="f wide">Link do QR code (opcional)<input type="text" data-f="link" inputmode="url" value="${esc(c.link)}"></label>
+          <button class="icon-btn danger" title="Excluir" aria-label="Excluir contagem">${I.del}</button><div class="st"></div></div>`).join('');
+    counts.forEach((c, i) => { if ($('cd-d' + i)) $('cd-d' + i).value = c.date; countState(i); });
+  }
+  const pill = (kind, text, more = '') => `<span class="pill ${kind}">${text}</span>${more ? `<span>${esc(more)}</span>` : ''}`;
+  function countState(i) { // como vai ficar na TV, com o que está escrito agora
+    const c = counts[i], d = readDate(c.date), box = $('countdowns').children[i].querySelector('.st');
+    if (!d || !c.title.trim()) { box.textContent = 'Preencha a frase e o dia do evento.'; return; }
+    const saved = data.countdowns.some((x) => snap({ ...x, date: br(x.date) }) === snap(c));
+    const left = Math.round((Date.parse(d) - Date.parse(data.today)) / 86400000), from = new Date(Date.parse(d) - c.from * 86400000);
+    const text = left > 1 ? `Faltam ${left} dias para ${c.title}` : left === 1 ? `Falta 1 dia para ${c.title}` : `É hoje: ${c.title}`;
+    box.innerHTML = left < 0 ? pill('off', 'Encerrado') : !saved ? pill('off', 'Não salvo', left <= Number(c.from) ? text : `Vai aparecer a partir de ${br(from.toISOString().slice(0, 10))}`) : left <= Number(c.from) ? pill('live', 'No ar', text) : pill('wait', 'Agendado', `Aparece a partir de ${br(from.toISOString().slice(0, 10))}`);
   }
   for (const ev of ['input', 'change']) $('countdowns').addEventListener(ev, (e) => {
-    const f = e.target.dataset.f; if (f) counts[e.target.closest('.cd').dataset.i][f] = e.target.value;
+    const f = e.target.dataset.f; if (f) { const i = e.target.closest('.cd').dataset.i; counts[i][f] = e.target.value; countState(i); }
   });
   $('countdowns').addEventListener('click', (e) => {
     const b = e.target.closest('.icon-btn'); if (!b) return;
@@ -1224,6 +1478,7 @@
   });
   $('cd-add').onclick = () => { counts.push({ title: '', date: '', from: 30, link: '' }); renderCountdowns(false); $('countdowns').lastElementChild.querySelector('input').focus(); };
   $('cd-now').onclick = showNow('countdown');
+  watchEdits('cd-save', () => counts, () => renderCountdowns());
   $('cd-save').onclick = async () => {
     try { data.countdowns = await api('PUT', '/api/admin/contagens', counts.map((c) => ({ ...c, date: readDate(c.date) }))); renderCountdowns(); toast('Contagens salvas'); } catch (err) { toast(err.message, true); }
   };
@@ -1234,22 +1489,29 @@
   const badDate = () => toast('Confira as datas: use dia/mês/ano, como 05/01/2027', true);
   const period = (a, b) => (a && b ? (a === b ? br(a) : `${br(a)} a ${br(b)}`) : a ? `a partir de ${br(a)}` : b ? `até ${br(b)}` : 'sempre');
   function renderNotes(fromData = true) {
-    if (fromData) notes = data.ticker.map((n) => ({ ...n, start: br(n.start), end: br(n.end) }));
-    $('notes').innerHTML = !notes.length ? `<div class="empty"><b>Nenhum recado</b><span>Exemplo: “Vacinação na sexta, às 10h, no 2º andar”.</span></div>`
+    if (fromData) notes = data.ticker.map((n) => ({ ...n, start: br(n.start), end: br(n.end) })); if (fromData) markSaved('save-notes');
+    $('notes').innerHTML = !notes.length ? `<div class="empty"><div class="ic">${ICO_MSG}</div><b>Nenhum recado</b><span>Clique em “Adicionar recado” e escreva, por exemplo, “Vacinação na sexta, às 10h, no 2º andar”.</span></div>`
       : notes.map((n, i) => `<div class="cd note" data-i="${i}">
           <label class="f">Recado<input type="text" data-f="text" maxlength="160" placeholder="Vacinação na sexta, às 10h, no 2º andar" value="${esc(n.text)}"></label>
-          <div class="f"><label for="nt-s${i}">Começa em (opcional)</label>${dateField('', `id="nt-s${i}" data-f="start"`)}</div>
-          <div class="f"><label for="nt-e${i}">Termina em (opcional)</label>${dateField('', `id="nt-e${i}" data-f="end"`)}</div>
-          <button class="icon-btn danger" type="button" title="Excluir" aria-label="Excluir recado">${I.del}</button></div>`).join('');
+          <div class="f"><label for="nt-s${i}">Começa em</label>${dateField('', `id="nt-s${i}" data-f="start"`)}</div>
+          <div class="f"><label for="nt-e${i}">Termina em</label>${dateField('', `id="nt-e${i}" data-f="end"`)}</div>
+          <button class="icon-btn danger" type="button" title="Excluir" aria-label="Excluir recado">${I.del}</button><div class="st"></div></div>`).join('');
     const sp = document.querySelector(`[name=speed][value=${data.config.tickerSpeed}]`); if (sp) sp.checked = true;
-    notes.forEach((n, i) => { $('nt-s' + i).value = n.start; $('nt-e' + i).value = n.end; });
+    notes.forEach((n, i) => { $('nt-s' + i).value = n.start; $('nt-e' + i).value = n.end; noteState(i); });
     showDraft();
+  }
+  function noteState(i) {
+    const n = notes[i], a = readDate(n.start), b = readDate(n.end), box = $('notes').children[i].querySelector('.st');
+    if (!n.text.trim()) box.textContent = 'Escreva o recado. Sem datas, ele fica até você excluir.';
+    else if (a === null || b === null) box.textContent = 'Confira as datas.';
+    else if (!data.ticker.some((x) => snap({ ...x, start: br(x.start), end: br(x.end) }) === snap(n))) box.innerHTML = pill('off', 'Não salvo', a || b ? period(a, b) : 'sem data para sair');
+    else box.innerHTML = b && b < data.today ? pill('off', 'Encerrado') : a && a > data.today ? pill('wait', 'Agendado', period(a, b)) : pill('live', 'No ar', b ? `até ${br(b)}` : 'sem data para sair');
   }
   // na prévia aparecem todos os recados escritos, mesmo os de outro dia
   const noteDraft = () => notes.filter((n) => n.text.trim()).map((n) => ({ text: n.text.trim() }));
   for (const ev of ['input', 'change']) $('notes').addEventListener(ev, (e) => {
     const f = e.target.dataset.f; if (!f) return;
-    notes[e.target.closest('.cd').dataset.i][f] = e.target.value; showDraft();
+    const i = e.target.closest('.cd').dataset.i; notes[i][f] = e.target.value; noteState(i); showDraft();
   });
   $('notes').addEventListener('click', (e) => {
     const b = e.target.closest('.icon-btn'); if (!b) return;
@@ -1260,79 +1522,71 @@
     const r = await put('config', { tickerSpeed: e.target.value }); if (r) { data.config = r; toast('Velocidade salva'); }
   };
   $('add-note').onclick = () => { notes.push({ text: '', start: '', end: '' }); renderNotes(false); $('notes').lastElementChild.querySelector('input').focus(); };
+  watchEdits('save-notes', () => notes, () => renderNotes());
   $('save-notes').onclick = async () => {
     const list = notes.map((n) => ({ ...n, start: readDate(n.start), end: readDate(n.end) }));
     if (list.some((n) => n.start === null || n.end === null)) return badDate();
     const r = await put('rodape', list); if (r) { data.ticker = r; renderNotes(); toast('Recados salvos'); }
   };
 
-  // ------------------------------------------------ temas de época
-  for (const k of ['th-start', 'th-end', 'pin-start', 'pin-until']) $(k + '-box').outerHTML = dateField('', `id="${k}"`);
-  let themeId = '', editing = null; // tema escolhido e, se for o caso, o agendamento em edição
-  const short = (x) => x.slice(8) + '/' + x.slice(5, 7);
-  const swatch = (t, size) => `<span class="sw" style="background:linear-gradient(165deg,${t.colors.g1},${t.colors.g2} 45%,${t.colors.g3})"><span>${Temas.svg(t, size)}</span></span>`;
-  function pickTheme(id, item = null) {
-    const t = Temas.byId[id], [start, end] = Temas.next(t, data.today);
-    themeId = id; editing = item?.id || null;
-    const v = item || { start, end, greet: true, title: Temas.titleOf(t, start), text: t.text };
-    $('th-name').textContent = item ? `Editar ${t.name}` : t.name;
-    $('th-start').value = br(v.start); $('th-end').value = br(v.end);
-    $('th-greet').checked = v.greet; $('th-title').value = v.title; $('th-text').value = v.text;
-    $('th-save').textContent = item ? 'Salvar alterações' : 'Agendar tema'; $('th-new').hidden = !item;
-    renderThemes();
+  // ------------------------------------------------ fitas
+  for (const k of ['ft-start', 'ft-end', 'pin-start', 'pin-until']) $(k + '-box').outerHTML = dateField('', `id="${k}"`);
+  const COLORS = ['#D8232A', '#F07A1A', '#FBC61B', '#1E8449', '#0E8C7F', '#1F6CC4', '#264787', '#7A3FB5', '#E8578F', '#949DA4', '#FFFFFF']; // atalhos; a cor é livre
+  let ribbon = { id: '', model: 'laco', color: COLORS[0] }; // a que está sendo montada
+  function pickRibbon(item) {
+    const [y, m] = data.today.split('-').map(Number);
+    ribbon = item ? { ...item } : { ...ribbon, id: '' };
+    $('ft-title').value = item?.title || '';
+    $('ft-start').value = br(item?.start || data.today); $('ft-end').value = br(item?.end || new Date(Date.UTC(y, m, 0)).toISOString().slice(0, 10)); // sugere até o fim do mês
+    $('ft-name').textContent = item ? 'Editar fita' : 'Nova fita'; $('ft-save').textContent = item ? 'Salvar alterações' : 'Adicionar fita'; $('ft-new').hidden = !item;
+    $('ft-colors').innerHTML = `<label><input type="color" id="ft-color"> Escolher cor</label>` + COLORS.map((c) => `<button type="button" data-color="${c}" style="background:${c}" aria-label="Cor ${c}"></button>`).join('');
+    renderModels(); renderRibbons();
   }
-  function renderThemes() {
-    if (!themeId) { // abre no próximo tema do calendário
-      const next = [...Temas.list].sort((a, b) => Temas.next(a, data.today)[0].localeCompare(Temas.next(b, data.today)[0]) || Temas.next(a, data.today)[1].localeCompare(Temas.next(b, data.today)[1]));
-      return pickTheme(next[0].id);
-    }
-    const now = Temas.active(data.themes, data.today);
-    const list = data.themes.filter((x) => Temas.byId[x.theme]);
-    $('th-list').innerHTML = !list.length ? '<p class="hint" style="margin:0">Nenhum tema agendado. Escolha um abaixo, veja a prévia e clique em Agendar.</p>'
-      : list.map((x) => {
-        const t = Temas.byId[x.theme], live = x.start <= data.today && x.end >= data.today;
-        const pill = x === now ? '<span class="pill live">Na TV</span>' : live ? '<span class="pill wait" title="Outro tema que começou depois está na TV">Em espera</span>' : x.end < data.today ? '<span class="pill off">Encerrado</span>' : '<span class="pill wait">Agendado</span>';
-        return `<div class="th-row${x.id === editing ? ' on' : ''}" data-id="${esc(x.id)}">${swatch(t, 24)}<div><b>${esc(t.name)}</b><small>${period(x.start, x.end)}${x.greet ? '' : ' · sem mensagem'}</small></div>${pill}
-          <button class="btn ghost sm" type="button" data-act="edit">Editar</button><button class="icon-btn danger" type="button" data-act="del" title="Excluir" aria-label="Excluir ${esc(t.name)}">${I.del}</button></div>`;
-      }).join('') + (list.length > 1 ? '<p class="hint">Se dois temas caírem no mesmo dia, vale o que começou por último.</p>' : '');
-    for (const g of ['datas', 'saude']) {
-      $('th-' + g).innerHTML = Temas.list.filter((t) => t.group === g).map((t) => {
-        const [a, b] = Temas.next(t, data.today);
-        return `<button type="button" class="th-card${t.id === themeId ? ' on' : ''}" data-theme="${t.id}" aria-pressed="${t.id === themeId}">${swatch(t, 38)}<b>${esc(t.name)}</b><small>${short(a)} a ${short(b)}</small></button>`;
-      }).join('');
-    }
+  function renderModels() {
+    $('ft-models').innerHTML = Fitas.models.map((m) => `<button type="button" class="${m.id === ribbon.model ? 'on' : ''}" data-model="${m.id}" aria-pressed="${m.id === ribbon.model}">${Fitas.svg(m.id, ribbon.color, 48)}${m.name}</button>`).join('');
+    $('ft-color').value = ribbon.color.toLowerCase();
+    document.querySelectorAll('#ft-colors button').forEach((b) => b.classList.toggle('on', b.dataset.color.toLowerCase() === ribbon.color.toLowerCase()));
     showDraft();
   }
-  const themeForm = () => ({ id: editing || '', theme: themeId, start: readDate($('th-start').value), end: readDate($('th-end').value), greet: $('th-greet').checked, title: $('th-title').value, text: $('th-text').value });
-  function themeDraft() {
-    const t = { ...themeForm(), start: data.today, end: data.today };
-    return { themes: [t], pin: t.greet ? { what: 'theme', id: '', start: data.today, until: data.today } : null };
+  function renderRibbons() {
+    const now = Fitas.active(data.ribbons, data.today);
+    const pill = (f) => (now.includes(f) ? '<span class="pill live">No ar</span>' : f.end < data.today ? '<span class="pill off">Encerrada</span>' : f.start > data.today ? '<span class="pill wait">Agendada</span>' : '<span class="pill wait" title="Cabem duas por vez">Em espera</span>');
+    $('ft-list').innerHTML = !data.ribbons.length ? '<p class="hint" style="margin:0">Nenhuma fita ainda. Monte a primeira acima.</p>'
+      : data.ribbons.map((f) => `<div class="ft-row${f.id === ribbon.id ? ' on' : ''}" data-id="${esc(f.id)}">${Fitas.svg(f.model, f.color, 40)}<div><b>${esc(f.title)}</b><small>${period(f.start, f.end)}</small></div>${pill(f)}
+        <button class="btn ghost sm" type="button" data-act="edit">Editar</button><button class="icon-btn danger" type="button" data-act="del" title="Excluir" aria-label="Excluir ${esc(f.title)}">${I.del}</button></div>`).join('')
+        + (data.ribbons.length > 2 ? '<p class="hint">Cabem duas fitas por vez na TV. Se houver mais no mesmo dia, ficam as que começaram por último.</p>' : '');
   }
-  document.querySelector('[data-pane="temas"]').addEventListener('click', async (e) => {
-    const card = e.target.closest('[data-theme]'), row = e.target.closest('.th-row'), act = e.target.closest('[data-act]')?.dataset.act;
-    if (card) { pickTheme(card.dataset.theme); if (innerWidth <= 960) $('th-form').scrollIntoView({ behavior: 'smooth' }); }
-    if (row && act === 'edit') { const x = data.themes.find((y) => y.id === row.dataset.id); pickTheme(x.theme, x); if (innerWidth <= 960) $('th-form').scrollIntoView({ behavior: 'smooth' }); }
-    if (row && act === 'del') {
-      const x = data.themes.find((y) => y.id === row.dataset.id);
-      if (!confirm(`Excluir o tema "${Temas.byId[x.theme].name}" da agenda?`)) return;
-      const r = await put('temas', data.themes.filter((y) => y !== x)); if (!r) return;
-      data.themes = r; toast('Tema excluído'); if (editing === x.id) pickTheme(x.theme); else renderThemes();
+  function ribbonDraft() {
+    const mine = { ...ribbon, title: $('ft-title').value.trim() || 'Título da fita', start: data.today, end: data.today };
+    return { ribbons: [mine, ...Fitas.active(data.ribbons.filter((f) => f.id !== ribbon.id), data.today)] };
+  }
+  document.querySelector('[data-pane="fitas"]').addEventListener('click', async (e) => {
+    const model = e.target.closest('[data-model]')?.dataset.model, color = e.target.closest('[data-color]')?.dataset.color;
+    if (model || color) { Object.assign(ribbon, model ? { model } : { color }); renderModels(); if (model) document.querySelector(`[data-model="${model}"]`).focus(); }
+    const row = e.target.closest('.ft-row'), act = e.target.closest('[data-act]')?.dataset.act; if (!row || !act) return;
+    const f = data.ribbons.find((x) => x.id === row.dataset.id);
+    if (act === 'edit') { pickRibbon(f); scrollTo({ top: 0, behavior: 'smooth' }); }
+    if (act === 'del' && confirm(`Excluir a fita "${f.title}"?`)) {
+      const r = await put('fitas', data.ribbons.filter((x) => x !== f)); if (!r) return;
+      data.ribbons = r; toast('Fita excluída'); if (ribbon.id === f.id) pickRibbon(); else { renderRibbons(); showDraft(); }
     }
   });
-  for (const ev of ['input', 'change']) $('th-form').addEventListener(ev, showDraft);
-  $('th-new').onclick = () => pickTheme(themeId);
-  $('th-form').onsubmit = async (e) => {
+  $('ft-form').addEventListener('input', (e) => { if (e.target.id === 'ft-color') { ribbon.color = e.target.value; renderModels(); } else showDraft(); });
+  $('ft-new').onclick = () => pickRibbon();
+  $('ft-form').onsubmit = async (e) => {
     e.preventDefault();
-    const t = themeForm(); if (!t.start || !t.end) return badDate();
-    const r = await put('temas', editing ? data.themes.map((x) => (x.id === editing ? t : x)) : [...data.themes, t]); if (!r) return;
-    data.themes = r; toast(t.start <= data.today && t.end >= data.today ? 'Tema salvo! Aparece na TV em instantes' : `Tema agendado: ${period(t.start, t.end)}`); pickTheme(themeId);
+    const f = { ...ribbon, title: $('ft-title').value.trim(), start: readDate($('ft-start').value), end: readDate($('ft-end').value) };
+    if (!f.title) { $('ft-title').focus(); return toast('Escreva o título da fita', true); }
+    if (!f.start || !f.end) return badDate();
+    const r = await put('fitas', f.id ? data.ribbons.map((x) => (x.id === f.id ? f : x)) : [...data.ribbons, f]); if (!r) return;
+    data.ribbons = r; toast(f.start <= data.today && f.end >= data.today ? 'Fita salva! Aparece na TV em instantes' : f.end < data.today ? 'Fita salva, mas as datas já passaram' : `Fita agendada: ${period(f.start, f.end)}`); pickRibbon();
   };
 
   // ------------------------------------------------ fixar na TV
   function pinOptions() {
     const month = data.birthdays.length && data.config.birthdaysOn, agenda = data.config.agendaOn && data.events.length;
     return [
-      ['Páginas', [...(month ? [['birthdays', 'Aniversariantes do mês']] : []), ...(data.team.length ? [['team', 'Tempo de casa e boas-vindas']] : []), ...(agenda ? [['agenda', 'Agenda cultural']] : []), ...(data.themes.length ? [['theme', 'Mensagem do tema de época']] : []),
+      ['Páginas', [...(month ? [['birthdays', 'Aniversariantes do mês']] : []), ...(data.team.length ? [['team', 'Tempo de casa e boas-vindas']] : []), ...(agenda ? [['agenda', 'Agenda cultural']] : []),
         ...data.countdowns.filter((c) => c.date >= data.today).map((c) => ['countdown:' + c.id, 'Contagem: ' + c.title])]],
       ['Vídeos e fotos', data.videos.filter((v) => !v.status || v.status === 'ready').map((v) => ['video:' + v.id, v.title])],
       ['Avisos e dicas', data.notices.map((n) => ['card:' + n.id, n.title || n.text])],
@@ -1346,6 +1600,10 @@
     if (!$('pin-start').value) $('pin-start').value = $('pin-until').value = br(data.today);
     $('pinbar').hidden = !p;
     if (p) $('pinbar-text').innerHTML = `<b>${p.start > data.today ? 'Vai ser fixado na TV' : 'Fixado na TV'}:</b> ${esc(pinName(p))}, ${p.start > data.today ? period(p.start, p.until) : 'até ' + br(p.until)}`;
+    // resumo no menu: o que está na TV
+    const fixed = p && p.start <= data.today, n = data.videos.filter((v) => v.onNow).length;
+    $('tv-now').className = 'tv-now' + (fixed ? ' pin' : n ? ' live' : '');
+    $('tv-now').firstElementChild.textContent = fixed ? 'Na TV: ' + pinName(p) : n ? `Na TV: ${n} ${n > 1 ? 'itens' : 'item'} no ar` : 'Nenhum vídeo ou foto no ar';
     showDraft();
   }
   function pinDraft() {
@@ -1353,8 +1611,7 @@
     if (!what) return null;
     const c = what === 'countdown' && find(data.countdowns), v = what === 'video' && find(data.videos);
     const item = v ? { ...v, type: v.type === 'image' ? 'image' : 'video' } : what === 'card' ? find(data.notices) : c ? { ...c, days: Math.round((Date.parse(c.date) - Date.parse(day)) / 86400000) } : null;
-    const theme = Temas.active(data.themes, day) || data.themes.find((t) => t.end >= day);
-    return { pin: { what, id, start: day, until: day, item }, ...(what === 'theme' && theme ? { themes: [{ ...theme, start: day, end: day }] } : {}) };
+    return { pin: { what, id, start: day, until: day, item } };
   }
   $('pin-what').onchange = showDraft;
   $('pin-form').onsubmit = async (e) => {
@@ -1376,7 +1633,7 @@
     $('c-every').value = c.agendaEvery; $('c-slide').value = c.slideSeconds; $('c-ret').value = c.retentionDays ?? 30;
     $('c-rates').checked = c.showRates !== false;
     newsOn = new Set(c.newsSources); newsOwn = c.newsCustom.map((n) => ({ ...n, on: true }));
-    renderNews();
+    renderNews(); markSaved('save-config');
   }
   function renderNews() {
     $('c-news').innerHTML = data.newsCatalog.map((n) => `<label class="check"><input type="checkbox" data-id="${esc(n.id)}" ${newsOn.has(n.id) ? 'checked' : ''}> ${esc(n.name)}</label>`).join('') +
@@ -1395,7 +1652,7 @@
       const j = await api('POST', '/api/admin/noticias/testar', { url });
       if (newsOwn.some((n) => n.url === j.url)) throw new Error('Essa fonte já está na lista');
       newsOwn.push({ url: j.url, label: new URL(j.url).hostname.replace(/^www\./, ''), on: true });
-      $('c-news-url').value = ''; renderNews(); toast(`Funciona: ${j.count} notícias. Clique em Salvar.`);
+      $('c-news-url').value = ''; renderNews(); checkEdits(); toast(`Funciona: ${j.count} notícias. Clique em Salvar.`);
     } catch (err) { toast(err.message, true); }
     btn.disabled = false; btn.textContent = 'Adicionar';
   };
@@ -1409,11 +1666,12 @@
       $('cities').onclick = (ev) => {
         const b = ev.target.closest('button'); if (!b) return;
         pendingCity = list[b.dataset.i];
-        $('city-now').textContent = `${pendingCity.name} · ${pendingCity.region} (clique em Salvar)`;
+        $('city-now').textContent = `${pendingCity.name} · ${pendingCity.region}`;
         $('cities').innerHTML = '';
       };
     } catch (err) { $('cities').innerHTML = `<div class="hint">${esc(err.message)}</div>`; }
   };
+  watchEdits('save-config', () => [$('c-every').value, $('c-slide').value, $('c-ret').value, $('c-rates').checked, [...newsOn].sort(), newsOwn, pendingCity], () => { pendingCity = null; renderConfig(); });
   $('save-config').onclick = async () => {
     const body = {
       agendaEvery: Number($('c-every').value), slideSeconds: Number($('c-slide').value), retentionDays: Number($('c-ret').value),

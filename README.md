@@ -40,13 +40,13 @@ Precisa de HTTPS e de um navegador atualizado, com espaço para os arquivos.
 - **Dicas conforme o clima:** tempestade, chuva, ar seco, calor, sol forte e frio. Entram sozinhas quando o tempo pede, e os
   textos podem ser trocados. Sem medição recente, não aparecem.
 - **Rodapé:** recados curtos que correm junto com as notícias, com datas opcionais, e a velocidade da faixa.
-- **Temas:** 17 datas comemorativas e 13 campanhas de saúde, com cores, enfeite e mensagem editável. As datas já vêm
-  sugeridas (inclusive as que mudam todo ano), e o tema entra e sai sozinho. O logo e os vídeos não mudam.
-- **Fixar na TV:** deixa uma coisa só no destaque entre duas datas (vídeo, foto, aviso, contagem, agenda, mensagem do
-  tema ou a lista de aniversariantes, para a festa do mês) e depois volta ao normal.
+- **Fitas:** uma fita pequena com o nome da campanha ("Dezembro Vermelho", por exemplo), ao lado do logo. São 8 modelos,
+  cor livre e título à sua escolha, com data para entrar e sair. Cabem duas por vez.
+- **Fixar na TV:** deixa uma coisa só no destaque entre duas datas (vídeo, foto, aviso, contagem, agenda
+  ou a lista de aniversariantes, para a festa do mês) e depois volta ao normal.
 - **Configurações:** cidade do clima, fontes de notícias (várias ao mesmo tempo), cotações, tempo de cada página
   e limpeza automática.
-- **Prévia:** mostra a tela da TV ao vivo. Rodapé, Temas e Fixar têm uma prévia própria, antes de salvar.
+- **Prévia:** mostra a tela da TV ao vivo. Rodapé, Fitas e Fixar têm uma prévia própria, antes de salvar.
 
 ### Formatos aceitos
 
@@ -151,7 +151,7 @@ Tudo fica na pasta `data`. Inclua essa pasta no backup do servidor.
 | `public/tv.html` | Tela da TV |
 | `public/admin.html` | Painel do marketing |
 | `public/sw.js` | Faz a TV funcionar sem internet |
-| `public/assets/temas.js` | Temas de época: cores, desenhos, mensagens e datas |
+| `public/assets/fitas.js` | Fitas: os modelos da galeria |
 | `public/assets/dicas.js` | Dicas do clima: quando aparecem e o texto padrão |
 | `public/assets/` | Logos, fontes, regras de horário e gerador de QR code |
 | `Dockerfile`, `docker-compose.yml` | Como o projeto roda no servidor |
