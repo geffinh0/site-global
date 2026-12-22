@@ -257,7 +257,7 @@
       for (const [k, lbl] of [['USD', 'Dólar'], ['EUR', 'Euro']]) {
         const x = r?.[k];
         cells.push(`<div class="rate"><div class="lbl">${lbl}</div><div class="val"><small>R$</small>${x ? fmt(x.bid, 2) : '--'}</div>` +
-          (x ? `<div class="chg ${x.pct >= 0 ? 'up' : 'down'}">${x.pct >= 0 ? '▲' : '▼'} ${fmt(Math.abs(x.pct), 2)}%</div>` : '') + '</div>');
+          (x && Number.isFinite(x.pct) ? `<div class="chg ${x.pct >= 0 ? 'up' : 'down'}">${x.pct >= 0 ? '▲' : '▼'} ${fmt(Math.abs(x.pct), 2)}%</div>` : '') + '</div>');
       }
     }
     $('strip').innerHTML = cells.join('');

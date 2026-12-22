@@ -146,16 +146,19 @@ function safeEqual(a, b) {
 
 // ---------------------------------------------------------------- dados externos (com cache)
 const cache = {};
+const RETRY_MS = 5 * 60 * 1000; // depois de uma falha, espera antes de tentar de novo (não gasta cota à toa)
 async function cached(key, ttlMs, fn) {
   const c = cache[key];
   if (c && Date.now() - c.at < ttlMs) return c.value;
+  if (c?.failedAt && Date.now() - c.failedAt < Math.min(ttlMs, RETRY_MS)) return c.value ?? null;
   try {
     const value = await fn();
     cache[key] = { at: Date.now(), value };
     return value;
   } catch (err) {
     console.warn(`[${key}] falhou:`, err.message);
-    return c ? c.value : null; // mantém o último valor bom se a internet cair
+    cache[key] = { at: c?.at ?? 0, value: c?.value ?? null, failedAt: Date.now() };
+    return cache[key].value; // mantém o último valor bom se a internet cair
   }
 }
 async function getJson(url) {
@@ -194,11 +197,37 @@ function fetchWeather() {
   });
 }
 
-function fetchRates() {
-  return cached('rates', 10 * 60 * 1000, async () => {
+// Cotações: AwesomeAPI (tempo real) e, se ela falhar ou estourar a cota gratuita,
+// Frankfurter (taxas de referência do Banco Central Europeu, atualizadas uma vez por dia útil).
+let awesomeBlockedUntil = 0;
+async function ratesAwesome() {
+  if (Date.now() < awesomeBlockedUntil) throw new Error('cota esgotada, usando a reserva');
+  try {
     const j = await getJson('https://economia.awesomeapi.com.br/json/last/USD-BRL,EUR-BRL');
     const pick = (k) => ({ bid: Number(j[k].bid), pct: Number(j[k].pctChange) });
-    return { USD: pick('USDBRL'), EUR: pick('EURBRL') };
+    return { USD: pick('USDBRL'), EUR: pick('EURBRL'), source: 'AwesomeAPI' };
+  } catch (err) {
+    if (/HTTP 429/.test(err.message)) awesomeBlockedUntil = Date.now() + 60 * 60 * 1000; // cota: espera 1 hora
+    throw err;
+  }
+}
+async function ratesFrankfurter() {
+  const from = new Date(Date.now() - 10 * 86400000).toISOString().slice(0, 10);
+  const j = await getJson(`https://api.frankfurter.dev/v1/${from}..?base=USD&symbols=BRL,EUR`);
+  const days = Object.keys(j.rates || {}).sort();
+  if (!days.length) throw new Error('Frankfurter sem dados');
+  const at = (d) => ({ USD: j.rates[d].BRL, EUR: j.rates[d].BRL / j.rates[d].EUR });
+  const last = at(days[days.length - 1]);
+  const prev = days.length > 1 ? at(days[days.length - 2]) : null;
+  const pick = (k) => ({ bid: last[k], pct: prev ? (last[k] / prev[k] - 1) * 100 : null });
+  return { USD: pick('USD'), EUR: pick('EUR'), source: 'Frankfurter' };
+}
+function fetchRates() {
+  return cached('rates', 10 * 60 * 1000, async () => {
+    try { return await ratesAwesome(); } catch (err) {
+      console.warn('[rates] AwesomeAPI:', err.message, '-> usando Frankfurter');
+      return ratesFrankfurter();
+    }
   });
 }
 
