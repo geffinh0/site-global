@@ -32,13 +32,17 @@ Precisa de HTTPS e de um navegador atualizado, com espaço para os arquivos.
 - **Agenda cultural:** enviar uma planilha CSV com os eventos. O modelo é baixado no próprio painel, e cada
   evento sai do ar depois da data final.
 - **Aniversários:** planilha CSV com nome, dia e setor. A TV dá os parabéns no dia e mostra todos do mês.
-  Na **festa do mês**, dá para fixar a lista: a TV mostra só os aniversariantes até o dia escolhido e volta ao normal sozinha.
 - **Contagem regressiva:** "Faltam 5 dias para…", com a data que você escolher.
 - **QR code:** vídeos, fotos, eventos e contagens aceitam um link, que vira QR code na tela.
 - **Avisos e dicas:** textos que aparecem quando não há vídeo nem foto no ar.
+- **Rodapé:** recados curtos que correm junto com as notícias, com datas opcionais.
+- **Temas:** 17 datas comemorativas e 13 campanhas de saúde, com cores, enfeite e mensagem editável. As datas já vêm
+  sugeridas (inclusive as que mudam todo ano), e o tema entra e sai sozinho. O logo e os vídeos não mudam.
+- **Fixar na TV:** deixa uma coisa só no destaque entre duas datas (vídeo, foto, aviso, contagem, agenda, mensagem do
+  tema ou a lista de aniversariantes, para a festa do mês) e depois volta ao normal.
 - **Configurações:** cidade do clima, fontes de notícias (várias ao mesmo tempo), cotações, tempo de cada página
   e limpeza automática.
-- **Prévia:** mostra a tela da TV ao vivo.
+- **Prévia:** mostra a tela da TV ao vivo. Rodapé, Temas e Fixar têm uma prévia própria, antes de salvar.
 
 ### Formatos aceitos
 
@@ -143,7 +147,8 @@ Tudo fica na pasta `data`. Inclua essa pasta no backup do servidor.
 | `public/tv.html` | Tela da TV |
 | `public/admin.html` | Painel do marketing |
 | `public/sw.js` | Faz a TV funcionar sem internet |
-| `public/assets/` | Logos, fontes e gerador de QR code |
+| `public/assets/temas.js` | Temas de época: cores, desenhos, mensagens e datas |
+| `public/assets/` | Logos, fontes, regras de horário e gerador de QR code |
 | `Dockerfile`, `docker-compose.yml` | Como o projeto roda no servidor |
 
 Fontes de dados: Open-Meteo (clima), AwesomeAPI e Frankfurter (cotações) e o RSS dos sites de notícias.

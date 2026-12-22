@@ -12,6 +12,8 @@
     --gray: #949DA4;
     --gray-dark: #5B636A;
     --ink: #2E3438;
+    /* cores que o tema de época pode trocar */
+    --g1: #F2393A; --g2: #EF292A; --g3: #B81A1C; --soft: #FDEDED; --on: #fff; --p1: #FFC9C4; --p2: #A81417; --p3: #FFD27A;
     --line: #E6E9EB;
     --serif: 'Libre Baskerville', Georgia, 'Times New Roman', serif;
     --sans: 'Montserrat', 'Segoe UI', Arial, sans-serif;
@@ -64,7 +66,7 @@
   .rate .val { font-size: 31px; font-weight: 600; font-variant-numeric: tabular-nums; display: flex; align-items: baseline; gap: 10px; }
   .rate .val small { font-size: 19px; color: var(--gray); font-weight: 600; }
   .rate .chg { font-size: 18px; font-weight: 700; }
-  .up { color: #1E9E5A; } .down { color: var(--red); }
+  .up { color: #1E9E5A; } .down { color: #D3262A; }
 
   /* Área de destaque: exatamente 1080x1350 (4:5), sem bordas */
   .feature { position: absolute; left: 0; top: 474px; width: 1080px; height: 1350px; overflow: hidden; background: #1F2427; }
@@ -82,32 +84,32 @@
   .notices {
     position: absolute; inset: 0; z-index: 2; transition: opacity .8s;
     background:
-      linear-gradient(165deg, #F2393A 0%, var(--red) 45%, #B81A1C 100%);
+      linear-gradient(165deg, var(--g1), var(--g2) 45%, var(--g3));
   }
   .notices::after { content: ''; position: absolute; right: -190px; bottom: -170px; width: 760px; height: 760px; background: url(/assets/simbolo.png) no-repeat center / contain; filter: brightness(0) invert(1); opacity: .1; }
   .notices.hide { opacity: 0; pointer-events: none; }
   .notices.empty::after { right: auto; bottom: auto; left: 50%; top: 50%; width: 460px; height: 460px; transform: translate(-50%,-50%); opacity: .95; }
   .notice {
     position: absolute; inset: 0; padding: 120px 96px 160px; display: flex; flex-direction: column; justify-content: center;
-    color: #fff; opacity: 0; transform: translateY(24px); transition: opacity .9s ease, transform .9s ease;
+    color: var(--on); opacity: 0; transform: translateY(24px); transition: opacity .9s ease, transform .9s ease;
   }
   .notice.show { opacity: 1; transform: none; }
   .notice .kind { display: inline-flex; align-items: center; gap: 14px; font-size: 28px; font-weight: 700; color: var(--red); background: #fff; padding: 14px 30px 14px 22px; border-radius: 48px; align-self: flex-start; }
   .notice .kind svg { width: 34px; height: 34px; }
   .notice h2 { font-family: var(--serif); font-weight: 700; font-size: 86px; line-height: 1.12; margin-top: 52px; letter-spacing: -1px; }
-  .notice p { font-size: 42px; line-height: 1.45; margin-top: 36px; color: #fff; font-weight: 600; max-width: 860px; }
+  .notice p { font-size: 42px; line-height: 1.45; margin-top: 36px; font-weight: 600; max-width: 860px; }
 
   /* Agenda cultural: uma página com até 3 eventos, no meio da sequência */
   .agenda {
-    position: absolute; inset: 0; padding: 60px 56px 84px; display: flex; flex-direction: column; color: #fff; overflow: hidden;
-    background: linear-gradient(165deg, #F2393A, var(--red) 45%, #B81A1C); opacity: 0; transition: opacity .8s ease;
+    position: absolute; inset: 0; padding: 60px 56px 84px; display: flex; flex-direction: column; color: var(--on); overflow: hidden;
+    background: linear-gradient(165deg, var(--g1), var(--g2) 45%, var(--g3)); opacity: 0; transition: opacity .8s ease;
   }
   .agenda.on { opacity: 1; }
   .agenda::after { content: ''; position: absolute; right: -120px; top: -170px; width: 560px; height: 560px; background: url(/assets/simbolo.png) no-repeat center / contain; filter: brightness(0) invert(1); opacity: .1; }
   .agenda h2 { font-family: var(--serif); font-weight: 700; font-size: 76px; line-height: 1.1; letter-spacing: -1px; }
   .agenda .evs { flex: 1; display: flex; flex-direction: column; gap: 22px; margin-top: 36px; min-height: 0; position: relative; z-index: 1; }
   .ev { flex: 0 1 calc((100% - 44px) / 3); min-height: 0; background: #fff; color: var(--ink); border-radius: 28px; display: grid; grid-template-columns: 190px minmax(0, 1fr); overflow: hidden; }
-  .ev .day { background: #FDEDED; color: var(--red-dark, #C81F21); display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
+  .ev .day { background: var(--soft); color: var(--red-dark); display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
   .ev .day small { font-size: 27px; font-weight: 700; line-height: 1.2; }
   .ev .day b { font-size: 88px; font-weight: 700; line-height: 1.05; letter-spacing: -2px; font-variant-numeric: tabular-nums; }
   .ev .day b.w { font-size: 46px; letter-spacing: -1px; }
@@ -190,12 +192,29 @@
   .count .num { font-size: 380px; font-weight: 700; line-height: 1; letter-spacing: -14px; font-variant-numeric: tabular-nums; }
   .count .num.w { font-size: 170px; letter-spacing: -4px; line-height: 1.3; }
   .count .what { font-family: var(--serif); font-weight: 700; font-size: 76px; line-height: 1.15; margin-top: 40px; overflow-wrap: anywhere; }
-  .count .cday { color: #fff; font-size: 38px; font-weight: 600; margin-top: 28px; }
+  .count .cday { font-size: 38px; font-weight: 600; margin-top: 28px; }
   .count .qr { width: 250px; height: 250px; margin: 40px auto 12px; }
   .count.qr-on .num { font-size: 250px; letter-spacing: -8px; }
   .count.qr-on .num.w { font-size: 150px; letter-spacing: -4px; }
   .count.qr-on .what { font-size: 60px; margin-top: 28px; }
-  .count .scan { color: #fff; font-size: 26px; }
+  .count .scan { color: inherit; font-size: 26px; }
+
+  /* tema de época: enfeite no topo, desenhos caindo atrás das páginas e a página da mensagem */
+  .garland { position: absolute; left: 0; top: 0; height: 26px; z-index: 1; }
+  .garland svg { display: block; }
+  .garland .lz { animation: pisca 2.4s ease-in-out infinite; }
+  @keyframes pisca { 50% { opacity: .35; } }
+  .deco { position: absolute; inset: 0; overflow: hidden; }
+  .deco i { position: absolute; top: -70px; border-radius: 4px; opacity: .55; animation: confete linear infinite; will-change: transform; }
+  .deco svg { display: block; }
+  .party .deco { display: none; }
+  .greet h2, .card h2#page-title { display: none; }
+  .greet .evs { align-items: center; justify-content: center; text-align: center; gap: 0; margin-top: 0; }
+  .greet .emblem { width: 340px; height: 340px; border-radius: 50%; background: #fff; display: grid; place-items: center; box-shadow: 0 24px 60px rgba(0,0,0,.22); }
+  .greet .big { font-family: var(--serif); font-weight: 700; font-size: 104px; line-height: 1.08; letter-spacing: -2px; margin-top: 64px; overflow-wrap: anywhere; text-wrap: balance; }
+  .greet .nb { white-space: nowrap; }
+  .greet .big.long { font-size: 80px; }
+  .greet .msg { font-size: 42px; line-height: 1.42; font-weight: 600; margin-top: 38px; max-width: 880px; }
 
   /* Faixa de notícias */
   .ticker {
@@ -216,7 +235,9 @@
   .ticker .track { display: inline-flex; white-space: nowrap; font-size: 31px; font-weight: 500; will-change: transform; padding-left: 40px; }
   .ticker .track span { display: inline-flex; align-items: center; }
   .ticker .track em { font-style: normal; font-size: 22px; font-weight: 700; background: rgba(255,255,255,.16); border-radius: 20px; padding: 6px 16px; margin-right: 18px; }
-  .ticker .track span::after { content: ''; width: 10px; height: 10px; border-radius: 50%; background: var(--red); margin: 0 40px; }
+  .ticker .track .rec em { background: #fff; color: var(--red-dark); }
+  .ticker .track .rec { font-weight: 700; }
+  .ticker .track span::after { content: ''; width: 10px; height: 10px; border-radius: 50%; background: var(--g1); margin: 0 40px; }
 
   .offline { position: absolute; right: 56px; top: 104px; font-size: 17px; color: var(--gray-dark); font-weight: 600; display: none; align-items: center; gap: 8px; }
   .offline::before { content: ''; width: 10px; height: 10px; border-radius: 50%; background: #E0A21B; }
@@ -231,6 +252,7 @@
 </head>
 <body>
 <div id="stage">
+  <div class="garland" id="garland" aria-hidden="true"></div>
   <header>
     <img class="logo" src="/assets/logo-texto.png" alt="Grupo Global Care · Health Solutions">
     <img class="marcas" src="/assets/marcas.png" alt="Global Care · Global Kids · Global DN">
@@ -258,7 +280,7 @@
     <video id="vA" playsinline muted preload="auto"></video>
     <video id="vB" playsinline muted preload="auto"></video>
     <img id="pA" class="photo" alt=""><img id="pB" class="photo" alt="">
-    <div class="agenda" id="agenda"><div class="fest" id="fest" aria-hidden="true"></div><h2 id="page-title">Agenda cultural</h2><div class="evs" id="evs"></div><div class="note" id="agenda-note"></div></div>
+    <div class="agenda" id="agenda"><div class="deco" id="deco" aria-hidden="true"></div><div class="fest" id="fest" aria-hidden="true"></div><h2 id="page-title">Agenda cultural</h2><div class="evs" id="evs"></div><div class="note" id="agenda-note"></div></div>
     <div class="ad-qr" id="ad-qr"><div class="qr" id="ad-qr-code"></div><div class="scan">Aponte a câmera do celular</div></div>
     <div class="notices" id="notices"></div>
     <div class="pager" id="pager"></div>
@@ -275,6 +297,7 @@
 
 <script src="/assets/qrcode.js"></script>
 <script src="/assets/horario.js"></script>
+<script src="/assets/temas.js"></script>
 <script>
 (() => {
   const $ = (id) => document.getElementById(id);
@@ -308,7 +331,7 @@
   setInterval(tick, 1000); tick();
 
   // ---------------------------------------------------------- ícones de clima (códigos WMO)
-  const C = { red: '#EF292A', gray: '#949DA4', light: '#C9CED2', blue: '#4A90C8' };
+  const C = { red: 'var(--red)', gray: '#949DA4', light: '#C9CED2', blue: '#4A90C8' };
   const sun = (cx = 50, cy = 50, r = 18) => `<circle cx="${cx}" cy="${cy}" r="${r}" fill="${C.red}"/>` +
     [...Array(8)].map((_, i) => { const a = i * Math.PI / 4, r1 = r + 8, r2 = r + 17;
       return `<line x1="${cx + Math.cos(a) * r1}" y1="${cy + Math.sin(a) * r1}" x2="${cx + Math.cos(a) * r2}" y2="${cy + Math.sin(a) * r2}" stroke="${C.red}" stroke-width="5" stroke-linecap="round"/>`; }).join('');
@@ -371,16 +394,24 @@
     // uma fonte: o nome fica na etiqueta; várias: o nome vai antes de cada notícia
     const from = info?.newsFrom || [], many = new Set(from).size > 1;
     $('news-src').textContent = many ? '' : from[0] || '';
-    renderTicker(info?.news || [], many ? from : []);
+    renderTicker(info?.news || [], many ? from : [], notes());
   }
 
   let tickerKey = null, tickerX = 0, tickerW = 0, lastT = 0;
-  function renderTicker(items, from) {
-    const key = items.join('|') + from.length;
+  // recados do marketing que valem hoje
+  const inDates = (x) => { const { today } = clock(); return (!x.start || x.start <= today) && (!x.end || x.end >= today); };
+  const notes = () => (state?.ticker || []).filter(inDates).map((x) => x.text);
+  function renderTicker(items, from, rec) {
+    const key = JSON.stringify([items, from.length, rec]);
     if (key === tickerKey) return;
     tickerKey = key;
-    const list = items.length ? items : ['Grupo Global Care · Health Solutions'];
-    const one = list.map((t, i) => `<span>${from[i] ? `<em>${esc(from[i])}</em>` : ''}${esc(t)}</span>`).join('');
+    const note = rec.map((t) => `<span class="rec"><em>Recado</em>${esc(t)}</span>`).join('');
+    const list = items.length || rec.length ? items : ['Grupo Global Care · Health Solutions'];
+    // os recados abrem a faixa e voltam a cada 5 notícias
+    let one = note + list.map((t, i) => (i && i % 5 === 0 ? note : '') + `<span>${from[i] ? `<em>${esc(from[i])}</em>` : ''}${esc(t)}</span>`).join('');
+    $('track').innerHTML = one;
+    // faixa curta: repete até passar da largura da tela
+    const w = $('track').scrollWidth; if (w && w < 1100) one = one.repeat(Math.ceil(1100 / w));
     $('track').innerHTML = one + one; // duplicado para rolar sem emenda
     tickerW = $('track').scrollWidth / 2; tickerX = 0;
   }
@@ -397,10 +428,15 @@
 
   // ---------------------------------------------------------- cartões de texto (só quando não há vídeo)
   const KIND = {
-    saude: { label: 'Dica de saúde', svg: '<path d="M17 30S3 21 3 11.5A7.5 7.5 0 0 1 17 7a7.5 7.5 0 0 1 14 4.5C31 21 17 30 17 30z" fill="#EF292A"/>' },
-    aviso: { label: 'Comunicado', svg: '<circle cx="17" cy="17" r="14" fill="#EF292A"/><rect x="15" y="8" width="4" height="12" rx="2" fill="#fff"/><circle cx="17" cy="25" r="2.4" fill="#fff"/>' },
-    aniversario: { label: 'Aniversariantes', svg: '<rect x="5" y="15" width="24" height="16" rx="3" fill="#EF292A"/><rect x="15" y="6" width="4" height="9" fill="#EF292A"/><circle cx="17" cy="5" r="3" fill="#EF292A"/>' },
+    saude: { label: 'Dica de saúde', svg: '<path d="M17 30S3 21 3 11.5A7.5 7.5 0 0 1 17 7a7.5 7.5 0 0 1 14 4.5C31 21 17 30 17 30z" fill="var(--red)"/>' },
+    aviso: { label: 'Comunicado', svg: '<circle cx="17" cy="17" r="14" fill="var(--red)"/><rect x="15" y="8" width="4" height="12" rx="2" fill="#fff"/><circle cx="17" cy="25" r="2.4" fill="#fff"/>' },
+    aniversario: { label: 'Aniversariantes', svg: '<rect x="5" y="15" width="24" height="16" rx="3" fill="var(--red)"/><rect x="15" y="6" width="4" height="9" fill="var(--red)"/><circle cx="17" cy="5" r="3" fill="var(--red)"/>' },
   };
+  function cardHtml(n, cls = ' show') {
+    const k = KIND[n.kind] || KIND.aviso;
+    return `<div class="notice${cls}"><div class="kind"><svg viewBox="0 0 34 34">${k.svg}</svg>${k.label}</div>` +
+      (n.title ? `<h2>${esc(n.title)}</h2>` : '') + (n.text ? `<p>${esc(n.text)}</p>` : '') + '</div>';
+  }
   let noticeIdx = -1, noticeTimer = null, noticeKey = '';
   function renderNotices() {
     const list = state?.notices || [];
@@ -408,11 +444,7 @@
     if (key === noticeKey) return;
     noticeKey = key;
     $('notices').classList.toggle('empty', !list.length);
-    $('notices').innerHTML = list.map((n) => {
-      const k = KIND[n.kind] || KIND.aviso;
-      return `<div class="notice"><div class="kind"><svg viewBox="0 0 34 34">${k.svg}</svg>${k.label}</div>` +
-        (n.title ? `<h2>${esc(n.title)}</h2>` : '') + (n.text ? `<p>${esc(n.text)}</p>` : '') + '</div>';
-    }).join('');
+    $('notices').innerHTML = list.map((n) => cardHtml(n, '')).join('');
     noticeIdx = -1;
     if (!playing) startNotices();
   }
@@ -460,18 +492,30 @@
       ...chunk(state?.birthdays?.today || [], 3).map((list) => ({ party: list })),
       ...chunk(state?.birthdays?.month || [], 12).map((list) => ({ month: list })),
     ],
+    theme: () => (theme()?.greet ? [{ greet: theme() }] : []),
     countdown: () => (state?.countdowns || []).map((c) => ({ count: c })),
     agenda: () => chunk(state?.events || [], PER_PAGE).map((list) => ({ events: list })),
   };
   const KINDS = Object.keys(PAGES); // as que entram no rodízio
-  PAGES.pin = () => chunk(state?.birthdays?.month || [], 30).map((list) => ({ month: list, pin: true }));
-  const pageAt = { birthdays: 0, countdown: 0, agenda: 0, pin: 0 };
-  // aniversariantes do mês fixados: a TV mostra só a lista até o dia escolhido
-  const pinned = () => !!state?.config?.birthdaysPin && state.config.birthdaysPin >= clock().today && PAGES.pin().length > 0;
+  const pageAt = { birthdays: 0, theme: 0, countdown: 0, agenda: 0, pin: 0 };
+  // tema de época que vale hoje
+  const theme = () => state && Temas.active(state.themes, clock().today);
+  // fixado: a TV mostra só isto entre as datas escolhidas
+  const pin = () => { const p = state?.pin, t = p && clock().today; return p && p.start <= t && p.until >= t ? p : null; };
+  PAGES.pin = () => {
+    const p = pin();
+    const pages = !p ? [] : p.what === 'birthdays' ? chunk(state.birthdays?.month || [], 30).map((list) => ({ month: list }))
+      : p.what === 'agenda' ? PAGES.agenda() : p.what === 'theme' ? (theme() ? [{ greet: theme() }] : [])
+        : p.what === 'countdown' ? (p.item.days >= 0 ? [{ count: p.item }] : []) : p.what === 'card' ? [{ card: p.item }] : [];
+    return pages.map((x) => ({ ...x, pin: true }));
+  };
+  const pinned = () => { const p = pin(); return !!p && (p.what === 'video' || PAGES.pin().length > 0); };
+  const pinKey = () => (pinned() ? pin().what + ':' + pin().id : '');
+  const pinItem = () => ({ ...(pin().what === 'video' ? pin().item : pageItem('pin')), pin: pinKey() });
   let lastKind = -1, sincePage = 0;
   const hasPages = () => KINDS.some((k) => PAGES[k]().length);
   const isPage = (v) => v?.type === 'page';
-  const pageItem = (kind) => ({ type: 'page', url: 'page', kind, seconds: (kind === 'agenda' ? state?.config?.agendaSeconds : state?.config?.slideSeconds) || 15 });
+  const pageItem = (kind) => ({ type: 'page', url: 'page', kind, seconds: (kind === 'agenda' || (kind === 'pin' && pin()?.what === 'agenda') ? state?.config?.agendaSeconds : state?.config?.slideSeconds) || 15 });
   function nextPage() {
     for (let i = 1; i <= KINDS.length; i++) {
       const k = (lastKind + i) % KINDS.length;
@@ -491,7 +535,7 @@
 
   function nextVideo() {
     if (forcedNext) { const v = forcedNext; forcedNext = null; return v; }
-    if (pinned()) return pageItem('pin');
+    if (pinned()) return pinItem();
     const list = vids(); if (!list.length) return null;
     if (sincePage >= (state.config.agendaEvery || 3) && hasPages()) return nextPage();
     sincePage++;
@@ -502,6 +546,7 @@
     return v;
   }
   function preloadNext() { // carrega o próximo em segundo plano
+    if (pinned()) return;
     const list = vids(); if (list.length < 2) return;
     const v = list[idx % list.length];
     if (isPhoto(v)) { if (photoNxt.dataset.url !== v.url) { photoNxt.dataset.url = v.url; photoNxt.src = v.url; } }
@@ -519,7 +564,7 @@
     $('ad-qr').classList.toggle('on', !!code);
     if (isPage(v)) { playPage(v); return; }
     const list = vids();
-    setPager(list.length, list.findIndex((x) => x.url === v.url));
+    setPager(v.pin ? 0 : list.length, list.findIndex((x) => x.url === v.url));
     if (isPhoto(v)) playPhoto(v); else playVideo(v);
   }
   function playVideo(v) {
@@ -596,7 +641,7 @@
   const monthName = () => new Date(Number(state.today.slice(0, 4)), Number(state.today.slice(5, 7)) - 1, 1).toLocaleDateString('pt-BR', { month: 'long' });
   function monthLayout(pg) { // fixada: o mês todo em uma tela só, até 30 pessoas
     const n = pg.pin ? pg.month.length : Math.min(12, state.birthdays.month.length);
-    return (pg.pin ? ' pin' : '') + (n > 20 ? ' two mid three' : n > 12 ? ' two mid' : n > 6 ? ' two' : '');
+    return n > 20 ? ' two mid three' : n > 12 ? ' two mid' : n > 6 ? ' two' : '';
   }
   function personCard(p) {
     const [y, m, d] = p.date.split('-').map(Number), hoje = p.date === state.today;
@@ -606,10 +651,10 @@
   // página de parabéns: balões e confete nas cores da marca
   const CAKE = `<svg class="cake" viewBox="0 0 100 100" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 88h72M20 88V60a8 8 0 0 1 8-8h44a8 8 0 0 1 8 8v28M20 70c7 0 7 6 15 6s8-6 15-6 8 6 15 6 8-6 15-6M34 52V38M50 52V38M66 52V38"/><path d="M34 27c-4-5 0-8 0-12 0 4 4 7 0 12zM50 27c-4-5 0-8 0-12 0 4 4 7 0 12zM66 27c-4-5 0-8 0-12 0 4 4 7 0 12z" fill="#fff" stroke-width="3"/></svg>`;
   const balloon = (x, y, r, fill) => `<path d="M${x} ${y + r * 1.25}q-22 90 6 190" stroke="rgba(255,255,255,.55)" stroke-width="3" fill="none"/><path d="M${x - 11} ${y + r * 1.36}l11-18 11 18z" fill="${fill}"/><ellipse cx="${x}" cy="${y}" rx="${r}" ry="${r * 1.22}" fill="${fill}"/><ellipse cx="${x - r * 0.36}" cy="${y - r * 0.5}" rx="${r * 0.16}" ry="${r * 0.3}" fill="#fff" opacity=".55" transform="rotate(24 ${x - r * 0.36} ${y - r * 0.5})"/>`;
-  const balloons = (cls, flip) => `<svg class="${cls}" width="270" height="560" viewBox="0 0 270 560"><g${flip ? ' transform="translate(270 0) scale(-1 1)"' : ''}>${balloon(176, 118, 60, '#FFC9C4')}${balloon(70, 150, 78, '#fff')}${balloon(142, 262, 62, '#A81417')}</g></svg>`;
+  const balloons = (cls, flip) => `<svg class="${cls}" width="270" height="560" viewBox="0 0 270 560"><g${flip ? ' transform="translate(270 0) scale(-1 1)"' : ''}>${balloon(176, 118, 60, 'var(--p1)')}${balloon(70, 150, 78, '#fff')}${balloon(142, 262, 62, 'var(--p2)')}</g></svg>`;
   $('fest').innerHTML = Array.from({ length: 34 }, (_, i) => {
     const size = 12 + (i * 7) % 13, time = 11 + (i * 5) % 9;
-    return `<i style="left:${i % 2 ? (i * 37) % 15 : 84 + (i * 37) % 15}%;width:${size}px;height:${i % 3 ? size * 1.7 : size}px;${i % 3 ? '' : 'border-radius:50%;'}background:${['#fff', '#FFC9C4', '#FFD27A', '#A81417'][i % 4]};animation-duration:${time}s;animation-delay:-${(i * 3.7) % time}s"></i>`;
+    return `<i style="left:${i % 2 ? (i * 37) % 15 : 84 + (i * 37) % 15}%;width:${size}px;height:${i % 3 ? size * 1.7 : size}px;${i % 3 ? '' : 'border-radius:50%;'}background:${['#fff', 'var(--p1)', 'var(--p3)', 'var(--p2)'][i % 4]};animation-duration:${time}s;animation-delay:-${(i * 3.7) % time}s"></i>`;
   }).join('') + balloons('bl') + balloons('br', true);
   const partyHtml = (list) => list.map((p) => `<div class="person${p.name.length > 34 ? ' long' : ''}">${list.length === 1 ? CAKE : ''}<b>${esc(p.name)}</b>${p.sector ? `<span>${esc(p.sector)}</span>` : ''}</div>`).join('') +
     '<div class="wish">Toda a equipe Global Care<br>deseja um dia muito especial!</div>';
@@ -619,18 +664,23 @@
     if (!list.length) { advance(); return; }
     const i = pageAt[v.kind] % list.length, pg = list[i];
     pageAt[v.kind] = i + 1;
-    $('agenda').className = 'agenda' + (pg.party ? ' party' : pg.month ? ' soon' + monthLayout(pg) : pg.count ? ' count' + (qrSvg(pg.count.link) ? ' qr-on' : '') : '');
+    $('agenda').className = 'agenda' + (pg.party ? ' party' : pg.month ? ' soon' + monthLayout(pg) : pg.count ? ' count' + (qrSvg(pg.count.link) ? ' qr-on' : '') : pg.greet ? ' greet' : pg.card ? ' card' : '') + (pg.pin ? ' pin' : '');
     $('page-title').textContent = pg.party ? 'Feliz\naniversário!' : pg.month ? `Aniversariantes de ${monthName()}` : 'Agenda cultural';
     $('evs').classList.toggle('solo', pg.party?.length === 1);
     $('evs').innerHTML = pg.party ? partyHtml(pg.party)
       : pg.month ? pg.month.map(personCard).join('')
-        : pg.count ? countHtml(pg.count) : pg.events.map(eventCard).join('');
+        : pg.count ? countHtml(pg.count) : pg.greet ? greetHtml(pg.greet) : pg.card ? cardHtml(pg.card) : pg.events.map(eventCard).join('');
     $('agenda-note').textContent = pg.events ? state?.config?.agendaNote || '' : '';
     setPager(list.length, i);
     stopNotices(); $('agenda').classList.add('on');
     photo.classList.remove('on'); cur.classList.remove('on'); cur.pause();
     runTimer(v); preloadNext();
   }
+  const noBreak = (t) => esc(t).replace(/[^\s-]{1,14}-[^\s-]{1,14}/g, '<span class="nb">$&</span>'); // não separa "Azul-Marinho"
+  const greetHtml = (g) => {
+    const t = Temas.byId[g.theme], title = g.title || Temas.titleOf(t, g.start);
+    return `<div class="emblem">${Temas.svg(t, 210)}</div><div class="big${title.length > 24 ? ' long' : ''}">${noBreak(title)}</div>${g.text ? `<div class="msg">${noBreak(g.text)}</div>` : ''}`;
+  };
   function advance() { play(nextVideo()); }
   for (const v of [$('vA'), $('vB')]) {
     const active = () => v === cur && playing && now?.type === 'video';
@@ -642,7 +692,9 @@
   addEventListener('keydown', unlock); addEventListener('click', unlock);
 
   function syncPlaylist() {
-    if (now?.kind === 'pin' ? !pinned() : pinned() && (!playing || !isPage(now) || now.kind !== 'pin')) { advance(); return; }
+    // o que foi fixado mudou (um "Passar agora" termina antes)
+    if ((now?.pin || '') !== pinKey() && !(playing && now?.forced)) { advance(); return; }
+    if (now?.pin) return;
     const list = todayList(); // o fim do horário não corta o item no meio
     if (!playing) {
       if (vids().length) advance();
@@ -668,7 +720,9 @@
     const b = state.birthdays;
     b.month = (b.month || []).filter((p) => p.date.slice(0, 7) === today.slice(0, 7));
     b.today = b.month.filter((p) => p.date === today);
-    state.countdowns = state.countdowns.map((c) => ({ ...c, days: Math.round((Date.parse(c.date) - Date.parse(today)) / 86400000) })).filter((c) => c.days >= 0);
+    const left = (c) => ({ ...c, days: Math.round((Date.parse(c.date) - Date.parse(today)) / 86400000) });
+    state.countdowns = state.countdowns.map(left).filter((c) => c.days >= 0);
+    if (state.pin?.what === 'countdown') state.pin.item = left(state.pin.item);
   }
 
   // guarda no aparelho os vídeos e fotos da programação, um de cada vez
@@ -681,7 +735,7 @@
     keeping = true;
     try {
       const box = await caches.open('midia-v1');
-      const want = [...state.videos, ...(state.soon || [])], urls = new Set(want.map((v) => v.url));
+      const want = [...state.videos, ...(state.soon || []), ...(state.pin?.what === 'video' ? [state.pin.item] : [])].filter((v, i, all) => all.findIndex((x) => x.url === v.url) === i), urls = new Set(want.map((v) => v.url));
       const have = new Set();
       for (const req of await box.keys()) {
         const path = new URL(req.url).pathname;
@@ -704,35 +758,63 @@
     } catch {}
     keeping = false;
   }
+  // aplica o tema de época e os recados do dia (só mexe na tela quando algo mudou)
+  let themeKey = '';
+  function decorate() {
+    renderInfo();
+    const t = theme(), key = t?.theme || '';
+    if (key === themeKey) return;
+    themeKey = key;
+    const def = Temas.byId[key], c = def?.colors, root = document.documentElement.style;
+    for (const [name, k] of [['--red', 'red'], ['--red-dark', 'dark'], ['--g1', 'g1'], ['--g2', 'g2'], ['--g3', 'g3'], ['--soft', 'soft'], ['--on', 'on'], ['--p1', 'p1'], ['--p2', 'p2'], ['--p3', 'p3']])
+      c ? root.setProperty(name, c[k]) : root.removeProperty(name);
+    $('garland').innerHTML = def ? Temas.garland(def) : '';
+    $('deco').innerHTML = !def ? '' : Array.from({ length: 24 }, (_, i) => {
+      const size = 22 + (i * 11) % 30, time = 14 + (i * 5) % 12, color = [c.p1, c.p3, c.p1][i % 3];
+      const at = `left:${i % 2 ? (i * 7) % 15 : 82 + (i * 7) % 15}%;animation-duration:${time}s;animation-delay:-${(i * 3.7) % time}s`;
+      return Temas.hasShape(def.fall) ? `<i style="${at}">${Temas.falling(def.fall, color, size)}</i>`
+        : `<i style="${at};width:${size * 0.5}px;height:${size * 0.85}px;background:${color}"></i>`;
+    }).join('');
+  }
+  // a prévia do painel manda o que a pessoa está montando, antes de salvar
+  let previa = null;
+  if (window.top !== window) addEventListener('message', (e) => {
+    if (e.origin !== location.origin || !e.data?.previa) return;
+    previa = e.data.previa;
+    if (!state) return;
+    state = { ...state, ...previa };
+    decorate(); play(nextVideo());
+  });
   async function loadState() {
     try {
       const r = await fetch('/api/state', { cache: 'no-store' });
       const s = await r.json();
       const first = !state;
       s.skew = (s.now || Date.now()) - Date.now();
-      state = s; offline = false;
+      state = previa ? { ...s, ...previa } : s; offline = false;
       localStorage.setItem('gc_state', JSON.stringify(s));
       $('offline').classList.remove('on');
       if (s.version !== lastVersion) {
         lastVersion = s.version;
         renderNotices(); renderInfo(); syncPlaylist();
         if (!first) loadInfo(); // a cidade ou as fontes de notícias podem ter mudado
-      } else if (!playing || now?.kind === 'pin') syncPlaylist(); // começou o horário de algum item
+      } else if (!playing || (now?.pin || '') !== pinKey()) syncPlaylist(); // começou o horário de algum item
+      decorate();
       keepMedia();
       // "Passar agora" vindo do painel
       const at = s.playNow?.at || null;
       if (first) lastPlayNow = at;
       else if (at && at !== lastPlayNow) {
         lastPlayNow = at;
-        if (s.playNow.page) { forcedNext = pageItem(s.playNow.page); advance(); }
-        else if (s.playNow.video) { forcedNext = s.playNow.video; advance(); }
+        if (s.playNow.page) { forcedNext = { ...pageItem(s.playNow.page), forced: true }; advance(); }
+        else if (s.playNow.video) { forcedNext = { ...s.playNow.video, forced: true }; advance(); }
       }
     } catch {
       $('offline').classList.add('on'); offline = true;
       if (!state) {
         const saved = localStorage.getItem('gc_state');
-        if (saved) { state = JSON.parse(saved); newDay(); renderNotices(); renderInfo(); syncPlaylist(); }
-      } else { newDay(); if (!playing || now?.kind === 'pin') syncPlaylist(); }
+        if (saved) { state = JSON.parse(saved); newDay(); renderNotices(); renderInfo(); syncPlaylist(); decorate(); }
+      } else { newDay(); decorate(); if (!playing || (now?.pin || '') !== pinKey()) syncPlaylist(); }
     }
   }
   async function loadInfo() {

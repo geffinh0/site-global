@@ -8,6 +8,7 @@ const crypto = require('crypto');
 const fs = require('fs');
 const path = require('path');
 const Horario = require('./public/assets/horario.js');
+const Temas = require('./public/assets/temas.js');
 const os = require('os');
 const { spawn, spawnSync, execFile } = require('child_process');
 
@@ -66,7 +67,6 @@ const DEFAULT_DB = {
     newsCustom: [],         // outras fontes: { label, url }
     agendaOn: true,         // página "Agenda cultural" no meio dos vídeos e fotos
     birthdaysOn: true,
-    birthdaysPin: '',       // até este dia a TV mostra só os aniversariantes do mês ('' = desligado)
     agendaEvery: 3,         // a cada X itens entra uma página: agenda, aniversários ou contagem
     agendaSeconds: 18,      // tempo de cada página (3 eventos por página)
     agendaNote: 'Programação sujeita a alteração. Confira em sescsp.org.br',
@@ -74,6 +74,9 @@ const DEFAULT_DB = {
   events: [],
   birthdays: [],            // { id, name, day: 'MM-DD', sector } (nunca o ano)
   countdowns: [],           // { id, title, date, from, link }
+  ticker: [],               // recados no rodapé: { id, text, start, end } (datas opcionais)
+  themes: [],               // temas de época agendados: { id, theme, start, end, greet, title, text }
+  pin: null,                // fixado: a TV mostra só isto. { what, id, start, until }
   videos: [],
   notices: [
     { id: 'n1', kind: 'saude', title: 'Hidrate-se', text: 'Beba água ao longo do dia. O ideal é cerca de 35 ml por quilo de peso.' },
@@ -104,7 +107,10 @@ function migrateNews(c) {
 function loadDb() {
   try {
     const db = JSON.parse(fs.readFileSync(DB_FILE, 'utf8'));
-    return { ...DEFAULT_DB, ...db, config: { ...DEFAULT_DB.config, ...migrateNews(db.config) } };
+    const { birthdaysPin, ...config } = migrateNews(db.config) || {};
+    // a festa do mês era uma opção à parte
+    if (birthdaysPin && !db.pin) db.pin = { what: 'birthdays', id: '', start: '2000-01-01', until: birthdaysPin };
+    return { ...DEFAULT_DB, ...db, config: { ...DEFAULT_DB.config, ...config } };
   } catch {
     return structuredClone(DEFAULT_DB);
   }
@@ -322,6 +328,21 @@ const countdownsNow = (today) => db.countdowns
   .map(({ title, date, from, link }) => ({ title, date, link, from, days: daysTo(date, today) }))
   .filter((c) => c.days >= 0 && c.days <= c.from).sort((a, b) => a.days - b.days);
 
+// fixado: o que a TV mostra sozinho entre as datas escolhidas
+function pinNow(today) {
+  const p = db.pin;
+  if (!p || p.until < today || p.start > addDays(today, 3)) return null;
+  const find = (list) => list.find((x) => x.id === p.id);
+  let item = null;
+  if (p.what === 'video') { const v = find(db.videos.filter(isReady)); item = v && forTv(v); }
+  if (p.what === 'card') item = find(db.notices);
+  if (p.what === 'countdown') { const c = find(db.countdowns); item = c && c.date >= today && { title: c.title, date: c.date, link: c.link, days: daysTo(c.date, today) }; }
+  if (['video', 'card', 'countdown'].includes(p.what) && !item) return null; // foi excluído
+  return { ...p, item };
+}
+// recados e temas que valem agora ou começam nos próximos 3 dias
+const upcoming = (list, today) => list.filter((x) => (!x.end || x.end >= today) && (!x.start || x.start <= addDays(today, 3)));
+
 // ---------------------------------------------------------------- sessões
 const sessions = new Map(); // token -> expira em (ms)
 const SESSION_MS = 12 * 60 * 60 * 1000;
@@ -516,6 +537,9 @@ app.get('/api/state', (req, res) => {
     events: db.config.agendaOn ? currentEvents(today) : [],
     birthdays: db.config.birthdaysOn ? birthdaysNow(today) : { today: [], month: [] },
     countdowns: countdownsNow(today),
+    ticker: upcoming(db.ticker, today),
+    themes: upcoming(db.themes, today),
+    pin: pinNow(today),
     playNow: (() => {
       if (!db.playNow) return null;
       const v = db.playNow.id && db.videos.find((x) => x.id === db.playNow.id && isReady(x));
@@ -592,6 +616,9 @@ app.get('/api/admin/data', requireAdmin, (req, res) => {
     events: sortEvents(db.events, today),
     birthdays: [...db.birthdays].sort((a, b) => a.day.localeCompare(b.day) || a.name.localeCompare(b.name)),
     countdowns: db.countdowns,
+    ticker: db.ticker,
+    themes: db.themes,
+    pin: db.pin && db.pin.until >= today ? db.pin : null,
     newsCatalog: NEWS_SOURCES.map(({ id, name }) => ({ id, name })),
     maxUploadMb: MAX_UPLOAD_MB,
     converter: !!FFMPEG,
@@ -744,12 +771,6 @@ app.put('/api/admin/config', requireAdmin, (req, res) => {
     c.newsCustom = b.newsCustom.slice(0, 10).map((n) => ({ url: cleanLink(n?.url), label: String(n?.label || '').trim().slice(0, 30) }))
       .filter((n) => n.url).map((n) => ({ ...n, label: n.label || new URL(n.url).hostname.replace(/^www\./, '') }));
   }
-  if (typeof b.birthdaysPin === 'string') {
-    const today = todayIn(c.timezone), pin = b.birthdaysPin;
-    if (pin && (!isDate(pin) || pin < today)) return res.status(400).json({ error: 'Escolha um dia de hoje em diante' });
-    if (pin && !birthdaysNow(today).month.length) return res.status(400).json({ error: 'Ninguém da lista faz aniversário este mês' });
-    c.birthdaysPin = pin;
-  }
   if (typeof b.birthdaysOn === 'boolean') c.birthdaysOn = b.birthdaysOn;
   if (typeof b.agendaOn === 'boolean') c.agendaOn = b.agendaOn;
   if (b.agendaEvery !== undefined) c.agendaEvery = Math.round(num(b.agendaEvery, 1, 50, c.agendaEvery));
@@ -833,6 +854,66 @@ app.put('/api/admin/contagens', requireAdmin, (req, res) => {
   db.countdowns = out;
   saveDb();
   res.json(out);
+});
+
+// período com datas opcionais; devolve o texto do erro, se houver
+function badPeriod(x, name) {
+  if ((x.start && !isDate(x.start)) || (x.end && !isDate(x.end))) return `Confira as datas de "${name}"`;
+  return x.start && x.end && x.end < x.start ? `Em "${name}", o fim vem antes do começo` : '';
+}
+
+app.put('/api/admin/rodape', requireAdmin, (req, res) => {
+  const out = [];
+  for (const r of (Array.isArray(req.body) ? req.body : []).slice(0, 30)) {
+    const item = { id: String(r.id || newId()), text: String(r.text || '').replace(/\s+/g, ' ').trim().slice(0, 160), start: r.start || '', end: r.end || '' };
+    if (!item.text) return res.status(400).json({ error: 'Falta o texto de um dos recados' });
+    const bad = badPeriod(item, item.text.slice(0, 40));
+    if (bad) return res.status(400).json({ error: bad });
+    out.push(item);
+  }
+  db.ticker = out;
+  saveDb();
+  res.json(out);
+});
+
+app.put('/api/admin/temas', requireAdmin, (req, res) => {
+  const out = [];
+  for (const t of (Array.isArray(req.body) ? req.body : []).slice(0, 60)) {
+    const theme = Object.hasOwn(Temas.byId, t.theme) && Temas.byId[t.theme];
+    if (!theme) return res.status(400).json({ error: 'Tema desconhecido' });
+    if (!t.start || !t.end) return res.status(400).json({ error: `Escolha as datas de "${theme.name}"` });
+    const bad = badPeriod(t, theme.name);
+    if (bad) return res.status(400).json({ error: bad });
+    const title = String(t.title || '').trim().slice(0, 60), text = String(t.text || '').trim().slice(0, 220);
+    if (t.greet && !title) return res.status(400).json({ error: 'Escreva o título da mensagem' });
+    out.push({ id: String(t.id || newId()), theme: t.theme, start: t.start, end: t.end, greet: !!t.greet, title, text });
+  }
+  db.themes = out.sort((a, b) => a.start.localeCompare(b.start));
+  saveDb();
+  res.json(db.themes);
+});
+
+app.put('/api/admin/fixar', requireAdmin, (req, res) => {
+  const { what, id = '', start, until } = req.body || {};
+  if (!what) { db.pin = null; saveDb(); return res.json(null); } // voltar ao normal
+  const today = todayIn(db.config.timezone);
+  if (!isDate(start) || !isDate(until)) return res.status(400).json({ error: 'Confira as datas' });
+  if (until < today) return res.status(400).json({ error: 'O último dia precisa ser de hoje em diante' });
+  if (until < start) return res.status(400).json({ error: 'O fim vem antes do começo' });
+  const has = (list) => list.some((x) => x.id === id);
+  const first = start > today ? start : today;
+  const why = {
+    video: !has(db.videos.filter(isReady)) && 'Este item ainda não está pronto ou foi excluído',
+    card: !has(db.notices) && 'Este cartão foi excluído',
+    countdown: !db.countdowns.some((c) => c.id === id && c.date >= first) && 'Esta contagem já terá acabado',
+    agenda: !db.config.agendaOn ? 'A agenda está desligada' : !db.events.some((e) => e.end >= first) && 'Nenhum evento em cartaz nesses dias',
+    birthdays: !db.config.birthdaysOn ? 'Os aniversários estão desligados' : !db.birthdays.some((p) => p.day.startsWith(first.slice(5, 7))) && 'Ninguém da lista faz aniversário nesse mês',
+    theme: !db.themes.some((t) => t.start <= until && t.end >= first) && 'Nenhum tema agendado para esses dias',
+  }[what];
+  if (why !== false) return res.status(400).json({ error: why || 'Escolha o que fixar' });
+  db.pin = { what, id: String(id), start, until };
+  saveDb();
+  res.json(db.pin);
 });
 
 app.put('/api/admin/notices', requireAdmin, (req, res) => {
@@ -1020,7 +1101,7 @@ function maintenance() {
     const limit = new Date(`${today}T12:00:00Z`);
     limit.setUTCDate(limit.getUTCDate() - days);
     const cut = limit.toISOString().slice(0, 10);
-    const old = db.videos.filter((v) => !v.permanent && v.end && v.end < cut && v.status !== 'processing');
+    const old = db.videos.filter((v) => !v.permanent && v.end && v.end < cut && v.status !== 'processing' && !(db.pin?.what === 'video' && db.pin.id === v.id && db.pin.until >= today));
     if (old.length) {
       old.forEach(removeFiles);
       db.videos = db.videos.filter((v) => !old.includes(v));
@@ -1028,6 +1109,8 @@ function maintenance() {
       console.log(`[limpeza] ${old.length} item(ns) vencido(s) apagado(s).`);
     }
     if (db.countdowns.some((c) => c.date < cut)) { db.countdowns = db.countdowns.filter((c) => c.date >= cut); saveDb(); }
+    if (db.ticker.some((r) => r.end && r.end < cut)) { db.ticker = db.ticker.filter((r) => !r.end || r.end >= cut); saveDb(); }
+    if (db.themes.some((t) => t.end < cut)) { db.themes = db.themes.filter((t) => t.end >= cut); saveDb(); }
     if (db.events.some((e) => e.end < cut)) { db.events = db.events.filter((e) => e.end >= cut); saveDb(); }
   }
 

@@ -48,7 +48,7 @@
   .top .title { font-weight: 600; color: var(--gray-dark); border-left: 1px solid var(--line); padding-left: 20px; white-space: nowrap; }
   .top .spacer { flex: 1; }
   nav { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; }
-  nav button { flex: none; border: 0; background: none; height: 48px; padding: 0 16px; font-weight: 600; color: var(--gray-dark); cursor: pointer; border-bottom: 3px solid transparent; white-space: nowrap; display: inline-flex; align-items: center; gap: 8px; }
+  nav button { flex: none; border: 0; background: none; height: 48px; padding: 0 13px; font-weight: 600; color: var(--gray-dark); cursor: pointer; border-bottom: 3px solid transparent; white-space: nowrap; display: inline-flex; align-items: center; gap: 8px; }
   nav button:hover { color: var(--ink); }
   nav button.on { color: var(--red); border-bottom-color: var(--red); }
   .wrap { padding-top: 32px; padding-bottom: 80px; }
@@ -207,6 +207,31 @@
   .news-list .own .check { min-width: 0; overflow-wrap: anywhere; }
   .save-row { margin-top: 20px; display: flex; justify-content: flex-end; }
 
+  /* ---------- rodapé, temas e fixar */
+  .pinbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; background: #FFF3D9; border: 1px solid #F0D49A; border-radius: 14px; padding: 10px 12px 10px 18px; margin-bottom: 24px; font-weight: 500; }
+  .side-grid { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 24px; align-items: start; }
+  .side-grid form { display: grid; gap: 16px; }
+  .side-grid .tvframe { width: 260px; margin: 0 auto; padding: 10px; border-radius: 18px; }
+  .side-grid h3.gap { margin: 28px 0 12px; }
+  .footview { background: #1B1E20; border-radius: 16px; padding: 10px; margin-bottom: 20px; box-shadow: var(--shadow); }
+  .footview .preview { aspect-ratio: 1080 / 96; }
+  .footview .preview iframe { top: auto; bottom: 0; transform-origin: 0 100%; }
+  #notes { display: grid; gap: 12px; }
+  .cd.note { grid-template-columns: minmax(0, 1fr) 150px 150px 38px; }
+  .th-cat { display: grid; grid-template-columns: repeat(auto-fill, minmax(148px, 1fr)); gap: 12px; }
+  .th-card { border: 1px solid var(--line); background: #fff; border-radius: 14px; padding: 0 0 12px; overflow: hidden; cursor: pointer; text-align: center; box-shadow: var(--shadow); display: grid; gap: 2px; align-content: start; }
+  .th-card:hover { border-color: var(--gray); }
+  .th-card.on { border-color: var(--red); box-shadow: 0 0 0 3px var(--red-soft); }
+  .th-card .sw { height: 84px; display: grid; place-items: center; margin-bottom: 8px; }
+  .th-card .sw span, .th-row .sw span { display: grid; place-items: center; background: #fff; border-radius: 50%; width: 56px; height: 56px; }
+  .th-card b { font-size: 14px; line-height: 1.25; padding: 0 8px; }
+  .th-card small { font-size: 13px; color: var(--gray-dark); }
+  .th-row { display: grid; grid-template-columns: 48px minmax(0, 1fr) auto auto 38px; gap: 14px; align-items: center; background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 10px 14px; margin-top: 10px; }
+  .th-row.on { border-color: var(--red); }
+  .th-row .sw { width: 48px; height: 48px; border-radius: 12px; display: grid; place-items: center; }
+  .th-row .sw span { width: 36px; height: 36px; }
+  .th-row b, .th-row small { display: block; } .th-row small { color: var(--gray-dark); font-size: 13px; }
+
   /* ---------- prévia */
   .pv-grid { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 40px; align-items: center; }
   .tvframe { width: min(400px, 80vw); padding: 14px; background: #1B1E20; border-radius: 22px; box-shadow: 0 30px 60px rgba(46,52,56,.25); }
@@ -225,6 +250,7 @@
   @media (max-width: 960px) {
     .videos-grid, .cfg, .pv-grid { grid-template-columns: minmax(0, 1fr); }
     .upload { position: static; }
+    .side-grid { grid-template-columns: minmax(0, 1fr); }
     .tvframe { margin: 0 auto; }
   }
   @media (max-width: 760px) {
@@ -234,7 +260,8 @@
     .vid { grid-template-columns: 88px minmax(0, 1fr); gap: 14px; }
     .vid .ord { grid-column: 1 / -1; grid-row: 2; display: flex; }
     .vid video, .vid img, .vid .thumb { width: 88px; height: 110px; }
-    .cd { grid-template-columns: minmax(0, 1fr); }
+    .cd, .cd.note { grid-template-columns: minmax(0, 1fr); }
+    .th-row { grid-template-columns: 48px minmax(0, 1fr) 38px; } .th-row .pill { grid-column: 2; justify-self: start; } .th-row .icon-btn { grid-column: 3; grid-row: 1; }
     .event, .event.p { grid-template-columns: minmax(0, 1fr) auto; gap: 6px 12px; }
     .event .when { grid-column: 1; } .event .pill { grid-column: 1; justify-self: start; } .event .icon-btn { grid-column: 2; grid-row: 1 / 3; }
     .notice-ed { grid-template-columns: minmax(0, 1fr); }
@@ -282,12 +309,16 @@
       <button data-tab="niver">Aniversários</button>
       <button data-tab="contagem">Contagem</button>
       <button data-tab="avisos">Avisos e dicas</button>
+      <button data-tab="rodape">Rodapé</button>
+      <button data-tab="temas">Temas</button>
+      <button data-tab="fixar">Fixar na TV</button>
       <button data-tab="config">Configurações</button>
       <button data-tab="previa">Prévia</button>
     </nav>
   </div>
 
   <div class="wrap">
+    <div class="pinbar" id="pinbar" role="status" hidden><span id="pinbar-text"></span><button class="btn sm" id="pinbar-off" type="button">Voltar ao normal</button></div>
     <!-- VÍDEOS -->
     <div data-pane="videos">
       <div class="head">
@@ -404,9 +435,8 @@
           <div class="panel"><label class="check"><input type="checkbox" id="bd-on"> Mostrar aniversários na TV</label></div>
           <div class="panel">
             <h3>Festa do mês</h3>
-            <p class="hint" id="pin-text"></p>
-            <div class="f" id="pin-day"><label for="pin-until">Fixar até o dia</label><span id="pin-box"></span></div>
-            <button class="btn" id="pin-btn" type="button"></button>
+            <p class="hint" style="margin:0">No dia da comemoração, deixe na TV só a lista dos aniversariantes do mês.</p>
+            <button class="btn ghost" type="button" data-pin="birthdays">Fixar na TV</button>
           </div>
         </div>
         <div>
@@ -479,13 +509,78 @@
     </div>
 
     <!-- PRÉVIA -->
+    <!-- RODAPÉ -->
+    <div data-pane="rodape" hidden>
+      <div class="head">
+        <h2>Recados no rodapé</h2>
+        <p class="sub">Frases curtas que correm na faixa de baixo da TV, junto com as notícias. As datas são opcionais: sem elas, o recado fica até você excluir.</p>
+      </div>
+      <div class="footview"><div class="preview"><iframe data-tv title="Prévia do rodapé"></iframe></div></div>
+      <div id="notes"></div>
+      <div class="bottom-bar">
+        <button class="btn ghost" id="add-note" type="button"><svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Adicionar recado</button>
+        <button class="btn" id="save-notes" type="button">Salvar recados</button>
+      </div>
+    </div>
+
+    <!-- TEMAS -->
+    <div data-pane="temas" hidden>
+      <div class="head">
+        <h2>Temas de época</h2>
+        <p class="sub">O tema muda as cores da TV, põe um enfeite no topo e pode mostrar uma mensagem. Entra e sai sozinho nas datas que você escolher. O logo e os vídeos não mudam.</p>
+      </div>
+      <div class="side-grid">
+        <div>
+          <h3>Agendados</h3>
+          <div id="th-list"></div>
+          <h3 class="gap">Datas comemorativas</h3>
+          <div class="th-cat" id="th-datas"></div>
+          <h3 class="gap">Campanhas de saúde</h3>
+          <div class="th-cat" id="th-saude"></div>
+        </div>
+        <form class="panel side" id="th-form">
+          <h3 id="th-name"></h3>
+          <div class="tvframe"><div class="preview"><iframe data-tv title="Prévia do tema"></iframe></div></div>
+          <div class="dates2">
+            <div class="f"><label for="th-start">Começa em</label><span id="th-start-box"></span></div>
+            <div class="f"><label for="th-end">Termina em</label><span id="th-end-box"></span></div>
+          </div>
+          <label class="check"><input type="checkbox" id="th-greet"> Mostrar a mensagem na sequência</label>
+          <label class="f">Título<input type="text" id="th-title" maxlength="60"></label>
+          <label class="f">Mensagem<textarea id="th-text" maxlength="220"></textarea></label>
+          <button class="btn" id="th-save" type="submit"></button>
+          <button class="btn ghost" id="th-new" type="button" hidden>Cancelar edição</button>
+        </form>
+      </div>
+    </div>
+
+    <!-- FIXAR -->
+    <div data-pane="fixar" hidden>
+      <div class="head">
+        <h2>Fixar na TV</h2>
+        <p class="sub">Escolha uma coisa só para ficar no destaque. Os outros vídeos e páginas esperam, e a TV volta ao normal sozinha depois do último dia. Relógio, clima e rodapé continuam.</p>
+      </div>
+      <div class="side-grid">
+        <form class="panel" id="pin-form">
+          <label class="f">O que fixar<select id="pin-what"></select></label>
+          <div class="dates2">
+            <div class="f"><label for="pin-start">Começa em</label><span id="pin-start-box"></span></div>
+            <div class="f"><label for="pin-until">Último dia</label><span id="pin-until-box"></span></div>
+          </div>
+          <p class="hint" style="margin:0">Um vídeo ou foto fixado passa nesses dias mesmo que esteja pausado, vencido ou fora do horário.</p>
+          <button class="btn" type="submit">Fixar na TV</button>
+        </form>
+        <div class="side"><div class="tvframe"><div class="preview"><iframe data-tv title="Prévia do que será fixado"></iframe></div></div></div>
+      </div>
+    </div>
+
     <div data-pane="previa" hidden>
       <div class="head">
         <h2>Prévia</h2>
         <p class="sub">É exatamente o que está passando na TV agora.</p>
       </div>
       <div class="pv-grid">
-        <div class="tvframe"><div class="preview" id="preview"><iframe id="pv" title="Prévia da TV"></iframe></div></div>
+        <div class="tvframe"><div class="preview"><iframe data-tv title="Prévia da TV"></iframe></div></div>
         <div class="legend">
           <div><i style="background:#2E3438"></i><p style="margin:0"><b>Relógio, clima e cotações</b><span>Atualizam sozinhos pela internet. Sem conexão, a TV mostra os últimos dados.</span></p></div>
           <div><i style="background:var(--red)"></i><p style="margin:0"><b>Destaque (1080×1350)</b><span>Os vídeos e as fotos no ar, um depois do outro, com a agenda, os aniversários e a contagem no meio. Sem vídeo nem foto, passam os avisos e dicas.</span></p></div>
@@ -499,6 +594,7 @@
 
 <div id="toast" role="status"></div>
 
+<script src="/assets/temas.js"></script>
 <script>
 (() => {
   const $ = (id) => document.getElementById(id);
@@ -581,16 +677,38 @@
     try { data = await api('GET', '/api/admin/data'); } catch { return; }
     $('login').hidden = true; $('app').hidden = false;
     renderVideos(); renderNotices(); renderConfig(); renderAgenda(); renderAgendaConfig(); renderPeople(); renderCountdowns();
+    renderNotes(); renderThemes(); renderPin();
   }
-  async function refresh() { data = await api('GET', '/api/admin/data'); renderVideos(); }
+  async function refresh() { data = await api('GET', '/api/admin/data'); renderVideos(); renderPin(); }
 
   // ------------------------------------------------ abas
-  document.querySelectorAll('nav button').forEach((b) => b.onclick = () => {
-    document.querySelectorAll('nav button').forEach((x) => x.classList.toggle('on', x === b));
-    document.querySelectorAll('[data-pane]').forEach((p) => p.hidden = p.dataset.pane !== b.dataset.tab);
-    if (b.dataset.tab === 'previa') { if (!$('pv').src) $('pv').src = '/tv'; fitPreview(); }
-  });
-  function fitPreview() { const w = $('preview').clientWidth; $('pv').style.transform = `scale(${w / 1080})`; }
+  let tab = 'videos';
+  function openTab(name) {
+    tab = name;
+    document.querySelectorAll('nav button').forEach((x) => { x.classList.toggle('on', x.dataset.tab === name); if (x.dataset.tab === name) x.scrollIntoView({ block: 'nearest', inline: 'nearest' }); });
+    document.querySelectorAll('[data-pane]').forEach((p) => {
+      p.hidden = p.dataset.pane !== name;
+      // só a prévia da aba aberta fica rodando
+      const tv = p.querySelector('iframe[data-tv]'); if (!tv) return;
+      if (p.hidden) tv.removeAttribute('src'); else if (!tv.getAttribute('src')) { tv.onload = () => { lastDraft = ''; showDraft(); }; tv.src = '/tv'; }
+    });
+    if (name === 'fixar') renderPin();
+    fitPreview();
+  }
+  document.querySelectorAll('nav button').forEach((b) => b.onclick = () => openTab(b.dataset.tab));
+  function fitPreview() { document.querySelectorAll('.preview').forEach((p) => { if (p.clientWidth) p.firstElementChild.style.transform = `scale(${p.clientWidth / 1080})`; }); }
+  // manda para a prévia o que está sendo montado, antes de salvar
+  const drafts = { rodape: () => ({ ticker: noteDraft() }), temas: () => themeDraft(), fixar: () => pinDraft() };
+  let draftTimer = null, lastDraft = '';
+  function showDraft() {
+    clearTimeout(draftTimer);
+    draftTimer = setTimeout(() => {
+      const tv = document.querySelector(`[data-pane="${tab}"] iframe[data-tv]`), d = drafts[tab]?.();
+      const key = JSON.stringify(d); if (!d || key === lastDraft) return;
+      lastDraft = key;
+      if (tv?.getAttribute('src')) tv.contentWindow.postMessage({ previa: d }, location.origin);
+    }, 350);
+  }
   addEventListener('resize', fitPreview);
 
   // ------------------------------------------------ dias e horário (opcional)
@@ -749,6 +867,7 @@
           <div class="line3">
             <div class="meta">${sizeText(v)}</div>
             <button class="btn sm" data-act="play" title="Passar este item na TV agora" ${v.status && v.status !== 'ready' ? 'disabled' : ''}>${I.play}Passar agora</button>
+            <button class="btn ghost sm" type="button" data-pin="video:${esc(v.id)}" title="Deixar só este item na TV" ${v.status && v.status !== 'ready' ? 'disabled' : ''}>Fixar</button>
             <button class="btn ghost sm" data-act="toggle">${v.active ? I.pause + 'Pausar' : I.resume + 'Ativar'}</button>
             <button class="icon-btn danger" data-act="del" title="Excluir" aria-label="Excluir">${I.del}</button>
           </div>
@@ -908,24 +1027,7 @@
   };
 
   // ------------------------------------------------ aniversários
-  $('pin-box').outerHTML = dateField('', 'id="pin-until"');
-  function renderPin() {
-    const until = data.config.birthdaysPin, on = !!until && until >= data.today;
-    const month = data.birthdays.filter((p) => p.day.slice(0, 2) === data.today.slice(5, 7)).length;
-    $('pin-text').innerHTML = on ? `<b>Fixado até ${br(until)}.</b> A TV mostra só os aniversariantes do mês e depois volta ao normal sozinha.`
-      : `Enquanto estiver fixado, a TV mostra só a lista dos aniversariantes do mês, sem vídeos nem outras páginas. ${month ? `Este mês: ${month} pessoa${month > 1 ? 's' : ''}.` : 'Ninguém da lista faz aniversário este mês.'}`;
-    $('pin-day').hidden = on;
-    if (!on && !$('pin-until').value) $('pin-until').value = br(data.today);
-    $('pin-btn').textContent = on ? 'Voltar ao normal' : 'Fixar na TV';
-    $('pin-btn').disabled = !on && (!month || !data.config.birthdaysOn);
-    $('pin-btn').onclick = async () => {
-      const day = on ? '' : readDate($('pin-until').value);
-      if (!on && !day) return toast('Confira o dia: use dia/mês/ano, como 05/01/2027', true);
-      try { data.config = await api('PUT', '/api/admin/config', { birthdaysPin: day }); renderPin(); toast(on ? 'A TV volta ao normal em instantes' : 'Fixado! Aparece na TV em instantes'); } catch (err) { toast(err.message, true); }
-    };
-  }
   function renderPeople() {
-    renderPin();
     const list = data.birthdays, n = list.length, today = data.today.slice(5);
     $('bd-on').checked = data.config.birthdaysOn;
     $('bd-count').textContent = n ? `${n} pessoa${n > 1 ? 's' : ''}` : '';
@@ -976,6 +1078,141 @@
   $('cd-save').onclick = async () => {
     try { data.countdowns = await api('PUT', '/api/admin/contagens', counts.map((c) => ({ ...c, date: readDate(c.date) }))); renderCountdowns(); toast('Contagens salvas'); } catch (err) { toast(err.message, true); }
   };
+
+  // ------------------------------------------------ recados no rodapé
+  let notes = [];
+  const put = async (url, body) => { try { return await api('PUT', '/api/admin/' + url, body); } catch (err) { toast(err.message, true); } };
+  const badDate = () => toast('Confira as datas: use dia/mês/ano, como 05/01/2027', true);
+  const period = (a, b) => (a && b ? (a === b ? br(a) : `${br(a)} a ${br(b)}`) : a ? `a partir de ${br(a)}` : b ? `até ${br(b)}` : 'sempre');
+  function renderNotes(fromData = true) {
+    if (fromData) notes = data.ticker.map((n) => ({ ...n, start: br(n.start), end: br(n.end) }));
+    $('notes').innerHTML = !notes.length ? `<div class="empty"><b>Nenhum recado</b><span>Exemplo: “Vacinação na sexta, às 10h, no 2º andar”.</span></div>`
+      : notes.map((n, i) => `<div class="cd note" data-i="${i}">
+          <label class="f">Recado<input type="text" data-f="text" maxlength="160" placeholder="Vacinação na sexta, às 10h, no 2º andar" value="${esc(n.text)}"></label>
+          <div class="f"><label for="nt-s${i}">Começa em (opcional)</label>${dateField('', `id="nt-s${i}" data-f="start"`)}</div>
+          <div class="f"><label for="nt-e${i}">Termina em (opcional)</label>${dateField('', `id="nt-e${i}" data-f="end"`)}</div>
+          <button class="icon-btn danger" type="button" title="Excluir" aria-label="Excluir recado">${I.del}</button></div>`).join('');
+    notes.forEach((n, i) => { $('nt-s' + i).value = n.start; $('nt-e' + i).value = n.end; });
+    showDraft();
+  }
+  // na prévia aparecem todos os recados escritos, mesmo os de outro dia
+  const noteDraft = () => notes.filter((n) => n.text.trim()).map((n) => ({ text: n.text.trim() }));
+  for (const ev of ['input', 'change']) $('notes').addEventListener(ev, (e) => {
+    const f = e.target.dataset.f; if (!f) return;
+    notes[e.target.closest('.cd').dataset.i][f] = e.target.value; showDraft();
+  });
+  $('notes').addEventListener('click', (e) => {
+    const b = e.target.closest('.icon-btn'); if (!b) return;
+    notes.splice(b.closest('.cd').dataset.i, 1); renderNotes(false); toast('Clique em Salvar para confirmar');
+  });
+  $('add-note').onclick = () => { notes.push({ text: '', start: '', end: '' }); renderNotes(false); $('notes').lastElementChild.querySelector('input').focus(); };
+  $('save-notes').onclick = async () => {
+    const list = notes.map((n) => ({ ...n, start: readDate(n.start), end: readDate(n.end) }));
+    if (list.some((n) => n.start === null || n.end === null)) return badDate();
+    const r = await put('rodape', list); if (r) { data.ticker = r; renderNotes(); toast('Recados salvos'); }
+  };
+
+  // ------------------------------------------------ temas de época
+  for (const k of ['th-start', 'th-end', 'pin-start', 'pin-until']) $(k + '-box').outerHTML = dateField('', `id="${k}"`);
+  let themeId = '', editing = null; // tema escolhido e, se for o caso, o agendamento em edição
+  const short = (x) => x.slice(8) + '/' + x.slice(5, 7);
+  const swatch = (t, size) => `<span class="sw" style="background:linear-gradient(165deg,${t.colors.g1},${t.colors.g2} 45%,${t.colors.g3})"><span>${Temas.svg(t, size)}</span></span>`;
+  function pickTheme(id, item = null) {
+    const t = Temas.byId[id], [start, end] = Temas.next(t, data.today);
+    themeId = id; editing = item?.id || null;
+    const v = item || { start, end, greet: true, title: Temas.titleOf(t, start), text: t.text };
+    $('th-name').textContent = item ? `Editar ${t.name}` : t.name;
+    $('th-start').value = br(v.start); $('th-end').value = br(v.end);
+    $('th-greet').checked = v.greet; $('th-title').value = v.title; $('th-text').value = v.text;
+    $('th-save').textContent = item ? 'Salvar alterações' : 'Agendar tema'; $('th-new').hidden = !item;
+    renderThemes();
+  }
+  function renderThemes() {
+    if (!themeId) { // abre no próximo tema do calendário
+      const next = [...Temas.list].sort((a, b) => Temas.next(a, data.today)[0].localeCompare(Temas.next(b, data.today)[0]) || Temas.next(a, data.today)[1].localeCompare(Temas.next(b, data.today)[1]));
+      return pickTheme(next[0].id);
+    }
+    const now = Temas.active(data.themes, data.today);
+    const list = data.themes.filter((x) => Temas.byId[x.theme]);
+    $('th-list').innerHTML = !list.length ? '<p class="hint" style="margin:0">Nenhum tema agendado. Escolha um abaixo, veja a prévia e clique em Agendar.</p>'
+      : list.map((x) => {
+        const t = Temas.byId[x.theme], live = x.start <= data.today && x.end >= data.today;
+        const pill = x === now ? '<span class="pill live">Na TV</span>' : live ? '<span class="pill wait" title="Outro tema que começou depois está na TV">Em espera</span>' : x.end < data.today ? '<span class="pill off">Encerrado</span>' : '<span class="pill wait">Agendado</span>';
+        return `<div class="th-row${x.id === editing ? ' on' : ''}" data-id="${esc(x.id)}">${swatch(t, 24)}<div><b>${esc(t.name)}</b><small>${period(x.start, x.end)}${x.greet ? '' : ' · sem mensagem'}</small></div>${pill}
+          <button class="btn ghost sm" type="button" data-act="edit">Editar</button><button class="icon-btn danger" type="button" data-act="del" title="Excluir" aria-label="Excluir ${esc(t.name)}">${I.del}</button></div>`;
+      }).join('') + (list.length > 1 ? '<p class="hint">Se dois temas caírem no mesmo dia, vale o que começou por último.</p>' : '');
+    for (const g of ['datas', 'saude']) {
+      $('th-' + g).innerHTML = Temas.list.filter((t) => t.group === g).map((t) => {
+        const [a, b] = Temas.next(t, data.today);
+        return `<button type="button" class="th-card${t.id === themeId ? ' on' : ''}" data-theme="${t.id}" aria-pressed="${t.id === themeId}">${swatch(t, 38)}<b>${esc(t.name)}</b><small>${short(a)} a ${short(b)}</small></button>`;
+      }).join('');
+    }
+    showDraft();
+  }
+  const themeForm = () => ({ id: editing || '', theme: themeId, start: readDate($('th-start').value), end: readDate($('th-end').value), greet: $('th-greet').checked, title: $('th-title').value, text: $('th-text').value });
+  function themeDraft() {
+    const t = { ...themeForm(), start: data.today, end: data.today };
+    return { themes: [t], pin: t.greet ? { what: 'theme', id: '', start: data.today, until: data.today } : null };
+  }
+  document.querySelector('[data-pane="temas"]').addEventListener('click', async (e) => {
+    const card = e.target.closest('[data-theme]'), row = e.target.closest('.th-row'), act = e.target.closest('[data-act]')?.dataset.act;
+    if (card) { pickTheme(card.dataset.theme); if (innerWidth <= 960) $('th-form').scrollIntoView({ behavior: 'smooth' }); }
+    if (row && act === 'edit') { const x = data.themes.find((y) => y.id === row.dataset.id); pickTheme(x.theme, x); if (innerWidth <= 960) $('th-form').scrollIntoView({ behavior: 'smooth' }); }
+    if (row && act === 'del') {
+      const x = data.themes.find((y) => y.id === row.dataset.id);
+      if (!confirm(`Excluir o tema "${Temas.byId[x.theme].name}" da agenda?`)) return;
+      const r = await put('temas', data.themes.filter((y) => y !== x)); if (!r) return;
+      data.themes = r; toast('Tema excluído'); if (editing === x.id) pickTheme(x.theme); else renderThemes();
+    }
+  });
+  for (const ev of ['input', 'change']) $('th-form').addEventListener(ev, showDraft);
+  $('th-new').onclick = () => pickTheme(themeId);
+  $('th-form').onsubmit = async (e) => {
+    e.preventDefault();
+    const t = themeForm(); if (!t.start || !t.end) return badDate();
+    const r = await put('temas', editing ? data.themes.map((x) => (x.id === editing ? t : x)) : [...data.themes, t]); if (!r) return;
+    data.themes = r; toast(t.start <= data.today && t.end >= data.today ? 'Tema salvo! Aparece na TV em instantes' : `Tema agendado: ${period(t.start, t.end)}`); pickTheme(themeId);
+  };
+
+  // ------------------------------------------------ fixar na TV
+  function pinOptions() {
+    const month = data.birthdays.length && data.config.birthdaysOn, agenda = data.config.agendaOn && data.events.length;
+    return [
+      ['Páginas', [...(month ? [['birthdays', 'Aniversariantes do mês']] : []), ...(agenda ? [['agenda', 'Agenda cultural']] : []), ...(data.themes.length ? [['theme', 'Mensagem do tema de época']] : []),
+        ...data.countdowns.filter((c) => c.date >= data.today).map((c) => ['countdown:' + c.id, 'Contagem: ' + c.title])]],
+      ['Vídeos e fotos', data.videos.filter((v) => !v.status || v.status === 'ready').map((v) => ['video:' + v.id, v.title])],
+      ['Avisos e dicas', data.notices.map((n) => ['card:' + n.id, n.title || n.text])],
+    ].filter(([, list]) => list.length);
+  }
+  const pinName = (p) => pinOptions().flatMap(([, l]) => l).find(([k]) => k === p.what + (p.id ? ':' + p.id : ''))?.[1] || 'item excluído';
+  function renderPin(pick) {
+    const keep = pick || $('pin-what').value, opts = pinOptions(), p = data.pin;
+    $('pin-what').innerHTML = opts.map(([g, l]) => `<optgroup label="${g}">${l.map(([k, n]) => `<option value="${esc(k)}">${esc(n)}</option>`).join('')}</optgroup>`).join('');
+    if (keep && opts.some(([, l]) => l.some(([k]) => k === keep))) $('pin-what').value = keep;
+    if (!$('pin-start').value) $('pin-start').value = $('pin-until').value = br(data.today);
+    $('pinbar').hidden = !p;
+    if (p) $('pinbar-text').innerHTML = `<b>${p.start > data.today ? 'Vai ser fixado na TV' : 'Fixado na TV'}:</b> ${esc(pinName(p))}, ${p.start > data.today ? period(p.start, p.until) : 'até ' + br(p.until)}`;
+    showDraft();
+  }
+  function pinDraft() {
+    const [what, id = ''] = $('pin-what').value.split(':'), day = data.today, find = (l) => l.find((x) => x.id === id);
+    if (!what) return null;
+    const c = what === 'countdown' && find(data.countdowns), v = what === 'video' && find(data.videos);
+    const item = v ? { ...v, type: v.type === 'image' ? 'image' : 'video' } : what === 'card' ? find(data.notices) : c ? { ...c, days: Math.round((Date.parse(c.date) - Date.parse(day)) / 86400000) } : null;
+    const theme = Temas.active(data.themes, day) || data.themes.find((t) => t.end >= day);
+    return { pin: { what, id, start: day, until: day, item }, ...(what === 'theme' && theme ? { themes: [{ ...theme, start: day, end: day }] } : {}) };
+  }
+  $('pin-what').onchange = showDraft;
+  $('pin-form').onsubmit = async (e) => {
+    e.preventDefault();
+    const [what, id = ''] = $('pin-what').value.split(':'), start = readDate($('pin-start').value), until = readDate($('pin-until').value);
+    if (!what) return toast('Escolha o que fixar', true);
+    if (!start || !until) return badDate();
+    const r = await put('fixar', { what, id, start, until }); if (!r) return;
+    data.pin = r; renderPin(); toast(start > data.today ? 'Agendado: ' + period(start, until) : 'Fixado! Aparece na TV em instantes');
+  };
+  $('pinbar-off').onclick = async () => { if (await put('fixar', {}) === undefined) return; data.pin = null; renderPin(); toast('A TV volta ao normal em instantes'); };
+  document.addEventListener('click', (e) => { const b = e.target.closest('[data-pin]'); if (!b) return; openTab('fixar'); renderPin(b.dataset.pin); scrollTo({ top: 0 }); });
 
   // ------------------------------------------------ configurações
   let pendingCity = null, newsOn = new Set(), newsOwn = [];
