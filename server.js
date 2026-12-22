@@ -70,7 +70,12 @@ const DEFAULT_DB = {
     showRates: true,
     newsUrl: 'https://g1.globo.com/rss/g1/',
     newsLabel: 'g1',
+    agendaOn: true,         // página "Agenda cultural" no meio dos vídeos e fotos
+    agendaEvery: 3,         // aparece a cada X itens da sequência
+    agendaSeconds: 18,      // tempo de cada página (3 eventos por página)
+    agendaNote: 'Programação sujeita a alteração. Confira em sescsp.org.br',
   },
+  events: [],
   videos: [],
   notices: [
     { id: 'n1', kind: 'saude', title: 'Hidrate-se', text: 'Beba água ao longo do dia. O ideal é cerca de 35 ml por quilo de peso.' },
@@ -119,12 +124,124 @@ const forTv = (v) => ({
   ...(isPhoto(v) ? { seconds: photoSeconds(v.seconds) } : {}),
 });
 const isReady = (v) => (v.status || 'ready') === 'ready';
+const isDate = (x) => /^\d{4}-\d{2}-\d{2}$/.test(x) && !Number.isNaN(Date.parse(x)) && new Date(x).toISOString().slice(0, 10) === x;
+const dateOr = (x, old = '') => (x === '' || isDate(x) ? x : old);
 function isLive(v, today) {
   if (!v.active || !isReady(v)) return false;
+  if (v.permanent) return true; // campanha permanente: passa todo dia, sem olhar as datas
   if (v.start && today < v.start) return false;
   if (v.end && today > v.end) return false;
   return true;
 }
+
+// ---------------------------------------------------------------- agenda cultural
+const AGENDA_COLS = [ // [campo, coluna na planilha, outros nomes aceitos, tamanho máximo]
+  ['title', 'titulo', ['nome', 'evento'], 90],
+  ['category', 'categoria', ['tipo'], 24],
+  ['place', 'local', ['unidade'], 60],
+  ['start', 'inicio', ['data', 'data inicio', 'data inicial', 'comeca em'], 0],
+  ['end', 'fim', ['data fim', 'data final', 'termino', 'termina em'], 0],
+  ['when', 'horario', ['dias e horario', 'hora', 'quando'], 80],
+  ['price', 'preco', ['valor', 'ingresso'], 40],
+  ['age', 'classificacao', ['idade', 'faixa etaria'], 24],
+  ['text', 'descricao', ['sinopse', 'texto'], 240],
+];
+const AGENDA_EXAMPLES = [
+  { title: 'EXEMPLO: show de um dia só', category: 'Música', place: 'Sesc Pompeia', start: '2026-12-26', end: '', when: 'Sábado, 17h', price: 'Grátis', age: 'Livre', text: 'Uma frase curta sobre o evento. Linhas que começam com EXEMPLO são ignoradas.' },
+  { title: 'EXEMPLO: exposição que já começou', category: 'Exposição', place: 'Sesc Vila Mariana', start: '', end: '2027-04-25', when: 'Terça a sábado, 10h às 20h', price: 'Grátis', age: 'Livre', text: 'Sem início, vale desde já até a data do fim.' },
+];
+const plain = (x) => String(x).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+const brDate = (x) => (x ? x.split('-').reverse().join('/') : '');
+
+function sendCsv(res, name, events) {
+  const cell = (x) => {
+    let t = String(x ?? '');
+    if (/^[=+\-@]/.test(t)) t = "'" + t; // o Excel não deve tratar texto como fórmula
+    return /[;"\r\n]/.test(t) ? `"${t.replace(/"/g, '""')}"` : t;
+  };
+  const rows = events.map((e) => AGENDA_COLS.map(([k]) => cell(k === 'start' || k === 'end' ? brDate(e[k]) : e[k])).join(';'));
+  res.set({ 'Content-Type': 'text/csv; charset=utf-8', 'Content-Disposition': `attachment; filename="${name}"`, 'Cache-Control': 'no-store' });
+  res.send('\ufeff' + [AGENDA_COLS.map((c) => c[1]).join(';'), ...rows].join('\r\n') + '\r\n');
+}
+
+// aceita 26/12/2026, 26/12/26, 26/12, 26/dez (o Excel troca sozinho) e 2026-12-26; null = inválida
+const MONTHS = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
+function parseDate(raw, today) {
+  const t = plain(raw).replace(/ de /g, ' ');
+  let m = t.match(/^(\d{4}) (\d{1,2}) (\d{1,2})( 0?0 00( 00)?)?$/), y, mo, d;
+  if (m) [y, mo, d] = [m[1], m[2], m[3]];
+  else {
+    m = t.match(/^(\d{1,2}) (\d{1,2}|[a-z]{3,9})(?: (\d{4}|\d{2}))?( 0?0 00( 00)?)?$/);
+    if (!m) return null;
+    d = m[1]; y = m[3];
+    mo = /^\d/.test(m[2]) ? m[2] : MONTHS.indexOf(m[2].slice(0, 3)) + 1;
+    if (y && y.length === 2) y = '20' + y;
+  }
+  const make = (yy) => { const x = `${yy}-${String(mo).padStart(2, '0')}-${String(d).padStart(2, '0')}`; return isDate(x) ? x : null; };
+  if (y) return make(y);
+  // sem ano: o mais próximo de hoje (em dezembro, 3/1 é do ano que vem)
+  const now = Number(today.slice(0, 4));
+  return [now - 1, now, now + 1].map(make).filter(Boolean)
+    .sort((a, b) => Math.abs(Date.parse(a) - Date.parse(today)) - Math.abs(Date.parse(b) - Date.parse(today)))[0] || null;
+}
+
+function parseCsv(text) { // [{ line, cells }], com aspas e quebra de linha dentro da célula
+  const first = text.split(/\r?\n/, 1)[0];
+  const sep = [';', '\t', ','].sort((a, b) => first.split(b).length - first.split(a).length)[0];
+  const rows = []; let cells = [], cell = '', quoted = false, line = 1, start = 1;
+  const endRow = () => { cells.push(cell); rows.push({ line: start, cells: cells.map((c) => c.trim()) }); cells = []; cell = ''; };
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i];
+    if (ch === '\n') line++;
+    if (quoted) {
+      if (ch !== '"') cell += ch;
+      else if (text[i + 1] === '"') { cell += '"'; i++; } else quoted = false;
+    } else if (ch === '"' && !cell.trim()) { quoted = true; cell = ''; }
+    else if (ch === sep) { cells.push(cell); cell = ''; }
+    else if (ch === '\n') { endRow(); start = line; }
+    else if (ch !== '\r') cell += ch;
+  }
+  if (cell || cells.length) endRow();
+  return rows.filter((r) => r.cells.some(Boolean));
+}
+
+function parseAgenda(buf, today) {
+  if (buf.subarray(0, 2).toString('latin1') === 'PK') throw new Error('Este arquivo é do Excel (.xlsx). No Excel, use Salvar como → CSV e envie de novo.');
+  let text;
+  try { text = new TextDecoder('utf-8', { fatal: true }).decode(buf); }
+  catch { text = new TextDecoder('windows-1252').decode(buf); } // CSV comum do Excel em português
+  if (text.includes('\0')) throw new Error('Não consegui ler o arquivo. Salve a planilha como CSV e envie de novo.');
+  const [head, ...rows] = parseCsv(text.replace(/^\ufeff/, ''));
+  const names = (head?.cells || []).map(plain);
+  const at = Object.fromEntries(AGENDA_COLS.map(([k, name, alt]) => [k, names.findIndex((n) => n === name || alt.includes(n))]));
+  if (at.title < 0 || at.end < 0 && at.start < 0) throw new Error('A primeira linha precisa ter os nomes das colunas do modelo (titulo, inicio, fim…).');
+
+  const events = [], problems = [];
+  for (const { line, cells } of rows) {
+    const get = (k) => (at[k] < 0 ? '' : cells[at[k]] || '').replace(/\s+/g, ' ').replace(/^'(?=[=+\-@])/, '');
+    if (/^exemplo\b/.test(plain(get('title')))) continue;
+    const bad = (why) => problems.push({ line, title: get('title').slice(0, 60), why });
+    if (!get('title')) { bad('sem título'); continue; }
+    const start = get('start') ? parseDate(get('start'), today) : '';
+    let end = get('end') ? parseDate(get('end'), today) : start;
+    if (start === null) { bad(`data de início não entendida: "${get('start').slice(0, 20)}"`); continue; }
+    if (end === null) { bad(`data de fim não entendida: "${get('end').slice(0, 20)}"`); continue; }
+    if (!end) { bad('sem data'); continue; }
+    if (start && start > end) { bad('o fim é antes do início'); continue; }
+    if (end < today) { bad('já terminou'); continue; }
+    const e = { id: newId() };
+    for (const [k, , , max] of AGENDA_COLS) e[k] = max ? get(k).slice(0, max) : '';
+    events.push({ ...e, start, end });
+  }
+  return { events, problems };
+}
+
+// primeiro o que acontece (ou termina) antes; exposições longas ficam no fim
+const sortEvents = (list, today) => {
+  const next = (e) => (e.start && e.start >= today ? e.start : e.end);
+  return [...list].sort((a, b) => next(a).localeCompare(next(b)) || a.title.localeCompare(b.title));
+};
+const currentEvents = (today) => sortEvents(db.events.filter((e) => e.end >= today), today);
 
 // ---------------------------------------------------------------- sessões
 const sessions = new Map(); // token -> expira em (ms)
@@ -291,10 +408,11 @@ app.get('/api/state', (req, res) => {
     config: db.config,
     notices: db.notices,
     videos: db.videos.filter((v) => isLive(v, today)).map(forTv),
+    events: db.config.agendaOn ? currentEvents(today) : [],
     playNow: (() => {
       if (!db.playNow) return null;
       const v = db.playNow.id && db.videos.find((x) => x.id === db.playNow.id && isReady(x));
-      return { at: db.playNow.at, video: v ? forTv(v) : null };
+      return { at: db.playNow.at, agenda: !!db.playNow.agenda, video: v ? forTv(v) : null };
     })(),
   });
 });
@@ -364,6 +482,7 @@ app.get('/api/admin/data', requireAdmin, (req, res) => {
     today,
     config: db.config,
     notices: db.notices,
+    events: sortEvents(db.events, today),
     maxUploadMb: MAX_UPLOAD_MB,
     converter: !!FFMPEG,
     disk: diskInfo(),
@@ -404,8 +523,9 @@ app.post('/api/admin/videos', requireAdmin, (req, res) => {
       originalSize: req.file.size,
       size: 0,
       status: 'processing',
-      start: req.body.start || '',
-      end: req.body.end || '',
+      start: dateOr(req.body.start),
+      end: dateOr(req.body.end),
+      permanent: req.body.permanent === '1',
       active: true,
       createdAt: new Date().toISOString(),
     };
@@ -429,9 +549,15 @@ app.patch('/api/admin/videos/:id', requireAdmin, (req, res) => {
   const v = db.videos.find((x) => x.id === req.params.id);
   if (!v) return res.status(404).json({ error: 'Item não encontrado' });
   const b = req.body || {};
+  for (const k of ['start', 'end']) {
+    if (typeof b[k] !== 'string') continue;
+    if (b[k] && !isDate(b[k])) return res.status(400).json({ error: 'Data inválida' });
+  }
+  const start = b.start ?? v.start, end = b.end ?? v.end;
+  if (start && end && start > end) return res.status(400).json({ error: 'A data final é antes da inicial' });
   if (typeof b.title === 'string') v.title = b.title.slice(0, 120);
-  if (typeof b.start === 'string') v.start = b.start;
-  if (typeof b.end === 'string') v.end = b.end;
+  v.start = start; v.end = end;
+  if (typeof b.permanent === 'boolean') v.permanent = b.permanent;
   if (typeof b.active === 'boolean') v.active = b.active;
   if (isPhoto(v) && b.seconds !== undefined) v.seconds = photoSeconds(b.seconds);
   saveDb();
@@ -460,6 +586,13 @@ app.delete('/api/admin/videos/:id', requireAdmin, (req, res) => {
 
 // "Passar agora": a TV percebe na próxima consulta (até ~15 s) e coloca o vídeo no destaque
 app.post('/api/admin/play-now', requireAdmin, (req, res) => {
+  if (req.body?.agenda) {
+    if (!db.config.agendaOn) return res.status(400).json({ error: 'A agenda está desligada. Ligue e salve primeiro.' });
+    if (!currentEvents(todayIn(db.config.timezone)).length) return res.status(400).json({ error: 'Nenhum evento em cartaz' });
+    db.playNow = { id: null, agenda: true, at: Date.now() };
+    saveDb();
+    return res.json({ ok: true });
+  }
   const id = req.body?.id || null;
   if (id && !db.videos.some((v) => v.id === id && isReady(v))) return res.status(404).json({ error: 'Este item ainda não está pronto' });
   db.playNow = { id, at: Date.now() };
@@ -480,9 +613,39 @@ app.put('/api/admin/config', requireAdmin, (req, res) => {
   if (b.retentionDays !== undefined) c.retentionDays = Math.round(num(b.retentionDays, 0, 3650, c.retentionDays));
   if (typeof b.showRates === 'boolean') c.showRates = b.showRates;
   if (typeof b.newsUrl === 'string') c.newsUrl = b.newsUrl.trim();
+  if (typeof b.agendaOn === 'boolean') c.agendaOn = b.agendaOn;
+  if (b.agendaEvery !== undefined) c.agendaEvery = Math.round(num(b.agendaEvery, 1, 50, c.agendaEvery));
+  if (b.agendaSeconds !== undefined) c.agendaSeconds = Math.round(num(b.agendaSeconds, 5, 120, c.agendaSeconds));
+  if (typeof b.agendaNote === 'string') c.agendaNote = b.agendaNote.trim().slice(0, 90);
   if (typeof b.newsLabel === 'string') c.newsLabel = b.newsLabel.slice(0, 30);
   saveDb();
   res.json(c);
+});
+
+// --- agenda cultural (planilha CSV preenchida pela equipe)
+app.get('/api/admin/agenda/modelo', requireAdmin, (req, res) => sendCsv(res, 'modelo-agenda-cultural.csv', AGENDA_EXAMPLES));
+app.get('/api/admin/agenda/planilha', requireAdmin, (req, res) =>
+  sendCsv(res, 'agenda-cultural.csv', sortEvents(db.events, todayIn(db.config.timezone))));
+app.post('/api/admin/agenda', requireAdmin, express.raw({ type: () => true, limit: '2mb' }), (req, res) => {
+  let out;
+  try { out = parseAgenda(Buffer.isBuffer(req.body) ? req.body : Buffer.alloc(0), todayIn(db.config.timezone)); }
+  catch (err) { return res.status(400).json({ error: err.message }); }
+  if (!out.events.length) return res.status(400).json({ error: 'Nenhum evento válido na planilha. A agenda atual não mudou.', problems: out.problems });
+  const key = (e) => [e.title, e.place, e.start, e.end, e.when].join('|').toLowerCase();
+  const base = req.query.somar === '1' ? db.events : [];
+  const seen = new Set(base.map(key));
+  const fresh = out.events.filter((e) => !seen.has(key(e)) && seen.add(key(e)));
+  if (base.length + fresh.length > 300) return res.status(400).json({ error: 'A agenda aceita até 300 eventos.' });
+  db.events = [...base, ...fresh];
+  saveDb();
+  res.json({ added: fresh.length, repeated: out.events.length - fresh.length, problems: out.problems });
+});
+app.delete('/api/admin/agenda/:id', requireAdmin, (req, res) => {
+  const n = db.events.length;
+  db.events = db.events.filter((e) => e.id !== req.params.id);
+  if (db.events.length === n) return res.status(404).json({ error: 'Evento não encontrado' });
+  saveDb();
+  res.json({ ok: true });
 });
 
 app.put('/api/admin/notices', requireAdmin, (req, res) => {
@@ -670,13 +833,14 @@ function maintenance() {
     const limit = new Date(`${today}T12:00:00Z`);
     limit.setUTCDate(limit.getUTCDate() - days);
     const cut = limit.toISOString().slice(0, 10);
-    const old = db.videos.filter((v) => v.end && v.end < cut && v.status !== 'processing');
+    const old = db.videos.filter((v) => !v.permanent && v.end && v.end < cut && v.status !== 'processing');
     if (old.length) {
       old.forEach(removeFiles);
       db.videos = db.videos.filter((v) => !old.includes(v));
       saveDb();
       console.log(`[limpeza] ${old.length} item(ns) vencido(s) apagado(s).`);
     }
+    if (db.events.some((e) => e.end < cut)) { db.events = db.events.filter((e) => e.end >= cut); saveDb(); }
   }
 
   cleanOrphans(24 * 3600 * 1000);

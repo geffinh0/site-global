@@ -124,6 +124,29 @@ Cada uma tem o seu tempo na tela, de 3 a 120 segundos (padrão 10). O servidor g
 sem aumentar foto menor, respeita a rotação do celular e guarda o original. Fundo transparente vira branco.
 Foto HEIC (iPhone) precisa ser salva como JPG antes.
 
+### Campanha permanente
+
+Vídeo ou foto marcado como **Permanente** passa todo dia, sem olhar as datas, e não é apagado pela limpeza automática.
+
+### Agenda cultural
+
+Na aba **Agenda cultural**, a equipe baixa o modelo, preenche uma linha por evento, salva como CSV e envia.
+A TV mostra páginas com 3 eventos no meio da sequência, e cada evento sai sozinho depois da data final.
+
+| Coluna | O que colocar |
+| --- | --- |
+| `titulo` | Nome do evento (obrigatório) |
+| `categoria` | Música, Teatro, Exposição… |
+| `local` | Unidade ou endereço |
+| `inicio` | Dia em que começa. Em branco, vale desde já |
+| `fim` | Último dia. Em branco, é igual ao início |
+| `horario` | Texto livre: "Sábado, 17h" |
+| `preco` | Texto livre: "Grátis", "R$ 20 a R$ 60" |
+| `classificacao` | "Livre", "14 anos"… |
+| `descricao` | Uma frase curta (cabem duas linhas na TV) |
+
+É preciso preencher `inicio` ou `fim`. Linhas com problema ficam de fora, e o painel diz qual linha e o motivo.
+
 ## Banco de dados, backup e limpeza
 
 Não há banco separado: tudo fica na pasta `data`.
