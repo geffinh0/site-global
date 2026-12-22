@@ -171,6 +171,12 @@
   .event .when { font-size: 13px; font-weight: 700; color: var(--red-dark); font-variant-numeric: tabular-nums; }
   .event b { display: block; line-height: 1.35; }
   .event span.d { font-size: 13px; color: var(--gray-dark); }
+  .event.p { grid-template-columns: 70px minmax(0, 1fr) auto 38px; }
+  .cd { display: grid; grid-template-columns: minmax(0, 2fr) 150px 150px minmax(0, 1.5fr) 38px; gap: 14px; align-items: end; background: #fff; border: 1px solid var(--line); border-radius: 16px; box-shadow: var(--shadow); padding: 16px; }
+  .cd .icon-btn { margin-bottom: 3px; }
+  #countdowns { display: grid; gap: 12px; }
+  .vid .linkrow { display: flex; align-items: center; gap: 10px; color: var(--gray-dark); font-size: 14px; }
+  .vid .linkrow input { min-height: 40px; padding: 6px 10px; font-size: 15px; }
   .list-acts { display: flex; gap: 8px; flex-wrap: wrap; }
 
   /* ---------- configurações */
@@ -212,7 +218,8 @@
     .vid { grid-template-columns: 88px minmax(0, 1fr); gap: 14px; }
     .vid .ord { grid-column: 1 / -1; grid-row: 2; display: flex; }
     .vid video, .vid img, .vid .thumb { width: 88px; height: 110px; }
-    .event { grid-template-columns: minmax(0, 1fr) auto; gap: 6px 12px; }
+    .cd { grid-template-columns: minmax(0, 1fr); }
+    .event, .event.p { grid-template-columns: minmax(0, 1fr) auto; gap: 6px 12px; }
     .event .when { grid-column: 1; } .event .pill { grid-column: 1; justify-self: start; } .event .icon-btn { grid-column: 2; grid-row: 1 / 3; }
     .notice-ed { grid-template-columns: minmax(0, 1fr); }
     .notice-ed .mini { display: none; }
@@ -256,6 +263,8 @@
     <nav>
       <button data-tab="videos" class="on">Vídeos e fotos</button>
       <button data-tab="agenda">Agenda cultural</button>
+      <button data-tab="niver">Aniversários</button>
+      <button data-tab="contagem">Contagem</button>
       <button data-tab="avisos">Avisos e dicas</button>
       <button data-tab="config">Configurações</button>
       <button data-tab="previa">Prévia</button>
@@ -285,6 +294,7 @@
             <div class="f"><label for="up-end">Termina em</label><span id="up-end-box"></span></div>
           </div>
           <label class="check"><input type="checkbox" id="up-perm"> Campanha permanente: passa todo dia, sem data para sair</label>
+          <label class="f">Link para o QR code (opcional)<input type="text" id="up-link" inputmode="url" placeholder="site.com.br/campanha"></label>
           <label class="f" id="up-secs-wrap" hidden>Tempo da foto na tela (segundos)<input type="number" id="up-secs" min="3" max="120" value="10"></label>
           <button class="btn" id="up-btn" type="submit" disabled>Enviar</button>
           <div class="bar" id="up-bar" hidden><i></i></div>
@@ -337,10 +347,7 @@
           <div class="panel">
             <h3>Na TV</h3>
             <label class="check"><input type="checkbox" id="ag-on"> Mostrar a agenda na TV</label>
-            <div class="dates2">
-              <label class="f">A cada quantos itens<input type="number" id="ag-every" min="1" max="50"></label>
-              <label class="f">Segundos na tela<input type="number" id="ag-secs" min="5" max="120"></label>
-            </div>
+            <label class="f">Segundos na tela<input type="number" id="ag-secs" min="5" max="120"></label>
             <label class="f">Frase do rodapé<input type="text" id="ag-note" maxlength="90"></label>
             <button class="btn ghost" id="ag-save" type="button">Salvar</button>
           </div>
@@ -353,6 +360,54 @@
             </div></div>
           <div id="events"></div>
         </div>
+      </div>
+    </div>
+
+    <!-- ANIVERSÁRIOS -->
+    <div data-pane="niver" hidden>
+      <div class="head">
+        <h2>Aniversários</h2>
+        <p class="sub">A TV dá os parabéns no dia e mostra quem faz aniversário nos próximos 7 dias. A lista vale para o ano todo.</p>
+      </div>
+      <div class="videos-grid">
+        <div class="side">
+          <div class="panel">
+            <h3>Enviar a lista</h3>
+            <ol class="steps">
+              <li>Baixe o modelo e abra no Excel.</li>
+              <li>Preencha <b>nome</b>, <b>dia</b> (26/12) e <b>setor</b>. O ano não é guardado.</li>
+              <li>Salve como <b>CSV</b> e envie aqui.</li>
+            </ol>
+            <a class="btn ghost" href="/api/admin/aniversarios/modelo"><svg class="i" viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>Baixar modelo</a>
+            <button class="btn" id="bd-send" type="button">Enviar planilha (CSV)</button>
+            <input type="file" id="bd-file" accept=".csv,text/csv" hidden>
+            <p class="hint" style="margin:0">A planilha nova substitui a lista inteira. Inclua só quem concordou em aparecer.</p>
+            <div class="problems" id="bd-problems" role="status" hidden></div>
+          </div>
+          <div class="panel"><label class="check"><input type="checkbox" id="bd-on"> Mostrar aniversários na TV</label></div>
+        </div>
+        <div>
+          <div class="list-head" style="align-items:center;flex-wrap:wrap"><div><h3 style="margin:0">Pessoas</h3><span class="count" id="bd-count"></span></div>
+            <div class="list-acts">
+              <button class="btn ghost sm" id="bd-clear" type="button">Apagar lista</button>
+              <a class="btn ghost sm" id="bd-export" href="/api/admin/aniversarios/planilha">Baixar lista atual</a>
+              <button class="btn sm" id="bd-now" type="button">Mostrar agora</button>
+            </div></div>
+          <div id="people"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- CONTAGEM -->
+    <div data-pane="contagem" hidden>
+      <div class="head">
+        <h2>Contagem regressiva</h2>
+        <p class="sub">"Faltam 5 dias para a campanha de vacinação". Aparece na TV no período escolhido e some sozinha depois do dia.</p>
+      </div>
+      <div id="countdowns"></div>
+      <div class="bottom-bar">
+        <button class="btn ghost" id="cd-add" type="button"><svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Adicionar contagem</button>
+        <div class="list-acts"><button class="btn ghost" id="cd-now" type="button">Mostrar agora</button><button class="btn" id="cd-save" type="button">Salvar contagens</button></div>
       </div>
     </div>
 
@@ -390,9 +445,10 @@
         </div>
 
         <div class="panel">
-          <h3>Cartões de texto</h3>
-          <p class="hint">Quanto tempo cada aviso fica na tela.</p>
-          <label class="f">Tempo de cada cartão (segundos)<input type="number" id="c-slide" min="4" max="120"></label>
+          <h3>Páginas no meio dos vídeos</h3>
+          <p class="hint">Agenda, aniversários e contagem se revezam: entra uma por vez.</p>
+          <label class="f">Mostrar uma página a cada quantos vídeos ou fotos<input type="number" id="c-every" min="1" max="50"></label>
+          <label class="f">Tempo dos avisos, aniversários e contagem (segundos)<input type="number" id="c-slide" min="4" max="120"></label>
         </div>
 
         <div class="panel">
@@ -414,7 +470,7 @@
         <div class="tvframe"><div class="preview" id="preview"><iframe id="pv" title="Prévia da TV"></iframe></div></div>
         <div class="legend">
           <div><i style="background:#2E3438"></i><p style="margin:0"><b>Relógio, clima e cotações</b><span>Atualizam sozinhos pela internet. Sem conexão, a TV mostra os últimos dados.</span></p></div>
-          <div><i style="background:var(--red)"></i><p style="margin:0"><b>Destaque (1080×1350)</b><span>Os vídeos e as fotos no ar, um depois do outro, com a agenda cultural no meio. Sem vídeo nem foto, passam os avisos e dicas.</span></p></div>
+          <div><i style="background:var(--red)"></i><p style="margin:0"><b>Destaque (1080×1350)</b><span>Os vídeos e as fotos no ar, um depois do outro, com a agenda, os aniversários e a contagem no meio. Sem vídeo nem foto, passam os avisos e dicas.</span></p></div>
           <div><i style="background:var(--gray)"></i><p style="margin:0"><b>Notícias</b><span>A fonte é escolhida em Configurações.</span></p></div>
           <p class="hint" style="margin:0">Para colocar um item na frente, use “Passar agora” na aba Vídeos e fotos. A TV troca em até 15 segundos.</p>
         </div>
@@ -506,7 +562,7 @@
   async function boot() {
     try { data = await api('GET', '/api/admin/data'); } catch { return; }
     $('login').hidden = true; $('app').hidden = false;
-    renderVideos(); renderNotices(); renderConfig(); renderAgenda(); renderAgendaConfig();
+    renderVideos(); renderNotices(); renderConfig(); renderAgenda(); renderAgendaConfig(); renderPeople(); renderCountdowns();
   }
   async function refresh() { data = await api('GET', '/api/admin/data'); renderVideos(); }
 
@@ -559,6 +615,7 @@
     const fd = new FormData();
     fd.append('title', $('up-title').value); fd.append('start', start); fd.append('end', end); fd.append('permanent', perm ? '1' : '');
     if (!$('up-secs-wrap').hidden) fd.append('seconds', $('up-secs').value);
+    fd.append('link', $('up-link').value.trim());
     fd.append('file', file);
     const xhr = new XMLHttpRequest();
     xhr.open('POST', '/api/admin/videos');
@@ -572,7 +629,7 @@
       $('up-bar').hidden = true; $('up-bar').firstElementChild.style.width = 0; $('up-btn').textContent = 'Enviar';
       if (xhr.status === 401) return showLogin();
       if (xhr.status !== 200) { $('up-btn').disabled = false; let m = 'Falha no envio'; try { m = JSON.parse(xhr.responseText).error || m; } catch {} return toast(m, true); }
-      file = null; $('file').value = ''; $('file-name').textContent = ''; $('up-title').value = ''; resetDates();
+      file = null; $('file').value = ''; $('file-name').textContent = ''; $('up-title').value = ''; $('up-link').value = ''; resetDates();
       const photo = !$('up-secs-wrap').hidden; $('up-secs-wrap').hidden = true; $('up-secs').value = 10;
       toast(photo ? 'Foto enviada!' : 'Vídeo enviado! Convertendo para a TV…');
       if (photo) await new Promise((ok) => setTimeout(ok, 700)); // a foto fica pronta quase na hora
@@ -605,7 +662,7 @@
     clearTimeout(pollTimer);
     if (!data.videos.some((v) => v.status === 'processing')) return;
     pollTimer = setTimeout(async () => {
-      if ($('videos').contains(document.activeElement) && ['INPUT', 'BUTTON'].includes(document.activeElement.tagName) && document.activeElement.closest('.dates, .line1')) return schedulePoll();
+      if ($('videos').contains(document.activeElement) && ['INPUT', 'BUTTON'].includes(document.activeElement.tagName) && document.activeElement.closest('.dates, .line1, .linkrow')) return schedulePoll();
       try { await refresh(); } catch {}
     }, 3000);
   }
@@ -646,6 +703,7 @@
           <div class="line1"><input type="text" class="title" value="${esc(v.title)}" aria-label="Nome do anúncio"> ${status(v)}</div>
           <div class="dates">${v.permanent ? '<span>Passa todo dia</span>' : `De ${dateField(v.start, 'data-f="start" aria-label="Começa em"')} até ${dateField(v.end, 'data-f="end" aria-label="Termina em"')}`}${v.type === 'image' ? `<span class="secs">por <input type="number" data-f="seconds" min="3" max="120" value="${esc(v.seconds)}" aria-label="Segundos na tela"> s</span>` : ''}
             <label class="check"><input type="checkbox" data-f="permanent" ${v.permanent ? 'checked' : ''}> Permanente</label></div>
+          <label class="linkrow"><span style="white-space:nowrap">QR code</span> <input type="text" data-f="link" inputmode="url" placeholder="Link (opcional)" value="${esc(v.link)}"></label>
           ${v.status === 'error' ? `<div class="verr">${esc(v.error)}</div>` : ''}
           <div class="line3">
             <div class="meta">${sizeText(v)}</div>
@@ -694,7 +752,7 @@
         const nv = data.videos.find((x) => x.id === id), pill = row.querySelector('.line1 .pill');
         if (nv && pill) pill.outerHTML = status(nv);
       }
-    } catch (err) { toast(err.message, true); if (el.classList.contains('dtx')) el.classList.add('bad'); }
+    } catch (err) { toast(err.message, true); if (el.classList.contains('dtx')) el.classList.add('bad'); if (f === 'link') el.value = data.videos.find((x) => x.id === id)?.link || ''; }
   });
 
   // ------------------------------------------------ avisos
@@ -763,39 +821,99 @@
   }
   function renderAgendaConfig() {
     const c = data.config;
-    $('ag-on').checked = c.agendaOn; $('ag-every').value = c.agendaEvery; $('ag-secs').value = c.agendaSeconds; $('ag-note').value = c.agendaNote;
+    $('ag-on').checked = c.agendaOn; $('ag-secs').value = c.agendaSeconds; $('ag-note').value = c.agendaNote;
   }
   const agMode = () => { $('ag-mode').textContent = $('ag-add').checked ? 'Eventos repetidos são ignorados.' : 'A planilha nova substitui a agenda atual inteira.'; };
   $('ag-add').onchange = agMode; agMode();
   async function reloadAgenda() { data = await api('GET', '/api/admin/data'); renderAgenda(); }
-  $('ag-send').onclick = () => $('ag-file').click();
-  $('ag-file').onchange = async () => {
-    const f = $('ag-file').files[0]; $('ag-file').value = ''; if (!f) return;
-    const box = $('ag-problems'); box.hidden = true;
-    if (/\.xlsx?$/i.test(f.name)) return toast('No Excel, use Salvar como → CSV e envie o arquivo .csv', true);
-    try {
-      const r = await fetch('/api/admin/agenda' + ($('ag-add').checked ? '?somar=1' : ''), { method: 'POST', headers: { 'Content-Type': 'text/csv' }, body: f });
-      if (r.status === 401) return showLogin();
-      const j = await r.json().catch(() => ({}));
-      if (j.problems?.length) {
-        box.hidden = false;
-        box.innerHTML = `<b>${j.problems.length} linha${j.problems.length > 1 ? 's ficaram' : ' ficou'} de fora</b><ul>` + j.problems.slice(0, 20).map((p) => `<li>Linha ${p.line}${p.title ? ` (${esc(p.title)})` : ''}: ${esc(p.why)}</li>`).join('') + '</ul>';
-      }
-      if (!r.ok) throw new Error(j.error || 'Não foi possível ler a planilha');
-      toast(`${j.added} evento${j.added === 1 ? '' : 's'} na agenda${j.repeated ? ` (${j.repeated} repetido${j.repeated > 1 ? 's' : ''})` : ''}`);
-      await reloadAgenda();
-    } catch (err) { toast(err.message, true); }
-  };
+  function sheetUpload(prefix, url, done) {
+    const input = $(prefix + '-file'), box = $(prefix + '-problems');
+    $(prefix + '-send').onclick = () => input.click();
+    input.onchange = async () => {
+      const f = input.files[0]; input.value = ''; if (!f) return;
+      box.hidden = true;
+      if (/\.xlsx?$/i.test(f.name)) return toast('No Excel, use Salvar como → CSV e envie o arquivo .csv', true);
+      try {
+        const r = await fetch(url(), { method: 'POST', headers: { 'Content-Type': 'text/csv' }, body: f });
+        if (r.status === 401) return showLogin();
+        const j = await r.json().catch(() => ({}));
+        if (j.problems?.length) {
+          box.hidden = false;
+          box.innerHTML = `<b>${j.problems.length} linha${j.problems.length > 1 ? 's ficaram' : ' ficou'} de fora</b><ul>` + j.problems.slice(0, 20).map((p) => `<li>Linha ${p.line}${p.title ? ` (${esc(p.title)})` : ''}: ${esc(p.why)}</li>`).join('') + '</ul>';
+        }
+        if (!r.ok) throw new Error(j.error || 'Não foi possível ler a planilha');
+        await done(j);
+      } catch (err) { toast(err.message, true); }
+    };
+  }
+  const showNow = (page) => async () => { try { await api('POST', '/api/admin/play-now', { page }); toast('Aparece na TV em instantes'); } catch (err) { toast(err.message, true); } };
+  sheetUpload('ag', () => '/api/admin/agenda' + ($('ag-add').checked ? '?somar=1' : ''), async (j) => {
+    toast(`${j.added} evento${j.added === 1 ? '' : 's'} na agenda${j.repeated ? ` (${j.repeated} repetido${j.repeated > 1 ? 's' : ''})` : ''}`);
+    await reloadAgenda();
+  });
   $('ag-save').onclick = async () => {
     try {
-      data.config = await api('PUT', '/api/admin/config', { agendaOn: $('ag-on').checked, agendaEvery: Number($('ag-every').value), agendaSeconds: Number($('ag-secs').value), agendaNote: $('ag-note').value });
+      data.config = await api('PUT', '/api/admin/config', { agendaOn: $('ag-on').checked, agendaSeconds: Number($('ag-secs').value), agendaNote: $('ag-note').value });
       renderAgendaConfig(); renderAgenda(); toast('Salvo');
     } catch (err) { toast(err.message, true); }
   };
-  $('ag-now').onclick = async () => { try { await api('POST', '/api/admin/play-now', { agenda: true }); toast('A TV mostra a agenda em instantes'); } catch (err) { toast(err.message, true); } };
+  $('ag-now').onclick = showNow('agenda');
   $('events').onclick = async (e) => {
     const b = e.target.closest('.icon-btn'); if (!b) return;
     try { await api('DELETE', '/api/admin/agenda/' + b.closest('.event').dataset.id); await reloadAgenda(); toast('Evento excluído'); } catch (err) { toast(err.message, true); }
+  };
+
+  // ------------------------------------------------ aniversários
+  function renderPeople() {
+    const list = data.birthdays, n = list.length, today = data.today.slice(5);
+    $('bd-on').checked = data.config.birthdaysOn;
+    $('bd-count').textContent = n ? `${n} pessoa${n > 1 ? 's' : ''}` : '';
+    $('bd-export').hidden = $('bd-clear').hidden = !n; $('bd-now').disabled = !n || !data.config.birthdaysOn;
+    // começa por quem faz aniversário primeiro a partir de hoje
+    const order = [...list.filter((p) => p.day >= today), ...list.filter((p) => p.day < today)];
+    $('people').innerHTML = !n ? `<div class="empty"><div class="ic">${I.cal}</div><b>Nenhuma pessoa ainda</b><span>Baixe o modelo, preencha e envie a lista.</span></div>`
+      : `<div class="events">${order.map((p) => `<div class="event p" data-id="${esc(p.id)}"><div class="when">${p.day.split('-').reverse().join('/')}</div>
+          <div><b>${esc(p.name)}</b><span class="d">${esc(p.sector)}</span></div>${p.day === today ? '<span class="pill live">Hoje</span>' : '<span></span>'}
+          <button class="icon-btn danger" title="Excluir" aria-label="Excluir ${esc(p.name)}">${I.del}</button></div>`).join('')}</div>`;
+  }
+  async function reloadPeople() { data = await api('GET', '/api/admin/data'); renderPeople(); }
+  sheetUpload('bd', () => '/api/admin/aniversarios', async (j) => { toast(`${j.added} pessoa${j.added === 1 ? '' : 's'} na lista`); await reloadPeople(); });
+  $('bd-now').onclick = showNow('birthdays');
+  $('bd-on').onchange = async () => { try { data.config = await api('PUT', '/api/admin/config', { birthdaysOn: $('bd-on').checked }); renderPeople(); toast('Salvo'); } catch (err) { toast(err.message, true); } };
+  $('bd-clear').onclick = async () => {
+    if (!confirm('Apagar a lista inteira de aniversários?')) return;
+    try { await api('DELETE', '/api/admin/aniversarios/todos'); await reloadPeople(); toast('Lista apagada'); } catch (err) { toast(err.message, true); }
+  };
+  $('people').onclick = async (e) => {
+    const b = e.target.closest('.icon-btn'); if (!b) return;
+    try { await api('DELETE', '/api/admin/aniversarios/' + b.closest('.event').dataset.id); await reloadPeople(); toast('Pessoa excluída'); } catch (err) { toast(err.message, true); }
+  };
+
+  // ------------------------------------------------ contagem regressiva
+  let counts = [];
+  function renderCountdowns(fromData = true) {
+    if (fromData) counts = data.countdowns.map((c) => ({ ...c, date: br(c.date) }));
+    $('cd-now').disabled = !data.countdowns.length;
+    $('countdowns').innerHTML = !counts.length ? `<div class="empty"><div class="ic">${I.cal}</div><b>Nenhuma contagem</b><span>Adicione a data de uma campanha ou de um evento interno.</span></div>`
+      : counts.map((c, i) => `<div class="cd" data-i="${i}">
+          <label class="f">Faltam X dias para…<input type="text" data-f="title" maxlength="80" placeholder="a campanha de vacinação" value="${esc(c.title)}"></label>
+          <div class="f"><label for="cd-d${i}">Dia do evento</label>${dateField('', `id="cd-d${i}" data-f="date"`)}</div>
+          <label class="f">Mostrar quantos dias antes<input type="number" data-f="from" min="0" max="365" value="${esc(c.from)}"></label>
+          <label class="f">Link do QR code (opcional)<input type="text" data-f="link" inputmode="url" value="${esc(c.link)}"></label>
+          <button class="icon-btn danger" title="Excluir" aria-label="Excluir contagem">${I.del}</button></div>`).join('');
+    counts.forEach((c, i) => { if ($('cd-d' + i)) $('cd-d' + i).value = c.date; });
+  }
+  for (const ev of ['input', 'change']) $('countdowns').addEventListener(ev, (e) => {
+    const f = e.target.dataset.f; if (f) counts[e.target.closest('.cd').dataset.i][f] = e.target.value;
+  });
+  $('countdowns').addEventListener('click', (e) => {
+    const b = e.target.closest('.icon-btn'); if (!b) return;
+    counts.splice(b.closest('.cd').dataset.i, 1); renderCountdowns(false); toast('Clique em Salvar para confirmar');
+  });
+  $('cd-add').onclick = () => { counts.push({ title: '', date: '', from: 30, link: '' }); renderCountdowns(false); $('countdowns').lastElementChild.querySelector('input').focus(); };
+  $('cd-now').onclick = showNow('countdown');
+  $('cd-save').onclick = async () => {
+    try { data.countdowns = await api('PUT', '/api/admin/contagens', counts.map((c) => ({ ...c, date: readDate(c.date) }))); renderCountdowns(); toast('Contagens salvas'); } catch (err) { toast(err.message, true); }
   };
 
   // ------------------------------------------------ configurações
@@ -803,7 +921,7 @@
   function renderConfig() {
     const c = data.config;
     $('city-now').textContent = [c.cityName, c.cityRegion].filter(Boolean).join(' · ');
-    $('c-slide').value = c.slideSeconds; $('c-ret').value = c.retentionDays ?? 30;
+    $('c-every').value = c.agendaEvery; $('c-slide').value = c.slideSeconds; $('c-ret').value = c.retentionDays ?? 30;
     $('c-rates').checked = c.showRates !== false;
     const sel = $('c-news-preset');
     const match = [...sel.options].find((o) => o.value !== 'custom' && o.value.split('|')[0] === (c.newsUrl || ''));
@@ -832,7 +950,7 @@
     if (preset === 'custom') { newsUrl = $('c-news-url').value.trim(); newsLabel = ''; try { newsLabel = new URL(newsUrl).hostname.replace(/^www\./, ''); } catch {} }
     else [newsUrl, newsLabel] = preset.split('|');
     const body = {
-      slideSeconds: Number($('c-slide').value), retentionDays: Number($('c-ret').value),
+      agendaEvery: Number($('c-every').value), slideSeconds: Number($('c-slide').value), retentionDays: Number($('c-ret').value),
       showRates: $('c-rates').checked, newsUrl, newsLabel,
     };
     if (pendingCity) Object.assign(body, { cityName: pendingCity.name, cityRegion: pendingCity.region, latitude: pendingCity.latitude, longitude: pendingCity.longitude, timezone: pendingCity.timezone });

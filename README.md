@@ -144,8 +144,24 @@ A TV mostra páginas com 3 eventos no meio da sequência, e cada evento sai sozi
 | `preco` | Texto livre: "Grátis", "R$ 20 a R$ 60" |
 | `classificacao` | "Livre", "14 anos"… |
 | `descricao` | Uma frase curta (cabem duas linhas na TV) |
+| `link` | Opcional: vira um QR code no cartão (no lugar da descrição) |
 
 É preciso preencher `inicio` ou `fim`. Linhas com problema ficam de fora, e o painel diz qual linha e o motivo.
+
+### Aniversários
+
+Planilha com `nome`, `dia` (26/12) e `setor`. A TV mostra quem faz aniversário hoje e nos próximos 7 dias. O ano, se vier, é descartado.
+Quem abre o endereço da TV vê esses nomes: em servidor aberto na internet, use só com pessoas que concordaram.
+
+### Contagem regressiva
+
+"Faltam 5 dias para…". Escolha a data e quantos dias antes começa a aparecer. Some sozinha depois do dia.
+
+### QR code
+
+Vídeo, foto, evento da agenda e contagem aceitam um link, que aparece na TV como QR code.
+
+Agenda, aniversários e contagem se revezam: entra uma página a cada X vídeos ou fotos (em Configurações).
 
 ## Banco de dados, backup e limpeza
 

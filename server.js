@@ -71,11 +71,14 @@ const DEFAULT_DB = {
     newsUrl: 'https://g1.globo.com/rss/g1/',
     newsLabel: 'g1',
     agendaOn: true,         // página "Agenda cultural" no meio dos vídeos e fotos
-    agendaEvery: 3,         // aparece a cada X itens da sequência
+    birthdaysOn: true,
+    agendaEvery: 3,         // a cada X itens entra uma página: agenda, aniversários ou contagem
     agendaSeconds: 18,      // tempo de cada página (3 eventos por página)
     agendaNote: 'Programação sujeita a alteração. Confira em sescsp.org.br',
   },
   events: [],
+  birthdays: [],            // { id, name, day: 'MM-DD', sector } (nunca o ano)
+  countdowns: [],           // { id, title, date, from, link }
   videos: [],
   notices: [
     { id: 'n1', kind: 'saude', title: 'Hidrate-se', text: 'Beba água ao longo do dia. O ideal é cerca de 35 ml por quilo de peso.' },
@@ -122,10 +125,19 @@ const forTv = (v) => ({
   id: v.id, title: v.title, url: `/uploads/${v.file}`,
   type: isPhoto(v) ? 'image' : 'video',
   ...(isPhoto(v) ? { seconds: photoSeconds(v.seconds) } : {}),
+  ...(v.link ? { link: v.link } : {}),
 });
 const isReady = (v) => (v.status || 'ready') === 'ready';
 const isDate = (x) => /^\d{4}-\d{2}-\d{2}$/.test(x) && !Number.isNaN(Date.parse(x)) && new Date(x).toISOString().slice(0, 10) === x;
 const dateOr = (x, old = '') => (x === '' || isDate(x) ? x : old);
+// link do QR code: '' = sem link, null = inválido
+function cleanLink(x) {
+  let t = String(x ?? '').trim();
+  if (!t) return '';
+  if (!/^[a-z][a-z0-9+.-]*:/i.test(t)) t = 'https://' + t;
+  try { const u = new URL(t); return /^https?:$/.test(u.protocol) && u.hostname.includes('.') && u.href.length <= 300 ? u.href : null; } catch { return null; }
+}
+const addDays = (day, n) => new Date(Date.parse(day) + n * 86400000).toISOString().slice(0, 10);
 function isLive(v, today) {
   if (!v.active || !isReady(v)) return false;
   if (v.permanent) return true; // campanha permanente: passa todo dia, sem olhar as datas
@@ -145,6 +157,7 @@ const AGENDA_COLS = [ // [campo, coluna na planilha, outros nomes aceitos, taman
   ['price', 'preco', ['valor', 'ingresso'], 40],
   ['age', 'classificacao', ['idade', 'faixa etaria'], 24],
   ['text', 'descricao', ['sinopse', 'texto'], 240],
+  ['link', 'link', ['site', 'url', 'qr code'], 400],
 ];
 const AGENDA_EXAMPLES = [
   { title: 'EXEMPLO: show de um dia só', category: 'Música', place: 'Sesc Pompeia', start: '2026-12-26', end: '', when: 'Sábado, 17h', price: 'Grátis', age: 'Livre', text: 'Uma frase curta sobre o evento. Linhas que começam com EXEMPLO são ignoradas.' },
@@ -153,15 +166,15 @@ const AGENDA_EXAMPLES = [
 const plain = (x) => String(x).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
 const brDate = (x) => (x ? x.split('-').reverse().join('/') : '');
 
-function sendCsv(res, name, events) {
+function sendCsv(res, name, events, cols = AGENDA_COLS) {
   const cell = (x) => {
     let t = String(x ?? '');
     if (/^[=+\-@]/.test(t)) t = "'" + t; // o Excel não deve tratar texto como fórmula
     return /[;"\r\n]/.test(t) ? `"${t.replace(/"/g, '""')}"` : t;
   };
-  const rows = events.map((e) => AGENDA_COLS.map(([k]) => cell(k === 'start' || k === 'end' ? brDate(e[k]) : e[k])).join(';'));
+  const rows = events.map((e) => cols.map(([k]) => cell(k === 'start' || k === 'end' ? brDate(e[k]) : e[k])).join(';'));
   res.set({ 'Content-Type': 'text/csv; charset=utf-8', 'Content-Disposition': `attachment; filename="${name}"`, 'Cache-Control': 'no-store' });
-  res.send('\ufeff' + [AGENDA_COLS.map((c) => c[1]).join(';'), ...rows].join('\r\n') + '\r\n');
+  res.send('\ufeff' + [cols.map((c) => c[1]).join(';'), ...rows].join('\r\n') + '\r\n');
 }
 
 // aceita 26/12/2026, 26/12/26, 26/12, 26/dez (o Excel troca sozinho) e 2026-12-26; null = inválida
@@ -205,7 +218,8 @@ function parseCsv(text) { // [{ line, cells }], com aspas e quebra de linha dent
   return rows.filter((r) => r.cells.some(Boolean));
 }
 
-function parseAgenda(buf, today) {
+// lê uma planilha CSV e devolve as linhas já com os campos pelo nome
+function readSheet(buf, cols, need) {
   if (buf.subarray(0, 2).toString('latin1') === 'PK') throw new Error('Este arquivo é do Excel (.xlsx). No Excel, use Salvar como → CSV e envie de novo.');
   let text;
   try { text = new TextDecoder('utf-8', { fatal: true }).decode(buf); }
@@ -213,12 +227,17 @@ function parseAgenda(buf, today) {
   if (text.includes('\0')) throw new Error('Não consegui ler o arquivo. Salve a planilha como CSV e envie de novo.');
   const [head, ...rows] = parseCsv(text.replace(/^\ufeff/, ''));
   const names = (head?.cells || []).map(plain);
-  const at = Object.fromEntries(AGENDA_COLS.map(([k, name, alt]) => [k, names.findIndex((n) => n === name || alt.includes(n))]));
-  if (at.title < 0 || at.end < 0 && at.start < 0) throw new Error('A primeira linha precisa ter os nomes das colunas do modelo (titulo, inicio, fim…).');
+  const at = Object.fromEntries(cols.map(([k, name, alt]) => [k, names.findIndex((n) => n === name || alt.includes(n))]));
+  if (!need(at)) throw new Error(`A primeira linha precisa ter os nomes das colunas do modelo (${cols.slice(0, 5).map((c) => c[1]).join(', ')}…).`);
+  return rows.map(({ line, cells }) => ({
+    line,
+    get: (k) => (at[k] < 0 ? '' : cells[at[k]] || '').replace(/\s+/g, ' ').replace(/^'(?=[=+\-@])/, ''),
+  }));
+}
 
+function parseAgenda(buf, today) {
   const events = [], problems = [];
-  for (const { line, cells } of rows) {
-    const get = (k) => (at[k] < 0 ? '' : cells[at[k]] || '').replace(/\s+/g, ' ').replace(/^'(?=[=+\-@])/, '');
+  for (const { line, get } of readSheet(buf, AGENDA_COLS, (at) => at.title >= 0 && (at.start >= 0 || at.end >= 0))) {
     if (/^exemplo\b/.test(plain(get('title')))) continue;
     const bad = (why) => problems.push({ line, title: get('title').slice(0, 60), why });
     if (!get('title')) { bad('sem título'); continue; }
@@ -229,9 +248,11 @@ function parseAgenda(buf, today) {
     if (!end) { bad('sem data'); continue; }
     if (start && start > end) { bad('o fim é antes do início'); continue; }
     if (end < today) { bad('já terminou'); continue; }
+    const link = cleanLink(get('link'));
+    if (link === null) { bad('link inválido'); continue; }
     const e = { id: newId() };
     for (const [k, , , max] of AGENDA_COLS) e[k] = max ? get(k).slice(0, max) : '';
-    events.push({ ...e, start, end });
+    events.push({ ...e, start, end, link });
   }
   return { events, problems };
 }
@@ -242,6 +263,48 @@ const sortEvents = (list, today) => {
   return [...list].sort((a, b) => next(a).localeCompare(next(b)) || a.title.localeCompare(b.title));
 };
 const currentEvents = (today) => sortEvents(db.events.filter((e) => e.end >= today), today);
+
+// ---------------------------------------------------------------- aniversários e contagem regressiva
+const BIRTHDAY_COLS = [
+  ['name', 'nome', ['colaborador', 'funcionario'], 60],
+  ['day', 'dia', ['data', 'aniversario', 'nascimento', 'data de nascimento'], 0],
+  ['sector', 'setor', ['area', 'departamento', 'unidade'], 50],
+];
+// dia e mês; se a planilha trouxer o ano, ele é descartado
+function parseDay(raw) {
+  const t = plain(raw).replace(/ de /g, ' ').replace(/ 0?0 00( 00)?$/, '');
+  const d = /^\d{4} /.test(t) ? parseDate(t, '2000-01-01') : parseDate(t.split(' ').slice(0, 2).join(' ') + ' 2000', '2000-01-01');
+  return d && d.slice(5);
+}
+function parseBirthdays(buf) {
+  const people = [], problems = [], seen = new Set();
+  for (const { line, get } of readSheet(buf, BIRTHDAY_COLS, (at) => at.name >= 0 && at.day >= 0)) {
+    const name = get('name').slice(0, 60);
+    if (/^exemplo\b/.test(plain(name))) continue;
+    const bad = (why) => problems.push({ line, title: name, why });
+    if (!name) { bad('sem nome'); continue; }
+    const day = get('day') && parseDay(get('day'));
+    if (!day) { bad(get('day') ? `dia não entendido: "${get('day').slice(0, 20)}"` : 'sem o dia'); continue; }
+    const key = plain(name) + day + plain(get('sector'));
+    if (seen.has(key)) { bad('repetido na planilha'); continue; }
+    seen.add(key);
+    people.push({ id: newId(), name, day, sector: get('sector').slice(0, 50) });
+  }
+  return { people, problems };
+}
+// só sai para a TV quem faz aniversário hoje ou nos próximos 7 dias
+function birthdaysNow(today) {
+  const on = (date) => {
+    const leap = date.endsWith('-02-28') && !isDate(date.slice(0, 4) + '-02-29'); // 29/2 aparece em 28/2
+    return db.birthdays.filter((p) => p.day === date.slice(5) || (leap && p.day === '02-29'))
+      .map(({ name, sector }) => ({ name, sector, date })).sort((a, b) => a.name.localeCompare(b.name));
+  };
+  return { today: on(today), week: [1, 2, 3, 4, 5, 6, 7].flatMap((n) => on(addDays(today, n))) };
+}
+const daysTo = (date, today) => Math.round((Date.parse(date) - Date.parse(today)) / 86400000);
+const countdownsNow = (today) => db.countdowns
+  .map(({ title, date, from, link }) => ({ title, date, link, from, days: daysTo(date, today) }))
+  .filter((c) => c.days >= 0 && c.days <= c.from).sort((a, b) => a.days - b.days);
 
 // ---------------------------------------------------------------- sessões
 const sessions = new Map(); // token -> expira em (ms)
@@ -409,10 +472,12 @@ app.get('/api/state', (req, res) => {
     notices: db.notices,
     videos: db.videos.filter((v) => isLive(v, today)).map(forTv),
     events: db.config.agendaOn ? currentEvents(today) : [],
+    birthdays: db.config.birthdaysOn ? birthdaysNow(today) : { today: [], week: [] },
+    countdowns: countdownsNow(today),
     playNow: (() => {
       if (!db.playNow) return null;
       const v = db.playNow.id && db.videos.find((x) => x.id === db.playNow.id && isReady(x));
-      return { at: db.playNow.at, agenda: !!db.playNow.agenda, video: v ? forTv(v) : null };
+      return { at: db.playNow.at, page: db.playNow.page || null, video: v ? forTv(v) : null };
     })(),
   });
 });
@@ -483,6 +548,8 @@ app.get('/api/admin/data', requireAdmin, (req, res) => {
     config: db.config,
     notices: db.notices,
     events: sortEvents(db.events, today),
+    birthdays: [...db.birthdays].sort((a, b) => a.day.localeCompare(b.day) || a.name.localeCompare(b.name)),
+    countdowns: db.countdowns,
     maxUploadMb: MAX_UPLOAD_MB,
     converter: !!FFMPEG,
     disk: diskInfo(),
@@ -526,6 +593,7 @@ app.post('/api/admin/videos', requireAdmin, (req, res) => {
       start: dateOr(req.body.start),
       end: dateOr(req.body.end),
       permanent: req.body.permanent === '1',
+      link: cleanLink(req.body.link) || '',
       active: true,
       createdAt: new Date().toISOString(),
     };
@@ -553,10 +621,12 @@ app.patch('/api/admin/videos/:id', requireAdmin, (req, res) => {
     if (typeof b[k] !== 'string') continue;
     if (b[k] && !isDate(b[k])) return res.status(400).json({ error: 'Data inválida' });
   }
+  const link = b.link === undefined ? v.link || '' : cleanLink(b.link);
+  if (link === null) return res.status(400).json({ error: 'Link inválido' });
   const start = b.start ?? v.start, end = b.end ?? v.end;
   if (start && end && start > end) return res.status(400).json({ error: 'A data final é antes da inicial' });
   if (typeof b.title === 'string') v.title = b.title.slice(0, 120);
-  v.start = start; v.end = end;
+  v.start = start; v.end = end; v.link = link;
   if (typeof b.permanent === 'boolean') v.permanent = b.permanent;
   if (typeof b.active === 'boolean') v.active = b.active;
   if (isPhoto(v) && b.seconds !== undefined) v.seconds = photoSeconds(b.seconds);
@@ -586,10 +656,16 @@ app.delete('/api/admin/videos/:id', requireAdmin, (req, res) => {
 
 // "Passar agora": a TV percebe na próxima consulta (até ~15 s) e coloca o vídeo no destaque
 app.post('/api/admin/play-now', requireAdmin, (req, res) => {
-  if (req.body?.agenda) {
-    if (!db.config.agendaOn) return res.status(400).json({ error: 'A agenda está desligada. Ligue e salve primeiro.' });
-    if (!currentEvents(todayIn(db.config.timezone)).length) return res.status(400).json({ error: 'Nenhum evento em cartaz' });
-    db.playNow = { id: null, agenda: true, at: Date.now() };
+  const page = req.body?.page;
+  if (page) { // agenda, aniversários ou contagem
+    const today = todayIn(db.config.timezone), b = birthdaysNow(today);
+    const why = {
+      agenda: !db.config.agendaOn ? 'A agenda está desligada. Ligue e salve primeiro.' : !currentEvents(today).length && 'Nenhum evento em cartaz',
+      birthdays: !db.config.birthdaysOn ? 'Os aniversários estão desligados.' : !b.today.length && !b.week.length && 'Ninguém faz aniversário hoje nem nos próximos 7 dias',
+      countdown: !countdownsNow(today).length && 'Nenhuma contagem para mostrar hoje',
+    }[page];
+    if (why !== false) return res.status(400).json({ error: why || 'Página desconhecida' });
+    db.playNow = { id: null, page, at: Date.now() };
     saveDb();
     return res.json({ ok: true });
   }
@@ -613,6 +689,7 @@ app.put('/api/admin/config', requireAdmin, (req, res) => {
   if (b.retentionDays !== undefined) c.retentionDays = Math.round(num(b.retentionDays, 0, 3650, c.retentionDays));
   if (typeof b.showRates === 'boolean') c.showRates = b.showRates;
   if (typeof b.newsUrl === 'string') c.newsUrl = b.newsUrl.trim();
+  if (typeof b.birthdaysOn === 'boolean') c.birthdaysOn = b.birthdaysOn;
   if (typeof b.agendaOn === 'boolean') c.agendaOn = b.agendaOn;
   if (b.agendaEvery !== undefined) c.agendaEvery = Math.round(num(b.agendaEvery, 1, 50, c.agendaEvery));
   if (b.agendaSeconds !== undefined) c.agendaSeconds = Math.round(num(b.agendaSeconds, 5, 120, c.agendaSeconds));
@@ -646,6 +723,45 @@ app.delete('/api/admin/agenda/:id', requireAdmin, (req, res) => {
   if (db.events.length === n) return res.status(404).json({ error: 'Evento não encontrado' });
   saveDb();
   res.json({ ok: true });
+});
+
+// --- aniversários (planilha) e contagem regressiva
+const BIRTHDAY_EXAMPLES = [
+  { name: 'EXEMPLO: Maria Silva', day: '26/12', sector: 'Recepção' },
+  { name: 'EXEMPLO: linhas que começam com EXEMPLO são ignoradas', day: '05/01', sector: 'Só dia e mês, sem o ano' },
+];
+app.get('/api/admin/aniversarios/modelo', requireAdmin, (req, res) => sendCsv(res, 'modelo-aniversarios.csv', BIRTHDAY_EXAMPLES, BIRTHDAY_COLS));
+app.get('/api/admin/aniversarios/planilha', requireAdmin, (req, res) =>
+  sendCsv(res, 'aniversarios.csv', db.birthdays.map((p) => ({ ...p, day: p.day.split('-').reverse().join('/') })), BIRTHDAY_COLS));
+app.post('/api/admin/aniversarios', requireAdmin, express.raw({ type: () => true, limit: '2mb' }), (req, res) => {
+  let out;
+  try { out = parseBirthdays(Buffer.isBuffer(req.body) ? req.body : Buffer.alloc(0)); }
+  catch (err) { return res.status(400).json({ error: err.message }); }
+  if (!out.people.length) return res.status(400).json({ error: 'Nenhuma pessoa válida na planilha. A lista atual não mudou.', problems: out.problems });
+  if (out.people.length > 3000) return res.status(400).json({ error: 'A lista aceita até 3000 pessoas.' });
+  db.birthdays = out.people;
+  saveDb();
+  res.json({ added: out.people.length, problems: out.problems });
+});
+app.delete('/api/admin/aniversarios/:id', requireAdmin, (req, res) => {
+  const all = req.params.id === 'todos', n = db.birthdays.length;
+  db.birthdays = all ? [] : db.birthdays.filter((p) => p.id !== req.params.id);
+  if (!all && db.birthdays.length === n) return res.status(404).json({ error: 'Pessoa não encontrada' });
+  saveDb();
+  res.json({ ok: true });
+});
+app.put('/api/admin/contagens', requireAdmin, (req, res) => {
+  const out = [];
+  for (const c of (Array.isArray(req.body) ? req.body : []).slice(0, 20)) {
+    const title = String(c.title || '').trim().slice(0, 80), link = cleanLink(c.link);
+    if (!title) return res.status(400).json({ error: 'Falta o nome de uma das contagens' });
+    if (!isDate(c.date)) return res.status(400).json({ error: `Confira a data de "${title}"` });
+    if (link === null) return res.status(400).json({ error: `Link inválido em "${title}"` });
+    out.push({ id: c.id || newId(), title, date: c.date, from: Math.round(Math.min(365, Math.max(0, Number(c.from) || 0))), link });
+  }
+  db.countdowns = out;
+  saveDb();
+  res.json(out);
 });
 
 app.put('/api/admin/notices', requireAdmin, (req, res) => {
@@ -840,6 +956,7 @@ function maintenance() {
       saveDb();
       console.log(`[limpeza] ${old.length} item(ns) vencido(s) apagado(s).`);
     }
+    if (db.countdowns.some((c) => c.date < cut)) { db.countdowns = db.countdowns.filter((c) => c.date >= cut); saveDb(); }
     if (db.events.some((e) => e.end < cut)) { db.events = db.events.filter((e) => e.end >= cut); saveDb(); }
   }
 

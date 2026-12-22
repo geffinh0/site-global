@@ -120,6 +120,47 @@
   .ev .meta div { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .agenda .note { font-size: 25px; font-weight: 500; text-align: center; margin-top: 24px; opacity: .92; min-height: 34px; }
 
+  .qr { background: #fff; border-radius: 16px; padding: 12px; display: block; }
+  .qr svg { display: block; width: 100%; height: 100%; }
+  .ev.has-qr { grid-template-columns: 190px minmax(0, 1fr) 226px; }
+  .ev .qr { align-self: center; width: 206px; height: 206px; padding: 0; border-radius: 0; }
+  .ev.has-qr p { display: none; }
+  .ev.has-qr .meta div { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+  .scan { font-size: 22px; font-weight: 700; line-height: 1.2; color: var(--ink); text-align: center; }
+  /* QR code da campanha, por cima do vídeo ou da foto */
+  .ad-qr { position: absolute; right: 40px; bottom: 76px; z-index: 3; width: 264px; background: #fff; border-radius: 24px; padding: 16px 16px 18px; box-shadow: 0 12px 40px rgba(0,0,0,.35); opacity: 0; transition: opacity .8s ease; }
+  .ad-qr.on { opacity: 1; }
+  .ad-qr .qr { width: 232px; height: 232px; padding: 0; border-radius: 0; margin-bottom: 8px; }
+  /* aniversários */
+  .agenda.party { padding-top: 90px; }
+  .party .evs { justify-content: center; margin-top: 0; gap: 54px; }
+  .party h2 { text-align: center; font-size: 92px; margin-top: 30px; }
+  .cake { width: 170px; height: 170px; margin: 0 auto; display: none; position: relative; z-index: 1; }
+  .party .cake { display: block; }
+  .person { text-align: center; }
+  .person b { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font-size: 62px; line-height: 1.15; font-weight: 700; }
+  .person.solo b { font-size: 84px; -webkit-line-clamp: 3; }
+  .person span { display: block; font-size: 34px; font-weight: 500; margin-top: 10px; opacity: .92; }
+  .soon .evs { gap: 18px; }
+  .soon .ev { flex: 0 0 150px; }
+  .soon .ev .day small { font-size: 24px; }
+  .soon .ev .day b { font-size: 60px; line-height: 1; }
+  .soon .ev h3 { -webkit-line-clamp: 1; font-size: 40px; margin: 0; }
+  .soon .ev p { -webkit-line-clamp: 1; font-size: 28px; margin-top: 4px; }
+  /* contagem regressiva */
+  .count .evs { align-items: center; justify-content: center; text-align: center; gap: 0; margin-top: 0; }
+  .count h2 { display: none; }
+  .count .lead { font-size: 54px; font-weight: 600; }
+  .count .num { font-size: 380px; font-weight: 700; line-height: 1; letter-spacing: -14px; font-variant-numeric: tabular-nums; }
+  .count .num.w { font-size: 170px; letter-spacing: -4px; line-height: 1.3; }
+  .count .what { font-family: var(--serif); font-weight: 700; font-size: 76px; line-height: 1.15; margin-top: 40px; overflow-wrap: anywhere; }
+  .count .cday { color: #fff; font-size: 38px; font-weight: 600; margin-top: 28px; }
+  .count .qr { width: 250px; height: 250px; margin: 40px auto 12px; }
+  .count.qr-on .num { font-size: 250px; letter-spacing: -8px; }
+  .count.qr-on .num.w { font-size: 150px; letter-spacing: -4px; }
+  .count.qr-on .what { font-size: 60px; margin-top: 28px; }
+  .count .scan { color: #fff; font-size: 26px; }
+
   /* Faixa de notícias */
   .ticker {
     position: absolute; left: 0; right: 0; bottom: 0; height: 96px;
@@ -180,7 +221,8 @@
     <video id="vA" playsinline muted preload="auto"></video>
     <video id="vB" playsinline muted preload="auto"></video>
     <img id="pA" class="photo" alt=""><img id="pB" class="photo" alt="">
-    <div class="agenda" id="agenda"><h2>Agenda cultural</h2><div class="evs" id="evs"></div><div class="note" id="agenda-note"></div></div>
+    <div class="agenda" id="agenda"><svg class="cake" viewBox="0 0 100 100" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 88h72M20 88V60a8 8 0 0 1 8-8h44a8 8 0 0 1 8 8v28M20 70c7 0 7 6 15 6s8-6 15-6 8 6 15 6 8-6 15-6M34 52V38M50 52V38M66 52V38"/><path d="M34 27c-4-5 0-8 0-12 0 4 4 7 0 12zM50 27c-4-5 0-8 0-12 0 4 4 7 0 12zM66 27c-4-5 0-8 0-12 0 4 4 7 0 12z" fill="#fff" stroke-width="3"/></svg><h2 id="page-title">Agenda cultural</h2><div class="evs" id="evs"></div><div class="note" id="agenda-note"></div></div>
+    <div class="ad-qr" id="ad-qr"><div class="qr" id="ad-qr-code"></div><div class="scan">Aponte a câmera do celular</div></div>
     <div class="notices" id="notices"></div>
     <div class="pager" id="pager"></div>
     <div class="progress" id="progress"></div>
@@ -194,6 +236,7 @@
   <div class="hint" id="hint">Pressione OK no controle para ativar o som</div>
 </div>
 
+<script src="/assets/qrcode.js"></script>
 <script>
 (() => {
   const $ = (id) => document.getElementById(id);
@@ -337,8 +380,8 @@
     clearTimeout(noticeTimer);
     $('notices').classList.remove('hide');
     const els = [...$('notices').children];
-    // sem vídeo no ar, a agenda entra depois de cada volta dos cartões
-    if (agendaPages() && noticeIdx + 1 >= els.length) { noticeIdx = -1; play(agendaItem()); return; }
+    // sem vídeo no ar, uma página entra depois de cada volta dos cartões
+    if (hasPages() && noticeIdx + 1 >= els.length) { noticeIdx = -1; play(nextPage()); return; }
     if (!els.length) { setPager(0, 0); return; }
     noticeIdx = (noticeIdx + 1) % els.length;
     els.forEach((el, i) => el.classList.toggle('show', i === noticeIdx));
@@ -361,18 +404,45 @@
   const vids = () => state?.videos || [];
   const isPhoto = (v) => v?.type === 'image';
 
-  // agenda cultural: entra a cada X itens, uma página por vez
+  // páginas do painel (agenda, aniversários, contagem): entra uma a cada X itens, em rodízio
   const PER_PAGE = 3;
-  let agendaPage = 0, sinceAgenda = 0;
-  const agendaPages = () => Math.ceil((state?.events || []).length / PER_PAGE);
-  const isAgenda = (v) => v?.type === 'agenda';
-  const agendaItem = () => ({ type: 'agenda', url: 'agenda', seconds: state?.config?.agendaSeconds || 18 });
+  const chunk = (list, n) => Array.from({ length: Math.ceil(list.length / n) }, (_, i) => list.slice(i * n, (i + 1) * n));
+  const PAGES = {
+    birthdays: () => [
+      ...chunk(state?.birthdays?.today || [], 3).map((list) => ({ party: list })),
+      ...chunk(state?.birthdays?.week || [], 6).map((list) => ({ soon: list })),
+    ],
+    countdown: () => (state?.countdowns || []).map((c) => ({ count: c })),
+    agenda: () => chunk(state?.events || [], PER_PAGE).map((list) => ({ events: list })),
+  };
+  const KINDS = Object.keys(PAGES);
+  const pageAt = { birthdays: 0, countdown: 0, agenda: 0 };
+  let lastKind = -1, sincePage = 0;
+  const hasPages = () => KINDS.some((k) => PAGES[k]().length);
+  const isPage = (v) => v?.type === 'page';
+  const pageItem = (kind) => ({ type: 'page', url: 'page', kind, seconds: (kind === 'agenda' ? state?.config?.agendaSeconds : state?.config?.slideSeconds) || 15 });
+  function nextPage() {
+    for (let i = 1; i <= KINDS.length; i++) {
+      const k = (lastKind + i) % KINDS.length;
+      if (PAGES[KINDS[k]]().length) { lastKind = k; return pageItem(KINDS[k]); }
+    }
+    return null;
+  }
+  const qrCache = {};
+  function qrSvg(link) {
+    if (!link) return '';
+    if (qrCache[link] === undefined) {
+      try { const q = qrcode(0, 'M'); q.addData(link); q.make(); qrCache[link] = q.createSvgTag({ cellSize: 4, margin: 8, scalable: true }); }
+      catch { qrCache[link] = ''; }
+    }
+    return qrCache[link];
+  }
 
   function nextVideo() {
     if (forcedNext) { const v = forcedNext; forcedNext = null; return v; }
     const list = vids(); if (!list.length) return null;
-    if (agendaPages() && sinceAgenda >= (state.config.agendaEvery || 3)) return agendaItem();
-    sinceAgenda++;
+    if (sincePage >= (state.config.agendaEvery || 3) && hasPages()) return nextPage();
+    sincePage++;
     idx = idx % list.length;
     const v = list[idx];
     idx = (idx + 1) % list.length;
@@ -388,11 +458,14 @@
   function play(v) {
     turn++; now = v; clearInterval(photoTimer);
     if (!v) {
-      playing = false; cur.classList.remove('on'); cur.pause(); photo.classList.remove('on'); $('agenda').classList.remove('on');
+      playing = false; $('ad-qr').classList.remove('on'); cur.classList.remove('on'); cur.pause(); photo.classList.remove('on'); $('agenda').classList.remove('on');
       $('progress').style.width = 0; startNotices(); return;
     }
     playing = true;
-    if (isAgenda(v)) { playAgenda(v); return; }
+    const code = qrSvg(v.link); // campanha com link: QR code no canto
+    if (code) $('ad-qr-code').innerHTML = code;
+    $('ad-qr').classList.toggle('on', !!code);
+    if (isPage(v)) { playPage(v); return; }
     const list = vids();
     setPager(list.length, list.findIndex((x) => x.url === v.url));
     if (isPhoto(v)) playPhoto(v); else playVideo(v);
@@ -430,7 +503,7 @@
     runTimer(v);
     preloadNext();
   }
-  function runTimer(v) { // foto e agenda: tempo fixo na tela, com a barra de progresso
+  function runTimer(v) { // foto e páginas: tempo fixo na tela, com a barra de progresso
     const ms = (v.seconds || 10) * 1000, start = performance.now();
     $('progress').style.width = 0;
     photoTimer = setInterval(() => {
@@ -451,22 +524,35 @@
     const month = MES[m - 1] + (y !== Number(today.slice(0, 4)) ? ` ${y}` : '');
     return `<small>${opens ? (e.start === e.end ? week[0].toUpperCase() + week.slice(1) : 'A partir de') : 'Até'}</small><b>${d}</b><small>${month}</small>`;
   }
-  function renderAgenda() {
-    const list = state?.events || [];
-    agendaPage = agendaPage % Math.max(1, agendaPages());
-    $('evs').innerHTML = list.slice(agendaPage * PER_PAGE, (agendaPage + 1) * PER_PAGE).map((e) => {
-      const line = (...x) => { const t = x.filter(Boolean).map(esc).join(' · '); return t ? `<div>${t}</div>` : ''; };
-      return `<div class="ev"><div class="day">${dayBox(e)}</div><div class="body">` +
-        (e.category ? `<div class="cat">${esc(e.category)}</div>` : '') + `<h3>${esc(e.title)}</h3>` + (e.text ? `<p>${esc(e.text)}</p>` : '') +
-        `<div class="meta">${line(e.place, e.price, e.age)}${line(e.when)}</div></div></div>`;
-    }).join('');
-    $('agenda-note').textContent = state?.config?.agendaNote || '';
-    setPager(agendaPages(), agendaPage);
+  const line = (...x) => { const t = x.filter(Boolean).map(esc).join(' · '); return t ? `<div>${t}</div>` : ''; };
+  const eventCard = (e) => {
+    const code = qrSvg(e.link);
+    return `<div class="ev${code ? ' has-qr' : ''}"><div class="day">${dayBox(e)}</div><div class="body">` +
+      (e.category ? `<div class="cat">${esc(e.category)}</div>` : '') + `<h3>${esc(e.title)}</h3>` + (e.text ? `<p>${esc(e.text)}</p>` : '') +
+      `<div class="meta">${line(e.place, e.price, e.age)}${line(e.when)}</div></div>${code ? `<div class="qr">${code}</div>` : ''}</div>`;
+  };
+  function countHtml(c) {
+    const [y, m, d] = c.date.split('-').map(Number);
+    const date = new Date(y, m - 1, d).toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' });
+    const top = c.days === 0 ? '<div class="num w">É hoje!</div>' : c.days === 1 ? '<div class="num w">É amanhã!</div>'
+      : `<div class="lead">Faltam</div><div class="num">${c.days}</div><div class="lead">dias para</div>`;
+    const code = qrSvg(c.link);
+    return top + `<div class="what">${esc(c.title)}</div><div class="cday">${date[0].toUpperCase() + date.slice(1)}</div>` +
+      (code ? `<div class="qr">${code}</div><div class="scan">Aponte a câmera do celular</div>` : '');
   }
-  function playAgenda(v) {
-    sinceAgenda = 0;
-    if (!agendaPages()) { advance(); return; }
-    renderAgenda(); agendaPage++;
+  function playPage(v) {
+    sincePage = 0;
+    const list = PAGES[v.kind]();
+    if (!list.length) { advance(); return; }
+    const i = pageAt[v.kind] % list.length, pg = list[i];
+    pageAt[v.kind] = i + 1;
+    $('agenda').className = 'agenda' + (pg.party ? ' party' : pg.soon ? ' soon' : pg.count ? ' count' + (qrSvg(pg.count.link) ? ' qr-on' : '') : '');
+    $('page-title').textContent = pg.party ? 'Feliz aniversário!' : pg.soon ? 'Próximos aniversários' : 'Agenda cultural';
+    $('evs').innerHTML = pg.party ? pg.party.map((p) => `<div class="person${pg.party.length === 1 ? ' solo' : ''}"><b>${esc(p.name)}</b>${p.sector ? `<span>${esc(p.sector)}</span>` : ''}</div>`).join('')
+      : pg.soon ? pg.soon.map((p) => `<div class="ev"><div class="day">${dayBox({ start: p.date, end: p.date })}</div><div class="body"><h3>${esc(p.name)}</h3>${p.sector ? `<p>${esc(p.sector)}</p>` : ''}</div></div>`).join('')
+        : pg.count ? countHtml(pg.count) : pg.events.map(eventCard).join('');
+    $('agenda-note').textContent = pg.events ? state?.config?.agendaNote || '' : '';
+    setPager(list.length, i);
     stopNotices(); $('agenda').classList.add('on');
     photo.classList.remove('on'); cur.classList.remove('on'); cur.pause();
     runTimer(v); preloadNext();
@@ -485,10 +571,13 @@
     const list = vids();
     if (!playing) {
       if (list.length) advance();
-      else if (agendaPages() && !(state.notices || []).length) startNotices();
+      else if (hasPages() && !(state.notices || []).length) startNotices();
       return;
     }
-    if (isAgenda(now)) { if (!agendaPages()) advance(); return; }
+    if (isPage(now)) { if (!PAGES[now.kind]().length) advance(); return; }
+    // o link da campanha pode ter mudado no painel
+    const v = list.find((x) => x.url === now.url), code = qrSvg(v?.link);
+    if (v) { if (code) $('ad-qr-code').innerHTML = code; $('ad-qr').classList.toggle('on', !!code); }
     // o item atual saiu do ar (pausado, excluído ou venceu): pula para o próximo
     if (!list.some((v) => v.url === now.url)) advance();
   }
@@ -512,7 +601,7 @@
       if (first) lastPlayNow = at;
       else if (at && at !== lastPlayNow) {
         lastPlayNow = at;
-        if (s.playNow.agenda) { forcedNext = agendaItem(); advance(); }
+        if (s.playNow.page) { forcedNext = pageItem(s.playNow.page); advance(); }
         else if (s.playNow.video) { forcedNext = s.playNow.video; advance(); }
       }
     } catch {
