@@ -145,8 +145,15 @@
   .soon .ev { flex: 0 0 150px; }
   .soon .ev .day small { font-size: 24px; }
   .soon .ev .day b { font-size: 60px; line-height: 1; }
-  .soon .ev h3 { -webkit-line-clamp: 1; font-size: 40px; margin: 0; }
+  .soon .ev h3 { -webkit-line-clamp: 2; font-size: 37px; line-height: 1.12; margin: 0; }
   .soon .ev p { -webkit-line-clamp: 1; font-size: 28px; margin-top: 4px; }
+  .soon .ev.is-today .day { background: var(--red-dark); color: #fff; }
+  .agenda.soon h2 { font-size: 62px; white-space: nowrap; }
+  .two .evs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: 158px; align-content: start; gap: 16px; }
+  .two .ev { grid-template-columns: 112px minmax(0, 1fr); border-radius: 24px; }
+  .two .ev .body { padding: 6px 20px; }
+  .two .ev h3 { -webkit-line-clamp: 3; font-size: 30px; line-height: 1.12; }
+  .two .ev p { font-size: 25px; }
   /* contagem regressiva */
   .count .evs { align-items: center; justify-content: center; text-align: center; gap: 0; margin-top: 0; }
   .count h2 { display: none; }
@@ -413,7 +420,7 @@
   const PAGES = {
     birthdays: () => [
       ...chunk(state?.birthdays?.today || [], 3).map((list) => ({ party: list })),
-      ...chunk(state?.birthdays?.week || [], 6).map((list) => ({ soon: list })),
+      ...chunk(state?.birthdays?.month || [], 12).map((list) => ({ month: list })),
     ],
     countdown: () => (state?.countdowns || []).map((c) => ({ count: c })),
     agenda: () => chunk(state?.events || [], PER_PAGE).map((list) => ({ events: list })),
@@ -543,16 +550,23 @@
     return top + `<div class="what">${esc(c.title)}</div><div class="cday">${date[0].toUpperCase() + date.slice(1)}</div>` +
       (code ? `<div class="qr">${code}</div><div class="scan">Aponte a câmera do celular</div>` : '');
   }
+  // mês com muita gente: 12 por página, em duas colunas
+  const monthName = () => new Date(Number(state.today.slice(0, 4)), Number(state.today.slice(5, 7)) - 1, 1).toLocaleDateString('pt-BR', { month: 'long' });
+  function personCard(p) {
+    const [y, m, d] = p.date.split('-').map(Number), hoje = p.date === state.today;
+    const week = hoje ? 'Hoje' : new Date(y, m - 1, d).toLocaleDateString('pt-BR', { weekday: 'short' }).replace('.', '');
+    return `<div class="ev${hoje ? ' is-today' : ''}"><div class="day"><b>${d}</b><small>${week}</small></div><div class="body"><h3>${esc(p.name)}</h3>${p.sector ? `<p>${esc(p.sector)}</p>` : ''}</div></div>`;
+  }
   function playPage(v) {
     sincePage = 0;
     const list = PAGES[v.kind]();
     if (!list.length) { advance(); return; }
     const i = pageAt[v.kind] % list.length, pg = list[i];
     pageAt[v.kind] = i + 1;
-    $('agenda').className = 'agenda' + (pg.party ? ' party' : pg.soon ? ' soon' : pg.count ? ' count' + (qrSvg(pg.count.link) ? ' qr-on' : '') : '');
-    $('page-title').textContent = pg.party ? 'Feliz aniversário!' : pg.soon ? 'Próximos aniversários' : 'Agenda cultural';
+    $('agenda').className = 'agenda' + (pg.party ? ' party' : pg.month ? ' soon' + (state.birthdays.month.length > 6 ? ' two' : '') : pg.count ? ' count' + (qrSvg(pg.count.link) ? ' qr-on' : '') : '');
+    $('page-title').textContent = pg.party ? 'Feliz aniversário!' : pg.month ? `Aniversariantes de ${monthName()}` : 'Agenda cultural';
     $('evs').innerHTML = pg.party ? pg.party.map((p) => `<div class="person${pg.party.length === 1 ? ' solo' : ''}"><b>${esc(p.name)}</b>${p.sector ? `<span>${esc(p.sector)}</span>` : ''}</div>`).join('')
-      : pg.soon ? pg.soon.map((p) => `<div class="ev"><div class="day">${dayBox({ start: p.date, end: p.date })}</div><div class="body"><h3>${esc(p.name)}</h3>${p.sector ? `<p>${esc(p.sector)}</p>` : ''}</div></div>`).join('')
+      : pg.month ? pg.month.map(personCard).join('')
         : pg.count ? countHtml(pg.count) : pg.events.map(eventCard).join('');
     $('agenda-note').textContent = pg.events ? state?.config?.agendaNote || '' : '';
     setPager(list.length, i);

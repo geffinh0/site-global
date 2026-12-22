@@ -27,7 +27,7 @@ Se um deles falhar, a tela mantém o último valor recebido.
   todo dia, sem olhar as datas.
 - **Agenda cultural:** enviar uma planilha CSV com os eventos. O modelo é baixado no próprio painel, e cada
   evento sai do ar depois da data final.
-- **Aniversários:** planilha CSV com nome, dia e setor. Aparecem os de hoje e dos próximos 7 dias.
+- **Aniversários:** planilha CSV com nome, dia e setor. A TV dá os parabéns no dia e mostra todos do mês.
 - **Contagem regressiva:** "Faltam 5 dias para…", com a data que você escolher.
 - **QR code:** vídeos, fotos, eventos e contagens aceitam um link, que vira QR code na tela.
 - **Avisos e dicas:** textos que aparecem quando não há vídeo nem foto no ar.

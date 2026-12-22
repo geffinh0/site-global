@@ -298,14 +298,14 @@ function parseBirthdays(buf) {
   }
   return { people, problems };
 }
-// só sai para a TV quem faz aniversário hoje ou nos próximos 7 dias
+// só saem para a TV os aniversariantes do mês atual
 function birthdaysNow(today) {
-  const on = (date) => {
-    const leap = date.endsWith('-02-28') && !isDate(date.slice(0, 4) + '-02-29'); // 29/2 aparece em 28/2
-    return db.birthdays.filter((p) => p.day === date.slice(5) || (leap && p.day === '02-29'))
-      .map(({ name, sector }) => ({ name, sector, date })).sort((a, b) => a.name.localeCompare(b.name));
-  };
-  return { today: on(today), week: [1, 2, 3, 4, 5, 6, 7].flatMap((n) => on(addDays(today, n))) };
+  const [year, month] = today.split('-');
+  const list = db.birthdays.filter((p) => p.day.startsWith(month)).map(({ name, sector, day }) => {
+    const date = `${year}-${day}`;
+    return { name, sector, date: isDate(date) ? date : `${year}-02-28` }; // 29/2 aparece em 28/2
+  }).sort((a, b) => a.date.localeCompare(b.date) || a.name.localeCompare(b.name));
+  return { today: list.filter((p) => p.date === today), month: list };
 }
 const daysTo = (date, today) => Math.round((Date.parse(date) - Date.parse(today)) / 86400000);
 const countdownsNow = (today) => db.countdowns
@@ -499,7 +499,7 @@ app.get('/api/state', (req, res) => {
     notices: db.notices,
     videos: db.videos.filter((v) => isLive(v, today)).map(forTv),
     events: db.config.agendaOn ? currentEvents(today) : [],
-    birthdays: db.config.birthdaysOn ? birthdaysNow(today) : { today: [], week: [] },
+    birthdays: db.config.birthdaysOn ? birthdaysNow(today) : { today: [], month: [] },
     countdowns: countdownsNow(today),
     playNow: (() => {
       if (!db.playNow) return null;
@@ -689,7 +689,7 @@ app.post('/api/admin/play-now', requireAdmin, (req, res) => {
     const today = todayIn(db.config.timezone), b = birthdaysNow(today);
     const why = {
       agenda: !db.config.agendaOn ? 'A agenda está desligada. Ligue e salve primeiro.' : !currentEvents(today).length && 'Nenhum evento em cartaz',
-      birthdays: !db.config.birthdaysOn ? 'Os aniversários estão desligados.' : !b.today.length && !b.week.length && 'Ninguém faz aniversário hoje nem nos próximos 7 dias',
+      birthdays: !db.config.birthdaysOn ? 'Os aniversários estão desligados.' : !b.month.length && 'Ninguém da lista faz aniversário este mês',
       countdown: !countdownsNow(today).length && 'Nenhuma contagem para mostrar hoje',
     }[page];
     if (why !== false) return res.status(400).json({ error: why || 'Página desconhecida' });
