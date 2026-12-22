@@ -107,7 +107,7 @@
   #videos { display: grid; gap: 12px; }
   .vid { display: grid; grid-template-columns: 38px 112px minmax(0, 1fr); gap: 18px; align-items: start; padding: 16px; background: #fff; border: 1px solid var(--line); border-radius: 16px; box-shadow: var(--shadow); }
   .vid .ord { display: grid; gap: 6px; align-self: center; }
-  .vid video, .vid .thumb { width: 112px; height: 140px; border-radius: 10px; background: #1F2427; object-fit: contain; display: block; }
+  .vid video, .vid img, .vid .thumb { width: 112px; height: 140px; border-radius: 10px; background: #1F2427; object-fit: contain; display: block; }
   .vid .thumb { background: #EEF0F1; display: grid; place-content: center; text-align: center; color: var(--gray-dark); font-weight: 600; font-size: 12px; padding: 10px; gap: 8px; }
   .vid .thumb b { font-size: 22px; color: var(--blue); }
   .vid .thumb.bad { background: var(--red-soft); color: var(--red-dark); }
@@ -119,6 +119,8 @@
   .vid .line1 input.title:hover { border-color: #D5DADD; }
   .vid .dates { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; color: var(--gray-dark); font-size: 14px; }
   .vid .dates input { width: 158px; min-height: 40px; padding: 6px 10px; font-size: 15px; }
+  .vid .dates input[type=number] { width: 76px; }
+  .vid .secs { display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; }
   .vid .line3 { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
   .vid .meta { flex: 1; font-size: 13px; color: var(--gray-dark); display: flex; gap: 6px 14px; flex-wrap: wrap; align-items: center; min-width: 180px; }
   .vid .meta a { color: var(--gray-dark); font-weight: 600; display: inline-flex; align-items: center; gap: 4px; text-decoration: none; border-bottom: 1px solid #C9CFD3; }
@@ -187,7 +189,7 @@
     .top .title, .top .open-tv span { display: none; }
     .vid { grid-template-columns: 88px minmax(0, 1fr); gap: 14px; }
     .vid .ord { grid-column: 1 / -1; grid-row: 2; display: flex; }
-    .vid video, .vid .thumb { width: 88px; height: 110px; }
+    .vid video, .vid img, .vid .thumb { width: 88px; height: 110px; }
     .notice-ed { grid-template-columns: minmax(0, 1fr); }
     .notice-ed .mini { display: none; }
     .notice-ed .acts { display: flex; }
@@ -201,7 +203,7 @@
 <section id="login" hidden>
   <div class="brand">
     <h2>Painel da TV</h2>
-    <p>Envie os vídeos da semana, programe as datas e acompanhe o que está passando na recepção.</p>
+    <p>Envie os vídeos e as fotos da semana, programe as datas e acompanhe o que está passando na recepção.</p>
   </div>
   <div class="login-side">
     <div class="login-card">
@@ -228,7 +230,7 @@
       <button class="btn ghost sm" id="logout">Sair</button>
     </div>
     <nav>
-      <button data-tab="videos" class="on">Vídeos</button>
+      <button data-tab="videos" class="on">Vídeos e fotos</button>
       <button data-tab="avisos">Avisos e dicas</button>
       <button data-tab="config">Configurações</button>
       <button data-tab="previa">Prévia</button>
@@ -239,25 +241,26 @@
     <!-- VÍDEOS -->
     <div data-pane="videos">
       <div class="head">
-        <h2>Vídeos da semana</h2>
-        <p class="sub">Os vídeos passam em sequência, sem parar, no destaque da TV. Cada um sai do ar sozinho depois da data final.</p>
+        <h2>Vídeos e fotos da semana</h2>
+        <p class="sub">Vídeos e fotos passam em sequência, sem parar, no destaque da TV. Cada um sai do ar sozinho depois da data final.</p>
       </div>
       <div class="videos-grid">
         <form class="panel upload" id="up-form">
-          <h3>Enviar vídeo</h3>
-          <div class="drop" id="drop" tabindex="0" role="button" aria-label="Escolher vídeo">
+          <h3>Enviar vídeo ou foto</h3>
+          <div class="drop" id="drop" tabindex="0" role="button" aria-label="Escolher vídeo ou foto">
             <div class="ic"><svg class="i" viewBox="0 0 24 24"><path d="M12 16V4M7 9l5-5 5 5"/><path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg></div>
-            <div class="t"><b>Escolha o vídeo</b> ou arraste aqui</div>
-            <p class="hint">MP4 ou MOV, até <b id="max-up">2,5 GB</b>. Formato ideal: vertical 4:5 (1080×1350), o mesmo do feed do Instagram.</p>
+            <div class="t"><b>Escolha o vídeo ou a foto</b> ou arraste aqui</div>
+            <p class="hint">Vídeo MP4 ou MOV, até <b id="max-up">2,5 GB</b>. Foto JPG, PNG ou WebP, até 50 MB. Formato ideal: vertical 4:5 (1080×1350), o mesmo do feed do Instagram.</p>
             <div class="file" id="file-name"></div>
-            <input type="file" id="file" accept="video/*" hidden>
+            <input type="file" id="file" accept="video/*,image/jpeg,image/png,image/webp" hidden>
           </div>
           <label class="f">Nome do anúncio<input type="text" id="up-title" placeholder="Ex.: Campanha Dezembro Laranja"></label>
           <div class="dates2">
             <label class="f">Começa em<input type="date" id="up-start"></label>
             <label class="f">Termina em<input type="date" id="up-end"></label>
           </div>
-          <button class="btn" id="up-btn" type="submit" disabled>Enviar vídeo</button>
+          <label class="f" id="up-secs-wrap" hidden>Tempo da foto na tela (segundos)<input type="number" id="up-secs" min="3" max="120" value="10"></label>
+          <button class="btn" id="up-btn" type="submit" disabled>Enviar</button>
           <div class="bar" id="up-bar" hidden><i></i></div>
           <p class="hint" style="margin:0">O servidor converte sozinho para rodar leve na TV e guarda o arquivo original.</p>
           <div class="disk" id="disk"></div>
@@ -274,7 +277,7 @@
     <div data-pane="avisos" hidden>
       <div class="head">
         <h2>Avisos e dicas</h2>
-        <p class="sub">Cartões de texto que aparecem no destaque da TV quando não há nenhum vídeo no ar.</p>
+        <p class="sub">Cartões de texto que aparecem no destaque da TV quando não há nenhum vídeo ou foto no ar.</p>
       </div>
       <div id="notices"></div>
       <div class="bottom-bar">
@@ -325,7 +328,7 @@
         <div class="panel">
           <h3>Limpeza automática</h3>
           <p class="hint">Libera espaço no servidor. Use 0 para nunca apagar.</p>
-          <label class="f">Apagar vídeos vencidos há mais de (dias)<input type="number" id="c-ret" min="0" max="3650"></label>
+          <label class="f">Apagar vídeos e fotos vencidos há mais de (dias)<input type="number" id="c-ret" min="0" max="3650"></label>
         </div>
       </div>
       <div class="save-row"><button class="btn" id="save-config">Salvar configurações</button></div>
@@ -341,9 +344,9 @@
         <div class="tvframe"><div class="preview" id="preview"><iframe id="pv" title="Prévia da TV"></iframe></div></div>
         <div class="legend">
           <div><i style="background:#2E3438"></i><p style="margin:0"><b>Relógio, clima e cotações</b><span>Atualizam sozinhos pela internet. Sem conexão, a TV mostra os últimos dados.</span></p></div>
-          <div><i style="background:var(--red)"></i><p style="margin:0"><b>Destaque (1080×1350)</b><span>Os vídeos no ar, um depois do outro. Sem vídeo, passam os avisos e dicas.</span></p></div>
+          <div><i style="background:var(--red)"></i><p style="margin:0"><b>Destaque (1080×1350)</b><span>Os vídeos e as fotos no ar, um depois do outro. Sem nenhum, passam os avisos e dicas.</span></p></div>
           <div><i style="background:var(--gray)"></i><p style="margin:0"><b>Notícias</b><span>A fonte é escolhida em Configurações.</span></p></div>
-          <p class="hint" style="margin:0">Para colocar um vídeo na frente, use “Passar agora” na aba Vídeos. A TV troca em até 15 segundos.</p>
+          <p class="hint" style="margin:0">Para colocar um item na frente, use “Passar agora” na aba Vídeos e fotos. A TV troca em até 15 segundos.</p>
         </div>
       </div>
     </div>
@@ -416,8 +419,11 @@
   let file = null;
   const pick = (f) => {
     if (!f) return;
-    if (!f.type.startsWith('video/') && !/\.(mp4|m4v|mov|webm)$/i.test(f.name)) return toast('Escolha um arquivo de vídeo (MP4 ou MOV)', true);
-    if (data && f.size > data.maxUploadMb * 1048576) return toast(`O vídeo tem ${fmtBytes(f.size)}. O limite é ${fmtBytes(data.maxUploadMb * 1048576)}.`, true);
+    const photo = /\.(jpe?g|png|webp)$/i.test(f.name);
+    if (!photo && !f.type.startsWith('video/') && !/\.(mp4|m4v|mov|webm)$/i.test(f.name)) return toast(/\.(heic|heif)$/i.test(f.name) ? 'Foto HEIC (iPhone) não abre na TV. Salve como JPG e envie de novo.' : 'Escolha um vídeo (MP4 ou MOV) ou uma foto (JPG, PNG ou WebP)', true);
+    const max = photo ? 50 * 1048576 : data ? data.maxUploadMb * 1048576 : Infinity;
+    if (f.size > max) return toast(`O arquivo tem ${fmtBytes(f.size)}. O limite é ${fmtBytes(max)}.`, true);
+    $('up-secs-wrap').hidden = !photo;
     file = f; $('file-name').textContent = `${f.name} · ${fmtBytes(f.size)}`;
     if (!$('up-title').value) $('up-title').value = f.name.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ');
     $('up-btn').disabled = false;
@@ -435,6 +441,7 @@
     if ($('up-end').value && $('up-start').value > $('up-end').value) return toast('A data final é antes da inicial', true);
     const fd = new FormData();
     fd.append('title', $('up-title').value); fd.append('start', $('up-start').value); fd.append('end', $('up-end').value);
+    if (!$('up-secs-wrap').hidden) fd.append('seconds', $('up-secs').value);
     fd.append('file', file);
     const xhr = new XMLHttpRequest();
     xhr.open('POST', '/api/admin/videos');
@@ -445,11 +452,14 @@
       $('up-bar').firstElementChild.style.width = p + '%'; $('up-btn').textContent = `Enviando… ${p}%`;
     };
     xhr.onloadend = async () => {
-      $('up-bar').hidden = true; $('up-bar').firstElementChild.style.width = 0; $('up-btn').textContent = 'Enviar vídeo';
+      $('up-bar').hidden = true; $('up-bar').firstElementChild.style.width = 0; $('up-btn').textContent = 'Enviar';
       if (xhr.status === 401) return showLogin();
       if (xhr.status !== 200) { $('up-btn').disabled = false; let m = 'Falha no envio'; try { m = JSON.parse(xhr.responseText).error || m; } catch {} return toast(m, true); }
       file = null; $('file').value = ''; $('file-name').textContent = ''; $('up-title').value = ''; resetDates();
-      toast('Vídeo enviado! Convertendo para a TV…'); refresh();
+      const photo = !$('up-secs-wrap').hidden; $('up-secs-wrap').hidden = true; $('up-secs').value = 10;
+      toast(photo ? 'Foto enviada!' : 'Vídeo enviado! Convertendo para a TV…');
+      if (photo) await new Promise((ok) => setTimeout(ok, 700)); // a foto fica pronta quase na hora
+      refresh();
     };
     xhr.send(fd);
   };
@@ -463,13 +473,13 @@
   function renderDisk() {
     const d = data.disk || {};
     $('max-up').textContent = fmtBytes(data.maxUploadMb * 1048576);
-    if (d.free == null) { $('disk').textContent = `Vídeos ocupam ${fmtBytes(d.used)}`; return; }
+    if (d.free == null) { $('disk').textContent = `Vídeos e fotos ocupam ${fmtBytes(d.used)}`; return; }
     const pct = d.total ? Math.round((1 - d.free / d.total) * 100) : 0;
     const low = d.free < 5 * 1024 ** 3;
     $('disk').className = 'disk' + (low ? ' low' : '');
     $('disk').innerHTML = `<span>Espaço no servidor: <b>${fmtBytes(d.free)}</b> livres</span><span class="meter"><i style="width:${pct}%"></i></span>` +
-      `<span>Vídeos ocupam ${fmtBytes(d.used)}${d.originals ? `, dos quais ${fmtBytes(d.originals)} são originais` : ''}.</span>` +
-      (low ? '<span>Pouco espaço: exclua vídeos antigos.</span>' : '');
+      `<span>Vídeos e fotos ocupam ${fmtBytes(d.used)}${d.originals ? `, dos quais ${fmtBytes(d.originals)} são originais` : ''}.</span>` +
+      (low ? '<span>Pouco espaço: exclua itens antigos.</span>' : '');
     $('max-up').textContent = fmtBytes(data.maxUploadMb * 1048576);
   }
   // enquanto houver vídeo convertendo, atualiza a lista a cada 3 s
@@ -485,6 +495,7 @@
   function thumb(v) {
     if (v.status === 'processing') return `<div class="thumb"><span>Convertendo</span><b>${v.progress || 0}%</b><div class="pbar"><i style="width:${v.progress || 0}%"></i></div></div>`;
     if (v.status === 'error') return '<div class="thumb bad">Falhou</div>';
+    if (v.type === 'image') return `<img src="${esc(v.url)}" alt="" loading="lazy">`;
     return `<video src="${esc(v.url)}#t=1" preload="metadata" muted></video>`;
   }
   function sizeText(v) {
@@ -505,8 +516,8 @@
     renderDisk(); schedulePoll();
     const box = $('videos');
     const live = data.videos.filter((v) => v.live).length;
-    $('v-count').textContent = data.videos.length ? `${data.videos.length} vídeo${data.videos.length > 1 ? 's' : ''} · ${live} no ar` : '';
-    if (!data.videos.length) { box.innerHTML = `<div class="empty"><div class="ic">${I.film}</div><b>Nenhum vídeo ainda</b><span>Envie o primeiro anúncio pelo formulário ao lado.</span></div>`; return; }
+    $('v-count').textContent = data.videos.length ? `${data.videos.length} ite${data.videos.length > 1 ? 'ns' : 'm'} · ${live} no ar` : '';
+    if (!data.videos.length) { box.innerHTML = `<div class="empty"><div class="ic">${I.film}</div><b>Nenhum vídeo ou foto ainda</b><span>Envie o primeiro anúncio pelo formulário ao lado.</span></div>`; return; }
     box.innerHTML = data.videos.map((v, i) => `
       <div class="vid" data-id="${esc(v.id)}">
         <div class="ord">
@@ -516,11 +527,11 @@
         ${thumb(v)}
         <div class="info">
           <div class="line1"><input type="text" class="title" value="${esc(v.title)}" aria-label="Nome do anúncio"> ${status(v)}</div>
-          <div class="dates">De <input type="date" data-f="start" value="${esc(v.start)}" aria-label="Começa em"> até <input type="date" data-f="end" value="${esc(v.end)}" aria-label="Termina em"></div>
+          <div class="dates">De <input type="date" data-f="start" value="${esc(v.start)}" aria-label="Começa em"> até <input type="date" data-f="end" value="${esc(v.end)}" aria-label="Termina em">${v.type === 'image' ? `<span class="secs">por <input type="number" data-f="seconds" min="3" max="120" value="${esc(v.seconds)}" aria-label="Segundos na tela"> s</span>` : ''}</div>
           ${v.status === 'error' ? `<div class="verr">${esc(v.error)}</div>` : ''}
           <div class="line3">
             <div class="meta">${sizeText(v)}</div>
-            <button class="btn sm" data-act="play" title="Passar este vídeo na TV agora" ${v.status && v.status !== 'ready' ? 'disabled' : ''}>${I.play}Passar agora</button>
+            <button class="btn sm" data-act="play" title="Passar este item na TV agora" ${v.status && v.status !== 'ready' ? 'disabled' : ''}>${I.play}Passar agora</button>
             <button class="btn ghost sm" data-act="toggle">${v.active ? I.pause + 'Pausar' : I.resume + 'Ativar'}</button>
             <button class="icon-btn danger" data-act="del" title="Excluir" aria-label="Excluir">${I.del}</button>
           </div>
@@ -535,11 +546,11 @@
     try {
       if (b.dataset.act === 'del') {
         if (!confirm(`Excluir "${v.title}"? O arquivo será apagado.`)) return;
-        await api('DELETE', `/api/admin/videos/${id}`); toast('Vídeo excluído');
+        await api('DELETE', `/api/admin/videos/${id}`); toast('Excluído');
       } else if (b.dataset.act === 'toggle') {
-        await api('PATCH', `/api/admin/videos/${id}`, { active: !v.active }); toast(v.active ? 'Vídeo pausado' : 'Vídeo ativado');
+        await api('PATCH', `/api/admin/videos/${id}`, { active: !v.active }); toast(v.active ? 'Pausado' : 'Ativado');
       } else if (b.dataset.act === 'play') {
-        await api('POST', '/api/admin/play-now', { id }); toast('A TV passa este vídeo em instantes');
+        await api('POST', '/api/admin/play-now', { id }); toast('A TV passa este item em instantes');
         return;
       } else {
         const ids = data.videos.map((x) => x.id);

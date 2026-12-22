@@ -117,6 +117,13 @@ Os vídeos e as configurações ficam em `/opt/painel-tv/data` e não se perdem 
 - O conversor (ffmpeg) é baixado automaticamente na instalação (`npm install`), então o
   servidor precisa de internet na hora de instalar.
 
+### Fotos
+
+Fotos (JPG, PNG ou WebP, até 50 MB) entram na mesma sequência dos vídeos, com início, fim, ordem e "Passar agora".
+Cada uma tem o seu tempo na tela, de 3 a 120 segundos (padrão 10). O servidor gera um JPG que cabe em 1080×1350,
+sem aumentar foto menor, respeita a rotação do celular e guarda o original. Fundo transparente vira branco.
+Foto HEIC (iPhone) precisa ser salva como JPG antes.
+
 ## Banco de dados, backup e limpeza
 
 Não há banco separado: tudo fica na pasta `data`.

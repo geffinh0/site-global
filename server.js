@@ -8,7 +8,7 @@ const crypto = require('crypto');
 const fs = require('fs');
 const path = require('path');
 const os = require('os');
-const { spawn, spawnSync } = require('child_process');
+const { spawn, spawnSync, execFile } = require('child_process');
 
 // Mensagens com data e hora (no serviço do Windows elas vão para a pasta logs)
 for (const k of ['log', 'warn', 'error']) {
@@ -108,6 +108,16 @@ function todayIn(tz) {
   // YYYY-MM-DD no fuso configurado
   return new Intl.DateTimeFormat('en-CA', { timeZone: tz, year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
 }
+// fotos entram na mesma sequência dos vídeos, cada uma com o seu tempo na tela
+const isPhoto = (v) => v.type === 'image';
+const PHOTO_SECONDS = 10;
+const PHOTO_MAX_MB = 50;
+const photoSeconds = (x) => (Number(x) > 0 ? Math.round(Math.min(120, Math.max(3, Number(x)))) : PHOTO_SECONDS);
+const forTv = (v) => ({
+  id: v.id, title: v.title, url: `/uploads/${v.file}`,
+  type: isPhoto(v) ? 'image' : 'video',
+  ...(isPhoto(v) ? { seconds: photoSeconds(v.seconds) } : {}),
+});
 const isReady = (v) => (v.status || 'ready') === 'ready';
 function isLive(v, today) {
   if (!v.active || !isReady(v)) return false;
@@ -280,11 +290,11 @@ app.get('/api/state', (req, res) => {
     today,
     config: db.config,
     notices: db.notices,
-    videos: db.videos.filter((v) => isLive(v, today)).map(({ id, title, file }) => ({ id, title, url: `/uploads/${file}` })),
+    videos: db.videos.filter((v) => isLive(v, today)).map(forTv),
     playNow: (() => {
       if (!db.playNow) return null;
       const v = db.playNow.id && db.videos.find((x) => x.id === db.playNow.id && isReady(x));
-      return { at: db.playNow.at, video: v ? { id: v.id, title: v.title, url: `/uploads/${v.file}` } : null };
+      return { at: db.playNow.at, video: v ? forTv(v) : null };
     })(),
   });
 });
@@ -326,6 +336,8 @@ app.post('/api/logout', (req, res) => {
 });
 
 // --- admin
+const VIDEO_EXT = /\.(mp4|m4v|webm|mov)$/i;
+const PHOTO_EXT = /\.(jpe?g|png|webp)$/i;
 const upload = multer({
   storage: multer.diskStorage({
     destination: INCOMING_DIR,
@@ -335,7 +347,7 @@ const upload = multer({
     },
   }),
   limits: { fileSize: MAX_UPLOAD_MB * 1024 * 1024 },
-  fileFilter: (req, file, cb) => cb(null, /^video\//.test(file.mimetype) || /\.(mp4|m4v|webm|mov)$/i.test(file.originalname)),
+  fileFilter: (req, file, cb) => cb(null, PHOTO_EXT.test(file.originalname) || VIDEO_EXT.test(file.originalname) || /^video\//.test(file.mimetype)),
 });
 
 function diskInfo() {
@@ -369,16 +381,23 @@ app.post('/api/admin/videos', requireAdmin, (req, res) => {
   const incoming = Number(req.headers['content-length'] || 0);
   const { free } = diskInfo();
   if (free !== null && incoming && free < incoming + GB) {
-    return res.status(507).json({ error: 'Sem espaço no servidor para este vídeo. Exclua vídeos antigos e tente de novo.' });
+    return res.status(507).json({ error: 'Sem espaço no servidor para este arquivo. Exclua itens antigos e tente de novo.' });
   }
   upload.single('file')(req, res, (err) => {
     if (err) {
       if (req.file) fs.rm(req.file.path, { force: true }, () => {});
       return res.status(400).json({ error: err.code === 'LIMIT_FILE_SIZE' ? `Arquivo maior que ${(MAX_UPLOAD_MB / 1024).toFixed(1).replace('.', ',')} GB` : err.message });
     }
-    if (!req.file) return res.status(400).json({ error: 'Envie um arquivo de vídeo (MP4 ou MOV).' });
+    if (!req.file) return res.status(400).json({ error: 'Envie um vídeo (MP4 ou MOV) ou uma foto (JPG, PNG ou WebP).' });
+    const photo = PHOTO_EXT.test(req.file.originalname);
+    if (photo && req.file.size > PHOTO_MAX_MB * 1024 * 1024) {
+      fs.rm(req.file.path, { force: true }, () => {});
+      return res.status(400).json({ error: `Foto maior que ${PHOTO_MAX_MB} MB` });
+    }
     const v = {
       id: newId(),
+      type: photo ? 'image' : 'video',
+      ...(photo ? { seconds: photoSeconds(req.body.seconds) } : {}),
       title: String(req.body.title || req.file.originalname).slice(0, 120),
       file: null,
       source: req.file.filename,      // original em data/incoming
@@ -392,7 +411,7 @@ app.post('/api/admin/videos', requireAdmin, (req, res) => {
     };
     db.videos.push(v);
     saveDb();
-    enqueue(v.id);
+    prepare(v);
     res.json(v);
   });
 });
@@ -401,19 +420,20 @@ app.get('/api/admin/videos/:id/original', requireAdmin, (req, res) => {
   const v = db.videos.find((x) => x.id === req.params.id);
   if (!v || !v.original) return res.status(404).json({ error: 'Original não disponível' });
   const ext = path.extname(v.original);
-  let name = (v.title || 'video').replace(/[\\/:*?"<>|]+/g, ' ').trim();
+  let name = (v.title || (isPhoto(v) ? 'foto' : 'video')).replace(/[\\/:*?"<>|]+/g, ' ').trim();
   if (!name.toLowerCase().endsWith(ext)) name += ext;
   res.download(path.join(ORIGINALS_DIR, v.original), name);
 });
 
 app.patch('/api/admin/videos/:id', requireAdmin, (req, res) => {
   const v = db.videos.find((x) => x.id === req.params.id);
-  if (!v) return res.status(404).json({ error: 'Vídeo não encontrado' });
+  if (!v) return res.status(404).json({ error: 'Item não encontrado' });
   const b = req.body || {};
   if (typeof b.title === 'string') v.title = b.title.slice(0, 120);
   if (typeof b.start === 'string') v.start = b.start;
   if (typeof b.end === 'string') v.end = b.end;
   if (typeof b.active === 'boolean') v.active = b.active;
+  if (isPhoto(v) && b.seconds !== undefined) v.seconds = photoSeconds(b.seconds);
   saveDb();
   res.json(v);
 });
@@ -430,7 +450,7 @@ app.post('/api/admin/videos/reorder', requireAdmin, (req, res) => {
 
 app.delete('/api/admin/videos/:id', requireAdmin, (req, res) => {
   const i = db.videos.findIndex((x) => x.id === req.params.id);
-  if (i < 0) return res.status(404).json({ error: 'Vídeo não encontrado' });
+  if (i < 0) return res.status(404).json({ error: 'Item não encontrado' });
   const [v] = db.videos.splice(i, 1);
   if (current && current.id === v.id) current.proc.kill();
   removeFiles(v);
@@ -441,7 +461,7 @@ app.delete('/api/admin/videos/:id', requireAdmin, (req, res) => {
 // "Passar agora": a TV percebe na próxima consulta (até ~15 s) e coloca o vídeo no destaque
 app.post('/api/admin/play-now', requireAdmin, (req, res) => {
   const id = req.body?.id || null;
-  if (id && !db.videos.some((v) => v.id === id && isReady(v))) return res.status(404).json({ error: 'Vídeo ainda não está pronto' });
+  if (id && !db.videos.some((v) => v.id === id && isReady(v))) return res.status(404).json({ error: 'Este item ainda não está pronto' });
   db.playNow = { id, at: Date.now() };
   saveDb();
   res.json({ ok: true });
@@ -508,6 +528,60 @@ function removeFiles(v) {
   if (v.source) fs.rm(path.join(INCOMING_DIR, v.source), { force: true }, () => {});
   if (v.original) fs.rm(path.join(ORIGINALS_DIR, v.original), { force: true }, () => {});
 }
+// vídeo vai para a fila (um por vez); foto é rápida e não espera os vídeos
+function prepare(v) { if (isPhoto(v)) convertPhoto(v); else enqueue(v.id); }
+
+// fim da conversão, com ou sem erro: atualiza o item e arruma os arquivos
+function settle(v, outName, ok, error) {
+  const input = path.join(INCOMING_DIR, v.source);
+  const output = path.join(UPLOAD_DIR, outName);
+  progress.delete(v.id);
+  if (!db.videos.includes(v)) { fs.rm(output, { force: true }, () => {}); return; } // excluído no meio
+  let outSize = 0;
+  if (ok) { try { outSize = fs.statSync(output).size; } catch { ok = false; error = 'O arquivo convertido sumiu. Envie de novo.'; } }
+  if (ok) {
+    v.file = outName;
+    v.size = outSize;
+    v.status = 'ready';
+    if (FFMPEG) { // guarda o original (o arquivo enviado) até o item ser apagado
+      const origName = `${v.id}${path.extname(v.source).toLowerCase() || '.mp4'}`;
+      try { fs.renameSync(input, path.join(ORIGINALS_DIR, origName)); v.original = origName; }
+      catch { fs.rm(input, { force: true }, () => {}); }
+    }
+    delete v.error;
+  } else {
+    v.status = 'error';
+    v.error = error || 'Não foi possível converter este arquivo.';
+    fs.rm(output, { force: true }, () => {});
+    fs.rm(input, { force: true }, () => {});
+  }
+  delete v.source;
+  saveDb();
+}
+
+// Foto: JPG que cabe em 1080x1350, sem aumentar foto menor; fundo transparente vira branco.
+const photosInProgress = new Set(); // arquivos sendo gerados agora
+function convertPhoto(v) {
+  const input = path.join(INCOMING_DIR, v.source);
+  const outName = `${Date.now()}-${v.id}${FFMPEG ? '.jpg' : path.extname(v.source)}`;
+  const output = path.join(UPLOAD_DIR, outName);
+  if (!FFMPEG) {
+    try { fs.renameSync(input, output); } catch (e) { return settle(v, outName, false, e.message); }
+    return settle(v, outName, true);
+  }
+  photosInProgress.add(outName);
+  execFile(FFMPEG, [
+    '-hide_banner', '-nostdin', '-y', '-i', input,
+    '-vf', "scale='min(1080,iw)':'min(1350,ih)':force_original_aspect_ratio=decrease:flags=lanczos,"
+      + 'format=rgba,split[a][b];[a]lutrgb=r=255:g=255:b=255:a=255[w];[w][b]overlay=format=rgb,format=yuvj444p',
+    '-frames:v', '1', '-q:v', '2', output,
+  ], { timeout: 60000, windowsHide: true, maxBuffer: 4 * 1024 * 1024 }, (err, out, stderr) => {
+    photosInProgress.delete(outName);
+    if (err) console.warn(`[foto] falhou (${v.title}):`, String(stderr || err.message).split('\n').slice(-4).join(' | '));
+    settle(v, outName, !err, 'Arquivo de foto inválido ou corrompido.');
+  });
+}
+
 function enqueue(id) { if (!queue.includes(id)) queue.push(id); runQueue(); }
 const toSec = (t) => { const [h, m, s] = t.split(':').map(Number); return h * 3600 + m * 60 + s; };
 
@@ -521,33 +595,7 @@ function runQueue() {
   const outName = `${Date.now()}-${v.id}.mp4`;
   const output = path.join(UPLOAD_DIR, outName);
 
-  const finish = (ok, error) => {
-    current = null;
-    progress.delete(v.id);
-    if (!db.videos.includes(v)) { fs.rm(output, { force: true }, () => {}); return runQueue(); } // excluído no meio
-    let outSize = 0;
-    if (ok) { try { outSize = fs.statSync(output).size; } catch { ok = false; error = 'O arquivo convertido sumiu. Envie o vídeo de novo.'; } }
-    if (ok) {
-      v.file = outName;
-      v.size = outSize;
-      v.status = 'ready';
-      if (FFMPEG) { // guarda o original (o arquivo enviado) até o vídeo ser apagado
-        const origName = `${v.id}${path.extname(v.source).toLowerCase() || '.mp4'}`;
-        try { fs.renameSync(input, path.join(ORIGINALS_DIR, origName)); v.original = origName; }
-        catch { fs.rm(input, { force: true }, () => {}); }
-      }
-      delete v.source;
-      delete v.error;
-    } else {
-      v.status = 'error';
-      v.error = error || 'Não foi possível converter este vídeo.';
-      fs.rm(output, { force: true }, () => {});
-      fs.rm(input, { force: true }, () => {});
-      delete v.source;
-    }
-    saveDb();
-    runQueue();
-  };
+  const finish = (ok, error) => { current = null; settle(v, outName, ok, error); runQueue(); };
 
   if (!FFMPEG) { // sem conversor: usa o arquivo como veio
     try { fs.renameSync(input, output); } catch (e) { return finish(false, e.message); }
@@ -599,8 +647,8 @@ for (const sig of ['SIGINT', 'SIGTERM', 'SIGHUP', 'SIGBREAK']) {
 cleanOrphans(0); // sobras de antes de ligar (ainda não há envio nem conversão rodando)
 for (const v of db.videos) {
   if (v.status !== 'processing') continue;
-  if (v.source && fs.existsSync(path.join(INCOMING_DIR, v.source))) enqueue(v.id);
-  else { v.status = 'error'; v.error = 'Envio interrompido. Envie o vídeo de novo.'; saveDb(); }
+  if (v.source && fs.existsSync(path.join(INCOMING_DIR, v.source))) prepare(v);
+  else { v.status = 'error'; v.error = 'Envio interrompido. Envie de novo.'; saveDb(); }
 }
 
 // ---------------------------------------------------------------- manutenção diária
@@ -627,7 +675,7 @@ function maintenance() {
       old.forEach(removeFiles);
       db.videos = db.videos.filter((v) => !old.includes(v));
       saveDb();
-      console.log(`[limpeza] ${old.length} vídeo(s) vencido(s) apagado(s).`);
+      console.log(`[limpeza] ${old.length} item(ns) vencido(s) apagado(s).`);
     }
   }
 
@@ -637,6 +685,7 @@ function maintenance() {
 // apaga arquivos que não pertencem a nenhum vídeo (envio ou conversão interrompidos)
 function cleanOrphans(minAgeMs) {
   const keep = new Set(db.videos.flatMap((v) => [v.file, v.source, v.original]).filter(Boolean));
+  photosInProgress.forEach((f) => keep.add(f));
   if (current) keep.add(current.out); // arquivo sendo convertido agora
   for (const dir of [UPLOAD_DIR, INCOMING_DIR, ORIGINALS_DIR]) {
     for (const f of fs.readdirSync(dir)) {

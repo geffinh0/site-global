@@ -68,11 +68,11 @@
 
   /* Área de destaque: exatamente 1080x1350 (4:5), sem bordas */
   .feature { position: absolute; left: 0; top: 474px; width: 1080px; height: 1350px; overflow: hidden; background: #1F2427; }
-  .feature video {
+  .feature video, .feature img.photo {
     position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain;
     opacity: 0; transition: opacity .8s ease;
   }
-  .feature video.on { opacity: 1; }
+  .feature video.on, .feature img.photo.on { opacity: 1; }
   .feature .progress { position: absolute; left: 0; bottom: 0; height: 6px; width: 0; background: var(--red); z-index: 3; }
   .feature .pager { position: absolute; left: 0; right: 0; bottom: 34px; display: flex; justify-content: center; gap: 10px; z-index: 3; }
   .feature .pager i { width: 12px; height: 12px; border-radius: 6px; background: rgba(255,255,255,.45); transition: width .4s, background .4s; }
@@ -156,6 +156,7 @@
   <section class="feature" id="feature">
     <video id="vA" playsinline muted preload="auto"></video>
     <video id="vB" playsinline muted preload="auto"></video>
+    <img id="pA" class="photo" alt=""><img id="pB" class="photo" alt="">
     <div class="notices" id="notices"></div>
     <div class="pager" id="pager"></div>
     <div class="progress" id="progress"></div>
@@ -323,12 +324,16 @@
     $('pager').innerHTML = n > 1 ? [...Array(n)].map((_, j) => `<i class="${j === i ? 'on' : ''}"></i>`).join('') : '';
   }
 
-  // ---------------------------------------------------------- vídeos em destaque (playlist contínua)
-  // Dois players: enquanto um toca, o outro já carrega o próximo, e a troca é com fade.
+  // ---------------------------------------------------------- vídeos e fotos em destaque (sequência contínua)
+  // Dois players e duas fotos: enquanto um item aparece, o próximo já carrega, e a troca é com fade.
   let cur = $('vA'), nxt = $('vB');
+  let photo = $('pA'), photoNxt = $('pB'), photoTimer = null;
   let playing = false, forcedNext = null, soundOk = false;
+  let now = null;  // item no destaque agora
+  let turn = 0;    // muda a cada troca: respostas atrasadas do item anterior são ignoradas
   let idx = Number(localStorage.getItem('gc_idx') || 0);
   const vids = () => state?.videos || [];
+  const isPhoto = (v) => v?.type === 'image';
 
   function nextVideo() {
     if (forcedNext) { const v = forcedNext; forcedNext = null; return v; }
@@ -339,36 +344,68 @@
     localStorage.setItem('gc_idx', idx);
     return v;
   }
-  function preload(v) {
-    if (v && nxt.dataset.url !== v.url) { nxt.dataset.url = v.url; nxt.src = v.url; nxt.load(); }
+  function preloadNext() { // carrega o próximo em segundo plano
+    const list = vids(); if (list.length < 2) return;
+    const v = list[idx % list.length];
+    if (isPhoto(v)) { if (photoNxt.dataset.url !== v.url) { photoNxt.dataset.url = v.url; photoNxt.src = v.url; } }
+    else if (nxt.dataset.url !== v.url && !(isPhoto(now) && cur.dataset.url === v.url)) { nxt.dataset.url = v.url; nxt.src = v.url; nxt.load(); }
   }
-  function playVideo(v) {
+  function play(v) {
+    turn++; now = v; clearInterval(photoTimer);
     if (!v) {
-      playing = false; cur.classList.remove('on'); cur.pause();
+      playing = false; cur.classList.remove('on'); cur.pause(); photo.classList.remove('on');
       $('progress').style.width = 0; startNotices(); return;
     }
-    playing = true; stopNotices();
+    playing = true;
+    const list = vids();
+    setPager(list.length, list.findIndex((x) => x.url === v.url));
+    if (isPhoto(v)) playPhoto(v); else playVideo(v);
+  }
+  function playVideo(v) {
+    const t = turn;
+    stopNotices(); photo.classList.remove('on');
     // se o próximo já estava pré-carregado no outro player, troca os dois
     if (nxt.dataset.url === v.url && cur.dataset.url !== v.url) [cur, nxt] = [nxt, cur];
     else if (cur.dataset.url !== v.url) { cur.dataset.url = v.url; cur.src = v.url; }
     nxt.classList.remove('on'); nxt.pause();
+    if (cur.error) cur.load(); // tenta de novo um vídeo que falhou antes
     cur.currentTime = 0;
     cur.muted = !soundOk;
     cur.classList.add('on');
-    const list = vids();
-    setPager(list.length, list.findIndex((x) => x.url === v.url));
     cur.play().catch(() => {
+      if (t !== turn) return;
       cur.muted = true;
       if (!soundOk) { $('hint').classList.add('on'); setTimeout(() => $('hint').classList.remove('on'), 8000); }
-      cur.play().catch(() => setTimeout(advance, 3000));
+      cur.play().catch(() => setTimeout(() => { if (t === turn) advance(); }, 3000));
     });
-    if (list.length > 1) preload(list[idx % list.length]); // carrega o próximo em segundo plano
+    preloadNext();
   }
-  function advance() { playVideo(nextVideo()); }
+  async function playPhoto(v) {
+    const t = turn;
+    const el = photo.dataset.url === v.url ? photo : photoNxt;
+    if (el.dataset.url !== v.url || (el.complete && !el.naturalWidth)) { el.dataset.url = v.url; el.src = v.url; }
+    try { await el.decode(); } catch {
+      setTimeout(() => { if (t === turn) advance(); }, 1000); return; // não abriu: segue a sequência
+    }
+    if (t !== turn) return;
+    if (el !== photo) { photo.classList.remove('on'); [photo, photoNxt] = [photoNxt, photo]; }
+    stopNotices(); photo.classList.add('on');
+    cur.classList.remove('on'); cur.pause();
+    const ms = (v.seconds || 10) * 1000, start = performance.now();
+    $('progress').style.width = 0;
+    photoTimer = setInterval(() => {
+      const p = (performance.now() - start) / ms;
+      $('progress').style.width = Math.min(100, p * 100) + '%';
+      if (p >= 1) advance();
+    }, 100);
+    preloadNext();
+  }
+  function advance() { play(nextVideo()); }
   for (const v of [$('vA'), $('vB')]) {
-    v.addEventListener('ended', () => { if (v === cur) advance(); });
-    v.addEventListener('error', () => { if (v === cur && playing) setTimeout(advance, 1000); });
-    v.addEventListener('timeupdate', () => { if (v === cur && v.duration) $('progress').style.width = (v.currentTime / v.duration * 100) + '%'; });
+    const active = () => v === cur && playing && !isPhoto(now);
+    v.addEventListener('ended', () => { if (active()) advance(); });
+    v.addEventListener('error', () => { const t = turn; if (active()) setTimeout(() => { if (t === turn) advance(); }, 1000); });
+    v.addEventListener('timeupdate', () => { if (active() && v.duration) $('progress').style.width = (v.currentTime / v.duration * 100) + '%'; });
   }
   const unlock = () => { soundOk = true; cur.muted = false; $('hint').classList.remove('on'); };
   addEventListener('keydown', unlock); addEventListener('click', unlock);
@@ -376,8 +413,8 @@
   function syncPlaylist() {
     const list = vids();
     if (!playing) { if (list.length) advance(); return; }
-    // o vídeo atual saiu do ar (pausado, excluído ou venceu): pula para o próximo
-    if (!list.some((v) => v.url === cur.dataset.url)) advance();
+    // o item atual saiu do ar (pausado, excluído ou venceu): pula para o próximo
+    if (!list.some((v) => v.url === now.url)) advance();
   }
 
   // ---------------------------------------------------------- sincronização com o servidor
