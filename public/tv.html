@@ -179,6 +179,7 @@
   }
   .ticker .track { display: inline-flex; white-space: nowrap; font-size: 31px; font-weight: 500; will-change: transform; padding-left: 40px; }
   .ticker .track span { display: inline-flex; align-items: center; }
+  .ticker .track em { font-style: normal; font-size: 22px; font-weight: 700; background: rgba(255,255,255,.16); border-radius: 20px; padding: 6px 16px; margin-right: 18px; }
   .ticker .track span::after { content: ''; width: 10px; height: 10px; border-radius: 50%; background: var(--red); margin: 0 40px; }
 
   .offline { position: absolute; right: 56px; top: 104px; font-size: 17px; color: var(--gray-dark); font-weight: 600; display: none; align-items: center; gap: 8px; }
@@ -330,17 +331,19 @@
     }
     $('strip').innerHTML = cells.join('');
     $('strip').style.visibility = cells.length ? '' : 'hidden';
-    $('news-src').textContent = cfg.newsLabel || '';
-    renderTicker(info?.news || []);
+    // uma fonte: o nome fica na etiqueta; várias: o nome vai antes de cada notícia
+    const from = info?.newsFrom || [], many = new Set(from).size > 1;
+    $('news-src').textContent = many ? '' : from[0] || '';
+    renderTicker(info?.news || [], many ? from : []);
   }
 
   let tickerKey = null, tickerX = 0, tickerW = 0, lastT = 0;
-  function renderTicker(items) {
-    const key = items.join('|');
+  function renderTicker(items, from) {
+    const key = items.join('|') + from.length;
     if (key === tickerKey) return;
     tickerKey = key;
     const list = items.length ? items : ['Grupo Global Care · Health Solutions'];
-    const one = list.map((t) => `<span>${esc(t)}</span>`).join('');
+    const one = list.map((t, i) => `<span>${from[i] ? `<em>${esc(from[i])}</em>` : ''}${esc(t)}</span>`).join('');
     $('track').innerHTML = one + one; // duplicado para rolar sem emenda
     tickerW = $('track').scrollWidth / 2; tickerX = 0;
   }
@@ -595,6 +598,7 @@
       if (s.version !== lastVersion) {
         lastVersion = s.version;
         renderNotices(); renderInfo(); syncPlaylist();
+        if (!first) loadInfo(); // a cidade ou as fontes de notícias podem ter mudado
       }
       // "Passar agora" vindo do painel
       const at = s.playNow?.at || null;

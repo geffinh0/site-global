@@ -189,6 +189,10 @@
   .cities button:hover { border-color: var(--red); background: var(--red-soft); }
   .check { display: flex; gap: 10px; align-items: center; font-weight: 600; font-size: 14px; min-height: 44px; cursor: pointer; }
   .check input { flex: none; width: 20px; height: 20px; accent-color: var(--red); }
+  .news-list { display: grid; }
+  .news-list .check { min-height: 40px; }
+  .news-list .own { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  .news-list .own .check { min-width: 0; overflow-wrap: anywhere; }
   .save-row { margin-top: 20px; display: flex; justify-content: flex-end; }
 
   /* ---------- prévia */
@@ -430,17 +434,12 @@
 
         <div class="panel">
           <h3>Notícias e cotações</h3>
-          <p class="hint">A faixa de notícias no rodapé da TV.</p>
-          <label class="f">Fonte de notícias
-            <select id="c-news-preset">
-              <option value="https://g1.globo.com/rss/g1/|g1">g1 · Brasil</option>
-              <option value="https://g1.globo.com/rss/g1/ciencia-e-saude/|g1 Saúde">g1 · Ciência e Saúde</option>
-              <option value="https://agenciabrasil.ebc.com.br/rss/ultimasnoticias/feed.xml|Agência Brasil">Agência Brasil</option>
-              <option value="custom">Outra (link RSS)…</option>
-              <option value="|">Desligar notícias</option>
-            </select>
-          </label>
-          <label class="f" id="c-news-custom-wrap" hidden>Link RSS<input type="url" id="c-news-url" placeholder="https://..."></label>
+          <p class="hint">Marque quantas fontes quiser: a faixa do rodapé alterna uma notícia de cada. Sem nenhuma marcada, as notícias ficam desligadas.</p>
+          <div class="news-list" id="c-news" role="group" aria-label="Fontes de notícias"></div>
+          <form class="row" id="c-news-form">
+            <label class="f" style="flex:1;min-width:200px">Adicionar outra fonte (link RSS)<input type="text" inputmode="url" id="c-news-url" placeholder="https://site.com.br/feed"></label>
+            <button class="btn ghost" type="submit">Adicionar</button>
+          </form>
           <label class="check"><input type="checkbox" id="c-rates"> Mostrar cotação do dólar e do euro</label>
         </div>
 
@@ -471,7 +470,7 @@
         <div class="legend">
           <div><i style="background:#2E3438"></i><p style="margin:0"><b>Relógio, clima e cotações</b><span>Atualizam sozinhos pela internet. Sem conexão, a TV mostra os últimos dados.</span></p></div>
           <div><i style="background:var(--red)"></i><p style="margin:0"><b>Destaque (1080×1350)</b><span>Os vídeos e as fotos no ar, um depois do outro, com a agenda, os aniversários e a contagem no meio. Sem vídeo nem foto, passam os avisos e dicas.</span></p></div>
-          <div><i style="background:var(--gray)"></i><p style="margin:0"><b>Notícias</b><span>A fonte é escolhida em Configurações.</span></p></div>
+          <div><i style="background:var(--gray)"></i><p style="margin:0"><b>Notícias</b><span>As fontes são escolhidas em Configurações.</span></p></div>
           <p class="hint" style="margin:0">Para colocar um item na frente, use “Passar agora” na aba Vídeos e fotos. A TV troca em até 15 segundos.</p>
         </div>
       </div>
@@ -917,18 +916,36 @@
   };
 
   // ------------------------------------------------ configurações
-  let pendingCity = null;
+  let pendingCity = null, newsOn = new Set(), newsOwn = [];
   function renderConfig() {
     const c = data.config;
     $('city-now').textContent = [c.cityName, c.cityRegion].filter(Boolean).join(' · ');
     $('c-every').value = c.agendaEvery; $('c-slide').value = c.slideSeconds; $('c-ret').value = c.retentionDays ?? 30;
     $('c-rates').checked = c.showRates !== false;
-    const sel = $('c-news-preset');
-    const match = [...sel.options].find((o) => o.value !== 'custom' && o.value.split('|')[0] === (c.newsUrl || ''));
-    if (match) sel.value = match.value; else { sel.value = 'custom'; $('c-news-url').value = c.newsUrl; }
-    $('c-news-custom-wrap').hidden = sel.value !== 'custom';
+    newsOn = new Set(c.newsSources); newsOwn = c.newsCustom.map((n) => ({ ...n, on: true }));
+    renderNews();
   }
-  $('c-news-preset').onchange = () => { $('c-news-custom-wrap').hidden = $('c-news-preset').value !== 'custom'; };
+  function renderNews() {
+    $('c-news').innerHTML = data.newsCatalog.map((n) => `<label class="check"><input type="checkbox" data-id="${esc(n.id)}" ${newsOn.has(n.id) ? 'checked' : ''}> ${esc(n.name)}</label>`).join('') +
+      newsOwn.map((n, i) => `<div class="own"><label class="check"><input type="checkbox" data-own="${i}" ${n.on ? 'checked' : ''}> ${esc(n.label)}</label><button type="button" class="icon-btn danger" data-del="${i}" title="Tirar" aria-label="Tirar ${esc(n.label)}">${I.del}</button></div>`).join('');
+  }
+  $('c-news').onchange = (e) => {
+    const { id, own } = e.target.dataset;
+    if (id) newsOn[e.target.checked ? 'add' : 'delete'](id); else newsOwn[own].on = e.target.checked;
+  };
+  $('c-news').onclick = (e) => { const b = e.target.closest('[data-del]'); if (b) { newsOwn.splice(b.dataset.del, 1); renderNews(); } };
+  $('c-news-form').onsubmit = async (e) => {
+    e.preventDefault();
+    const url = $('c-news-url').value.trim(); if (!url) return;
+    const btn = e.submitter || e.target.querySelector('button'); btn.disabled = true; btn.textContent = 'Conferindo…';
+    try {
+      const j = await api('POST', '/api/admin/noticias/testar', { url });
+      if (newsOwn.some((n) => n.url === j.url)) throw new Error('Essa fonte já está na lista');
+      newsOwn.push({ url: j.url, label: new URL(j.url).hostname.replace(/^www\./, ''), on: true });
+      $('c-news-url').value = ''; renderNews(); toast(`Funciona: ${j.count} notícias. Clique em Salvar.`);
+    } catch (err) { toast(err.message, true); }
+    btn.disabled = false; btn.textContent = 'Adicionar';
+  };
   $('city-form').onsubmit = async (e) => {
     e.preventDefault();
     const q = $('city-q').value.trim(); if (!q) return;
@@ -945,13 +962,10 @@
     } catch (err) { $('cities').innerHTML = `<div class="hint">${esc(err.message)}</div>`; }
   };
   $('save-config').onclick = async () => {
-    const preset = $('c-news-preset').value;
-    let newsUrl, newsLabel;
-    if (preset === 'custom') { newsUrl = $('c-news-url').value.trim(); newsLabel = ''; try { newsLabel = new URL(newsUrl).hostname.replace(/^www\./, ''); } catch {} }
-    else [newsUrl, newsLabel] = preset.split('|');
     const body = {
       agendaEvery: Number($('c-every').value), slideSeconds: Number($('c-slide').value), retentionDays: Number($('c-ret').value),
-      showRates: $('c-rates').checked, newsUrl, newsLabel,
+      showRates: $('c-rates').checked,
+      newsSources: [...newsOn], newsCustom: newsOwn.filter((n) => n.on).map(({ url, label }) => ({ url, label })),
     };
     if (pendingCity) Object.assign(body, { cityName: pendingCity.name, cityRegion: pendingCity.region, latitude: pendingCity.latitude, longitude: pendingCity.longitude, timezone: pendingCity.timezone });
     try { data.config = await api('PUT', '/api/admin/config', body); pendingCity = null; renderConfig(); renderVideos(); toast('Configurações salvas'); } catch (err) { toast(err.message, true); }

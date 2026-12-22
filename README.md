@@ -163,6 +163,12 @@ Vídeo, foto, evento da agenda e contagem aceitam um link, que aparece na TV com
 
 Agenda, aniversários e contagem se revezam: entra uma página a cada X vídeos ou fotos (em Configurações).
 
+### Notícias
+
+Em Configurações dá para marcar várias fontes, e a faixa do rodapé alterna uma notícia de cada, com o nome da fonte na frente.
+Outros sites entram pelo link RSS, conferido na hora. Notícia com mais de 30 dias não aparece.
+A Secretaria da Saúde de SP não tem um RSS conhecido: as notícias vêm da Agência SP, do Governo do Estado (assunto "saúde").
+
 ## Banco de dados, backup e limpeza
 
 Não há banco separado: tudo fica na pasta `data`.

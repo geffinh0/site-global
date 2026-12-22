@@ -68,8 +68,8 @@ const DEFAULT_DB = {
     slideSeconds: 12,       // tempo de cada cartão de texto (quando não há vídeo no ar)
     retentionDays: 30,      // apaga vídeos vencidos há mais de X dias (0 = nunca apaga)
     showRates: true,
-    newsUrl: 'https://g1.globo.com/rss/g1/',
-    newsLabel: 'g1',
+    newsSources: ['g1'],    // ids de NEWS_SOURCES
+    newsCustom: [],         // outras fontes: { label, url }
     agendaOn: true,         // página "Agenda cultural" no meio dos vídeos e fotos
     birthdaysOn: true,
     agendaEvery: 3,         // a cada X itens entra uma página: agenda, aniversários ou contagem
@@ -87,10 +87,28 @@ const DEFAULT_DB = {
   ],
 };
 
+// Fontes prontas de notícias. O antigo "g1 Ciência e Saúde" parou em 2024 e virou dois feeds.
+const NEWS_SOURCES = [
+  { id: 'saude-sp', name: 'Governo de SP · Saúde', label: 'Governo de SP', urls: ['https://www.agenciasp.sp.gov.br/tag/saude/feed/'] },
+  { id: 'ministerio', name: 'Ministério da Saúde', label: 'Ministério da Saúde', urls: ['https://www.gov.br/saude/pt-br/assuntos/noticias/noticias/RSS'] },
+  { id: 'usp', name: 'Jornal da USP', label: 'Jornal da USP', urls: ['https://jornal.usp.br/feed/'] },
+  { id: 'usp-saude', name: 'Jornal da USP · só Saúde', label: 'Jornal da USP', urls: ['https://jornal.usp.br/editorias/ciencias/ciencias-da-saude/feed/'] },
+  { id: 'g1-saude', name: 'g1 · Ciência e Saúde', label: 'g1 Saúde', urls: ['https://g1.globo.com/rss/g1/saude/', 'https://g1.globo.com/rss/g1/ciencia/'] },
+  { id: 'g1', name: 'g1 · Brasil', label: 'g1', urls: ['https://g1.globo.com/rss/g1/'] },
+  { id: 'agencia-brasil', name: 'Agência Brasil', label: 'Agência Brasil', urls: ['https://agenciabrasil.ebc.com.br/rss/ultimasnoticias/feed.xml'] },
+];
+// versões antigas guardavam uma fonte só (newsUrl + newsLabel)
+function migrateNews(c) {
+  if (!c || c.newsUrl === undefined || c.newsSources) return c;
+  const { newsUrl, newsLabel, ...rest } = c;
+  const known = /ciencia-e-saude/.test(newsUrl) ? 'g1-saude' : NEWS_SOURCES.find((n) => n.urls[0] === newsUrl)?.id;
+  return { ...rest, newsSources: known ? [known] : [], newsCustom: newsUrl && !known ? [{ label: newsLabel || 'RSS', url: newsUrl }] : [] };
+}
+
 function loadDb() {
   try {
     const db = JSON.parse(fs.readFileSync(DB_FILE, 'utf8'));
-    return { ...DEFAULT_DB, ...db, config: { ...DEFAULT_DB.config, ...db.config } };
+    return { ...DEFAULT_DB, ...db, config: { ...DEFAULT_DB.config, ...migrateNews(db.config) } };
   } catch {
     return structuredClone(DEFAULT_DB);
   }
@@ -422,28 +440,49 @@ function fetchRates() {
 }
 
 function decodeEntities(s) {
+  const code = (n) => { try { return String.fromCodePoint(n); } catch { return ''; } };
   return s
     .replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, '$1')
     .replace(/<[^>]+>/g, '')
-    .replace(/&#(\d+);/g, (_, n) => String.fromCharCode(n))
-    .replace(/&quot;/g, '"').replace(/&apos;|&#39;/g, "'")
+    .replace(/&#x([0-9a-f]+);/gi, (_, n) => code(parseInt(n, 16)))
+    .replace(/&#(\d+);/g, (_, n) => code(Number(n)))
+    .replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&nbsp;/g, ' ')
     .replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&')
-    .trim();
+    .replace(/\s+/g, ' ').trim();
 }
-function fetchNews() {
-  const url = db.config.newsUrl;
-  if (!url) return Promise.resolve([]);
-  return cached(`news:${url}`, 15 * 60 * 1000, async () => {
-    const r = await fetch(url, { signal: AbortSignal.timeout(10000), headers: { 'User-Agent': 'global-care-tv/1.0' } });
-    if (!r.ok) throw new Error(`HTTP ${r.status}`);
-    const xml = await r.text();
-    const items = [...xml.matchAll(/<item[\s>][\s\S]*?<\/item>/g)].slice(0, 15);
-    return items
-      .map((m) => (m[0].match(/<title>([\s\S]*?)<\/title>/) || [])[1])
-      .filter(Boolean)
-      .map(decodeEntities)
-      .filter(Boolean);
-  });
+// lê um feed RSS ou Atom: [{ title, at }], do mais novo para o mais antigo, sem notícia com mais de 30 dias
+async function readFeed(url) {
+  const r = await fetch(url, { signal: AbortSignal.timeout(12000), headers: { 'User-Agent': 'global-care-tv/1.0' } });
+  if (!r.ok) throw new Error(`HTTP ${r.status}`);
+  const buf = Buffer.from(await r.arrayBuffer());
+  const enc = (buf.subarray(0, 200).toString('latin1').match(/encoding=["']([\w-]+)/) || [])[1] || 'utf-8';
+  let xml; try { xml = new TextDecoder(enc).decode(buf); } catch { xml = buf.toString('utf8'); }
+  const min = Date.now() - 30 * 86400000;
+  return [...xml.matchAll(/<(item|entry)[\s>][\s\S]*?<\/\1>/g)].slice(0, 100).map(([x]) => ({
+    title: decodeEntities((x.match(/<title[^>]*>([\s\S]*?)<\/title>/) || [])[1] || ''),
+    at: Date.parse((x.match(/<(?:pubDate|published|dc:date|updated)[^>]*>\s*(?:<!\[CDATA\[)?([^<\]]+)/) || [])[1] || '') || null,
+  })).filter((n) => n.title && (n.at === null || n.at > min)).sort((a, b) => (b.at || 0) - (a.at || 0)).slice(0, 15);
+}
+const feed = (url) => cached(`news:${url}`, 15 * 60 * 1000, () => readFeed(url));
+
+// junta as fontes escolhidas, alternando uma notícia de cada
+async function fetchNews() {
+  const c = db.config;
+  const picked = [
+    ...NEWS_SOURCES.filter((n) => c.newsSources.includes(n.id)),
+    ...c.newsCustom.map((n) => ({ label: n.label, urls: [n.url] })),
+  ];
+  const lists = await Promise.all(picked.map(async (n) => (await Promise.all(n.urls.map(feed)))
+    .flatMap((l) => l || []).sort((a, b) => (b.at || 0) - (a.at || 0)).map((x) => ({ title: x.title, from: n.label }))));
+  const perSource = Math.max(4, Math.ceil(20 / Math.max(1, picked.length)));
+  const seen = new Set(), taken = lists.map(() => 0), out = [];
+  for (let i = 0; i < 40; i++) {
+    lists.forEach((l, k) => {
+      const n = l[i]; if (!n || taken[k] >= perSource || seen.has(plain(n.title))) return;
+      seen.add(plain(n.title)); taken[k]++; out.push(n);
+    });
+  }
+  return out;
 }
 
 // ---------------------------------------------------------------- app
@@ -489,7 +528,7 @@ app.get('/api/info', async (req, res) => {
     fetchNews(),
   ]);
   res.set('Cache-Control', 'no-store');
-  res.json({ weather, rates, news: news || [] });
+  res.json({ weather, rates, news: news.map((n) => n.title), newsFrom: news.map((n) => n.from) });
 });
 
 // --- login
@@ -550,6 +589,7 @@ app.get('/api/admin/data', requireAdmin, (req, res) => {
     events: sortEvents(db.events, today),
     birthdays: [...db.birthdays].sort((a, b) => a.day.localeCompare(b.day) || a.name.localeCompare(b.name)),
     countdowns: db.countdowns,
+    newsCatalog: NEWS_SOURCES.map(({ id, name }) => ({ id, name })),
     maxUploadMb: MAX_UPLOAD_MB,
     converter: !!FFMPEG,
     disk: diskInfo(),
@@ -688,15 +728,29 @@ app.put('/api/admin/config', requireAdmin, (req, res) => {
   if (b.slideSeconds !== undefined) c.slideSeconds = num(b.slideSeconds, 4, 120, c.slideSeconds);
   if (b.retentionDays !== undefined) c.retentionDays = Math.round(num(b.retentionDays, 0, 3650, c.retentionDays));
   if (typeof b.showRates === 'boolean') c.showRates = b.showRates;
-  if (typeof b.newsUrl === 'string') c.newsUrl = b.newsUrl.trim();
+  if (Array.isArray(b.newsSources)) c.newsSources = NEWS_SOURCES.map((n) => n.id).filter((id) => b.newsSources.includes(id));
+  if (Array.isArray(b.newsCustom)) {
+    c.newsCustom = b.newsCustom.slice(0, 10).map((n) => ({ url: cleanLink(n?.url), label: String(n?.label || '').trim().slice(0, 30) }))
+      .filter((n) => n.url).map((n) => ({ ...n, label: n.label || new URL(n.url).hostname.replace(/^www\./, '') }));
+  }
   if (typeof b.birthdaysOn === 'boolean') c.birthdaysOn = b.birthdaysOn;
   if (typeof b.agendaOn === 'boolean') c.agendaOn = b.agendaOn;
   if (b.agendaEvery !== undefined) c.agendaEvery = Math.round(num(b.agendaEvery, 1, 50, c.agendaEvery));
   if (b.agendaSeconds !== undefined) c.agendaSeconds = Math.round(num(b.agendaSeconds, 5, 120, c.agendaSeconds));
   if (typeof b.agendaNote === 'string') c.agendaNote = b.agendaNote.trim().slice(0, 90);
-  if (typeof b.newsLabel === 'string') c.newsLabel = b.newsLabel.slice(0, 30);
   saveDb();
   res.json(c);
+});
+
+// confere um link RSS antes de a pessoa adicionar
+app.post('/api/admin/noticias/testar', requireAdmin, async (req, res) => {
+  const url = cleanLink(req.body?.url);
+  if (!url) return res.status(400).json({ error: 'Link inválido' });
+  try {
+    const list = await readFeed(url);
+    if (!list.length) return res.status(400).json({ error: 'Esse link não tem notícias dos últimos 30 dias, ou não é um RSS' });
+    res.json({ url, count: list.length, first: list[0].title });
+  } catch { res.status(400).json({ error: 'Esse link não respondeu. Confira o endereço.' }); }
 });
 
 // --- agenda cultural (planilha CSV preenchida pela equipe)
