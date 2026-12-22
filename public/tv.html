@@ -132,15 +132,27 @@
   .ad-qr.on { opacity: 1; }
   .ad-qr .qr { width: 232px; height: 232px; padding: 0; border-radius: 0; margin-bottom: 8px; }
   /* aniversários */
-  .agenda.party { padding-top: 90px; }
-  .party .evs { justify-content: center; margin-top: 0; gap: 54px; }
-  .party h2 { text-align: center; font-size: 92px; margin-top: 30px; }
-  .cake { width: 170px; height: 170px; margin: 0 auto; display: none; position: relative; z-index: 1; }
-  .party .cake { display: block; }
-  .person { text-align: center; }
-  .person b { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font-size: 62px; line-height: 1.15; font-weight: 700; }
-  .person.solo b { font-size: 84px; -webkit-line-clamp: 3; }
-  .person span { display: block; font-size: 34px; font-weight: 600; margin-top: 10px; }
+  .agenda.party { padding: 0 72px 100px; }
+  .fest { display: none; }
+  .party .fest { display: block; position: absolute; inset: 0; overflow: hidden; }
+  .fest i { position: absolute; top: -40px; border-radius: 4px; animation: confete linear infinite; will-change: transform; }
+  @keyframes confete { from { transform: translateY(0) rotate(0); } to { transform: translateY(1480px) rotate(680deg); } }
+  .fest svg { position: absolute; top: 0; animation: balao 7s ease-in-out infinite alternate; }
+  .fest .bl { left: -14px; } .fest .br { right: -14px; animation-delay: -3.5s; }
+  @keyframes balao { from { transform: translateY(-14px); } to { transform: translateY(16px); } }
+  .agenda.party h2 { white-space: pre-line; position: relative; z-index: 1; text-align: center; font-size: 108px; line-height: 1.04; margin-top: 84px; }
+  .party .evs { justify-content: center; margin-top: 20px; gap: 30px; }
+  .party .evs.solo { padding-top: 96px; }
+  .person { position: relative; text-align: center; background: #fff; color: var(--ink); border-radius: 40px; padding: 40px 48px; box-shadow: 0 26px 60px rgba(90,8,10,.3); }
+  .person b { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font-size: 54px; line-height: 1.14; font-weight: 700; color: var(--red-dark); }
+  .person span { display: block; font-size: 34px; font-weight: 600; margin-top: 10px; color: var(--gray-dark); }
+  .solo .person { padding: 130px 56px 76px; }
+  .solo .person b { font-size: 82px; -webkit-line-clamp: 3; }
+  .solo .person.long { padding: 116px 48px 56px; }
+  .solo .person.long b { font-size: 60px; -webkit-line-clamp: 4; }
+  .solo .person span { font-size: 40px; margin-top: 22px; }
+  .cake { position: absolute; left: 50%; top: -90px; width: 180px; height: 180px; margin-left: -90px; padding: 30px; border-radius: 50%; background: var(--red-dark); border: 10px solid #fff; }
+  .wish { text-align: center; font-size: 38px; line-height: 1.4; font-weight: 600; }
   .soon .evs { gap: 18px; }
   .soon .ev { flex: 0 0 150px; }
   .soon .ev .day small { font-size: 24px; }
@@ -229,7 +241,7 @@
     <video id="vA" playsinline muted preload="auto"></video>
     <video id="vB" playsinline muted preload="auto"></video>
     <img id="pA" class="photo" alt=""><img id="pB" class="photo" alt="">
-    <div class="agenda" id="agenda"><svg class="cake" viewBox="0 0 100 100" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 88h72M20 88V60a8 8 0 0 1 8-8h44a8 8 0 0 1 8 8v28M20 70c7 0 7 6 15 6s8-6 15-6 8 6 15 6 8-6 15-6M34 52V38M50 52V38M66 52V38"/><path d="M34 27c-4-5 0-8 0-12 0 4 4 7 0 12zM50 27c-4-5 0-8 0-12 0 4 4 7 0 12zM66 27c-4-5 0-8 0-12 0 4 4 7 0 12z" fill="#fff" stroke-width="3"/></svg><h2 id="page-title">Agenda cultural</h2><div class="evs" id="evs"></div><div class="note" id="agenda-note"></div></div>
+    <div class="agenda" id="agenda"><div class="fest" id="fest" aria-hidden="true"></div><h2 id="page-title">Agenda cultural</h2><div class="evs" id="evs"></div><div class="note" id="agenda-note"></div></div>
     <div class="ad-qr" id="ad-qr"><div class="qr" id="ad-qr-code"></div><div class="scan">Aponte a câmera do celular</div></div>
     <div class="notices" id="notices"></div>
     <div class="pager" id="pager"></div>
@@ -557,6 +569,16 @@
     const week = hoje ? 'Hoje' : new Date(y, m - 1, d).toLocaleDateString('pt-BR', { weekday: 'short' }).replace('.', '');
     return `<div class="ev${hoje ? ' is-today' : ''}"><div class="day"><b>${d}</b><small>${week}</small></div><div class="body"><h3>${esc(p.name)}</h3>${p.sector ? `<p>${esc(p.sector)}</p>` : ''}</div></div>`;
   }
+  // página de parabéns: balões e confete nas cores da marca
+  const CAKE = `<svg class="cake" viewBox="0 0 100 100" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 88h72M20 88V60a8 8 0 0 1 8-8h44a8 8 0 0 1 8 8v28M20 70c7 0 7 6 15 6s8-6 15-6 8 6 15 6 8-6 15-6M34 52V38M50 52V38M66 52V38"/><path d="M34 27c-4-5 0-8 0-12 0 4 4 7 0 12zM50 27c-4-5 0-8 0-12 0 4 4 7 0 12zM66 27c-4-5 0-8 0-12 0 4 4 7 0 12z" fill="#fff" stroke-width="3"/></svg>`;
+  const balloon = (x, y, r, fill) => `<path d="M${x} ${y + r * 1.25}q-22 90 6 190" stroke="rgba(255,255,255,.55)" stroke-width="3" fill="none"/><path d="M${x - 11} ${y + r * 1.36}l11-18 11 18z" fill="${fill}"/><ellipse cx="${x}" cy="${y}" rx="${r}" ry="${r * 1.22}" fill="${fill}"/><ellipse cx="${x - r * 0.36}" cy="${y - r * 0.5}" rx="${r * 0.16}" ry="${r * 0.3}" fill="#fff" opacity=".55" transform="rotate(24 ${x - r * 0.36} ${y - r * 0.5})"/>`;
+  const balloons = (cls, flip) => `<svg class="${cls}" width="270" height="560" viewBox="0 0 270 560"><g${flip ? ' transform="translate(270 0) scale(-1 1)"' : ''}>${balloon(176, 118, 60, '#FFC9C4')}${balloon(70, 150, 78, '#fff')}${balloon(142, 262, 62, '#A81417')}</g></svg>`;
+  $('fest').innerHTML = Array.from({ length: 34 }, (_, i) => {
+    const size = 12 + (i * 7) % 13, time = 11 + (i * 5) % 9;
+    return `<i style="left:${i % 2 ? (i * 37) % 15 : 84 + (i * 37) % 15}%;width:${size}px;height:${i % 3 ? size * 1.7 : size}px;${i % 3 ? '' : 'border-radius:50%;'}background:${['#fff', '#FFC9C4', '#FFD27A', '#A81417'][i % 4]};animation-duration:${time}s;animation-delay:-${(i * 3.7) % time}s"></i>`;
+  }).join('') + balloons('bl') + balloons('br', true);
+  const partyHtml = (list) => list.map((p) => `<div class="person${p.name.length > 34 ? ' long' : ''}">${list.length === 1 ? CAKE : ''}<b>${esc(p.name)}</b>${p.sector ? `<span>${esc(p.sector)}</span>` : ''}</div>`).join('') +
+    '<div class="wish">Toda a equipe Global Care<br>deseja um dia muito especial!</div>';
   function playPage(v) {
     sincePage = 0;
     const list = PAGES[v.kind]();
@@ -564,8 +586,9 @@
     const i = pageAt[v.kind] % list.length, pg = list[i];
     pageAt[v.kind] = i + 1;
     $('agenda').className = 'agenda' + (pg.party ? ' party' : pg.month ? ' soon' + (state.birthdays.month.length > 6 ? ' two' : '') : pg.count ? ' count' + (qrSvg(pg.count.link) ? ' qr-on' : '') : '');
-    $('page-title').textContent = pg.party ? 'Feliz aniversário!' : pg.month ? `Aniversariantes de ${monthName()}` : 'Agenda cultural';
-    $('evs').innerHTML = pg.party ? pg.party.map((p) => `<div class="person${pg.party.length === 1 ? ' solo' : ''}"><b>${esc(p.name)}</b>${p.sector ? `<span>${esc(p.sector)}</span>` : ''}</div>`).join('')
+    $('page-title').textContent = pg.party ? 'Feliz\naniversário!' : pg.month ? `Aniversariantes de ${monthName()}` : 'Agenda cultural';
+    $('evs').classList.toggle('solo', pg.party?.length === 1);
+    $('evs').innerHTML = pg.party ? partyHtml(pg.party)
       : pg.month ? pg.month.map(personCard).join('')
         : pg.count ? countHtml(pg.count) : pg.events.map(eventCard).join('');
     $('agenda-note').textContent = pg.events ? state?.config?.agendaNote || '' : '';
