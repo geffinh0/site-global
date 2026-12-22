@@ -21,13 +21,18 @@ contagens regressivas.
 Clima, cotações e notícias são buscados pelo servidor em serviços gratuitos, sem chave de acesso.
 Se um deles falhar, a tela mantém o último valor recebido.
 
+**Sem internet:** a TV guarda no próprio aparelho a tela, os vídeos e as fotos da programação e os que começam nos
+próximos 3 dias. Se a conexão cair, ela continua passando tudo, com dias e horários certos, mesmo se for reiniciada.
+Precisa de HTTPS e de um navegador atualizado, com espaço para os arquivos.
+
 ## O que dá para fazer no painel
 
 - **Vídeos e fotos:** enviar, ordenar, pausar, excluir e usar "Passar agora". Uma campanha **permanente** passa
-  todo dia, sem olhar as datas.
+  todo dia, sem olhar as datas. Dá para limitar a certos **dias da semana e horários** (opcional): sem isso, passa sempre.
 - **Agenda cultural:** enviar uma planilha CSV com os eventos. O modelo é baixado no próprio painel, e cada
   evento sai do ar depois da data final.
 - **Aniversários:** planilha CSV com nome, dia e setor. A TV dá os parabéns no dia e mostra todos do mês.
+  Na **festa do mês**, dá para fixar a lista: a TV mostra só os aniversariantes até o dia escolhido e volta ao normal sozinha.
 - **Contagem regressiva:** "Faltam 5 dias para…", com a data que você escolher.
 - **QR code:** vídeos, fotos, eventos e contagens aceitam um link, que vira QR code na tela.
 - **Avisos e dicas:** textos que aparecem quando não há vídeo nem foto no ar.
@@ -137,6 +142,7 @@ Tudo fica na pasta `data`. Inclua essa pasta no backup do servidor.
 | `server.js` | Servidor: API, envio, conversão e dados externos (Node.js e Express) |
 | `public/tv.html` | Tela da TV |
 | `public/admin.html` | Painel do marketing |
+| `public/sw.js` | Faz a TV funcionar sem internet |
 | `public/assets/` | Logos, fontes e gerador de QR code |
 | `Dockerfile`, `docker-compose.yml` | Como o projeto roda no servidor |
 

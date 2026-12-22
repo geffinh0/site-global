@@ -175,6 +175,18 @@
   .cd { display: grid; grid-template-columns: minmax(0, 2fr) 150px 150px minmax(0, 1.5fr) 38px; gap: 14px; align-items: end; background: #fff; border: 1px solid var(--line); border-radius: 16px; box-shadow: var(--shadow); padding: 16px; }
   .cd .icon-btn { margin-bottom: 3px; }
   #countdowns { display: grid; gap: 12px; }
+  .sched { font-size: 14px; color: var(--gray-dark); }
+  .sched summary { cursor: pointer; padding: 6px 0; }
+  .sched summary b { color: var(--ink); font-weight: 600; }
+  .sched .in { display: flex; flex-wrap: wrap; gap: 12px 16px; align-items: center; padding: 8px 0 4px; }
+  .days { display: flex; gap: 6px; flex-wrap: wrap; }
+  .days label { position: relative; cursor: pointer; }
+  .days input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer; }
+  .days span { display: grid; place-items: center; min-width: 46px; height: 40px; padding: 0 8px; border: 1px solid #D5DADD; border-radius: 10px; font-weight: 600; background: #fff; }
+  .days input:checked + span { background: var(--red); border-color: var(--red); color: #fff; }
+  .days input:focus-visible + span { outline: 3px solid rgba(239,41,42,.45); outline-offset: 2px; }
+  .hours { display: flex; align-items: center; gap: 8px; }
+  .hours input[type=time] { width: 122px; min-height: 40px; padding: 6px 10px; font-size: 15px; border: 1px solid #D5DADD; border-radius: 10px; background: #fff; }
   .vid .linkrow { display: flex; align-items: center; gap: 10px; color: var(--gray-dark); font-size: 14px; }
   .vid .linkrow input { min-height: 40px; padding: 6px 10px; font-size: 15px; }
   .list-acts { display: flex; gap: 8px; flex-wrap: wrap; }
@@ -298,6 +310,7 @@
             <div class="f"><label for="up-end">Termina em</label><span id="up-end-box"></span></div>
           </div>
           <label class="check"><input type="checkbox" id="up-perm"> Campanha permanente: passa todo dia, sem data para sair</label>
+          <div id="up-sched"></div>
           <label class="f">Link para o QR code (opcional)<input type="text" id="up-link" inputmode="url" placeholder="site.com.br/campanha"></label>
           <label class="f" id="up-secs-wrap" hidden>Tempo da foto na tela (segundos)<input type="number" id="up-secs" min="3" max="120" value="10"></label>
           <button class="btn" id="up-btn" type="submit" disabled>Enviar</button>
@@ -389,6 +402,12 @@
             <div class="problems" id="bd-problems" role="status" hidden></div>
           </div>
           <div class="panel"><label class="check"><input type="checkbox" id="bd-on"> Mostrar aniversários na TV</label></div>
+          <div class="panel">
+            <h3>Festa do mês</h3>
+            <p class="hint" id="pin-text"></p>
+            <div class="f" id="pin-day"><label for="pin-until">Fixar até o dia</label><span id="pin-box"></span></div>
+            <button class="btn" id="pin-btn" type="button"></button>
+          </div>
         </div>
         <div>
           <div class="list-head" style="align-items:center;flex-wrap:wrap"><div><h3 style="margin:0">Pessoas</h3><span class="count" id="bd-count"></span></div>
@@ -574,6 +593,24 @@
   function fitPreview() { const w = $('preview').clientWidth; $('pv').style.transform = `scale(${w / 1080})`; }
   addEventListener('resize', fitPreview);
 
+  // ------------------------------------------------ dias e horário (opcional)
+  const DAYS = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'], WEEK = [1, 2, 3, 4, 5, 6, 0];
+  function schedText(v) {
+    const d = v.days || [], key = [...d].sort().join('');
+    const days = !d.length ? 'todo dia' : key === '12345' ? 'seg a sex' : key === '06' ? 'sáb e dom' : WEEK.filter((n) => d.includes(n)).map((n) => DAYS[n].toLowerCase()).join(', ');
+    const hours = v.from && v.to ? `das ${v.from} às ${v.to}${v.from > v.to ? ' do dia seguinte' : ''}` : v.from ? `a partir das ${v.from}` : v.to ? `até as ${v.to}` : 'o dia inteiro';
+    return `${days}, ${hours}`;
+  }
+  const schedIn = (v) => `<div class="in"><div class="days" role="group" aria-label="Dias da semana">${WEEK.map((n) => `<label><input type="checkbox" data-day="${n}" ${v.days?.includes(n) ? 'checked' : ''}><span>${DAYS[n]}</span></label>`).join('')}</div>
+    <div class="hours">das <input type="time" data-f="from" value="${esc(v.from)}" aria-label="Passa a partir das"> às <input type="time" data-f="to" value="${esc(v.to)}" aria-label="Passa até as"></div></div>`;
+  const readSched = (box) => ({ days: [...box.querySelectorAll('[data-day]:checked')].map((x) => Number(x.dataset.day)), from: box.querySelector('[data-f=from]').value, to: box.querySelector('[data-f=to]').value });
+  function resetSched() {
+    $('up-sched').innerHTML = `<details class="sched"><summary>Dias e horário (opcional): <b>todo dia, o dia inteiro</b></summary>${schedIn({})}<p class="hint" style="margin:6px 0 0">Sem nada marcado, passa sempre.</p></details>`;
+  }
+  resetSched();
+  $('up-sched').onchange = () => { $('up-sched').querySelector('summary b').textContent = schedText(readSched($('up-sched'))); };
+  const openSched = new Set();
+
   // ------------------------------------------------ upload
   const iso = (d) => d.toISOString().slice(0, 10);
   $('up-start-box').outerHTML = dateField('', 'id="up-start"'); $('up-end-box').outerHTML = dateField('', 'id="up-end"');
@@ -611,7 +648,10 @@
     const perm = $('up-perm').checked, start = perm ? '' : readDate($('up-start').value), end = perm ? '' : readDate($('up-end').value);
     if (start === null || end === null) return toast('Confira as datas: use dia/mês/ano, como 05/01/2027', true);
     if (end && start > end) return toast('A data final é antes da inicial', true);
+    const sched = readSched($('up-sched'));
+    if (sched.from && sched.from === sched.to) return toast('O horário de início e de fim são iguais', true);
     const fd = new FormData();
+    fd.append('days', sched.days.join(',')); fd.append('from', sched.from); fd.append('to', sched.to);
     fd.append('title', $('up-title').value); fd.append('start', start); fd.append('end', end); fd.append('permanent', perm ? '1' : '');
     if (!$('up-secs-wrap').hidden) fd.append('seconds', $('up-secs').value);
     fd.append('link', $('up-link').value.trim());
@@ -628,7 +668,7 @@
       $('up-bar').hidden = true; $('up-bar').firstElementChild.style.width = 0; $('up-btn').textContent = 'Enviar';
       if (xhr.status === 401) return showLogin();
       if (xhr.status !== 200) { $('up-btn').disabled = false; let m = 'Falha no envio'; try { m = JSON.parse(xhr.responseText).error || m; } catch {} return toast(m, true); }
-      file = null; $('file').value = ''; $('file-name').textContent = ''; $('up-title').value = ''; $('up-link').value = ''; resetDates();
+      file = null; $('file').value = ''; $('file-name').textContent = ''; $('up-title').value = ''; $('up-link').value = ''; resetDates(); resetSched();
       const photo = !$('up-secs-wrap').hidden; $('up-secs-wrap').hidden = true; $('up-secs').value = 10;
       toast(photo ? 'Foto enviada!' : 'Vídeo enviado! Convertendo para a TV…');
       if (photo) await new Promise((ok) => setTimeout(ok, 700)); // a foto fica pronta quase na hora
@@ -661,7 +701,7 @@
     clearTimeout(pollTimer);
     if (!data.videos.some((v) => v.status === 'processing')) return;
     pollTimer = setTimeout(async () => {
-      if ($('videos').contains(document.activeElement) && ['INPUT', 'BUTTON'].includes(document.activeElement.tagName) && document.activeElement.closest('.dates, .line1, .linkrow')) return schedulePoll();
+      if ($('videos').contains(document.activeElement) && ['INPUT', 'BUTTON'].includes(document.activeElement.tagName) && document.activeElement.closest('.dates, .line1, .linkrow, .sched')) return schedulePoll();
       try { await refresh(); } catch {}
     }, 3000);
   }
@@ -681,14 +721,15 @@
     if (v.status === 'processing') return `<span class="pill proc">Convertendo ${v.progress || 0}%</span>`;
     if (v.status === 'error') return '<span class="pill err">Erro</span>';
     if (!v.active) return '<span class="pill off">Pausado</span>';
-    if (v.live) return '<span class="pill live">No ar</span>';
+    if (v.onNow) return '<span class="pill live">No ar</span>';
+    if (v.live) return '<span class="pill wait">Fora do horário</span>';
     if (v.end && v.end < data.today) return '<span class="pill off">Encerrado</span>';
     return '<span class="pill wait">Agendado</span>';
   }
   function renderVideos() {
     renderDisk(); schedulePoll();
     const box = $('videos');
-    const live = data.videos.filter((v) => v.live).length;
+    const live = data.videos.filter((v) => v.onNow).length;
     $('v-count').textContent = data.videos.length ? `${data.videos.length} ite${data.videos.length > 1 ? 'ns' : 'm'} · ${live} no ar` : '';
     if (!data.videos.length) { box.innerHTML = `<div class="empty"><div class="ic">${I.film}</div><b>Nenhum vídeo ou foto ainda</b><span>Envie o primeiro anúncio pelo formulário ao lado.</span></div>`; return; }
     box.innerHTML = data.videos.map((v, i) => `
@@ -702,6 +743,7 @@
           <div class="line1"><input type="text" class="title" value="${esc(v.title)}" aria-label="Nome do anúncio"> ${status(v)}</div>
           <div class="dates">${v.permanent ? '<span>Passa todo dia</span>' : `De ${dateField(v.start, 'data-f="start" aria-label="Começa em"')} até ${dateField(v.end, 'data-f="end" aria-label="Termina em"')}`}${v.type === 'image' ? `<span class="secs">por <input type="number" data-f="seconds" min="3" max="120" value="${esc(v.seconds)}" aria-label="Segundos na tela"> s</span>` : ''}
             <label class="check"><input type="checkbox" data-f="permanent" ${v.permanent ? 'checked' : ''}> Permanente</label></div>
+          <details class="sched" ${openSched.has(v.id) ? 'open' : ''}><summary>Dias e horário: <b>${schedText(v)}</b></summary>${schedIn(v)}</details>
           <label class="linkrow"><span style="white-space:nowrap">QR code</span> <input type="text" data-f="link" inputmode="url" placeholder="Link (opcional)" value="${esc(v.link)}"></label>
           ${v.status === 'error' ? `<div class="verr">${esc(v.error)}</div>` : ''}
           <div class="line3">
@@ -713,6 +755,7 @@
         </div>
       </div>`).join('');
   }
+  $('videos').addEventListener('toggle', (e) => { const row = e.target.closest('.vid'); if (row) openSched[e.target.open ? 'add' : 'delete'](row.dataset.id); }, true);
   $('videos').addEventListener('click', async (e) => {
     const b = e.target.closest('[data-act]'); if (!b) return;
     const id = b.closest('.vid').dataset.id;
@@ -740,7 +783,8 @@
     const row = e.target.closest('.vid'); if (!row) return;
     const id = row.dataset.id;
     const el = e.target, f = el.dataset.f;
-    const body = el.classList.contains('title') ? { title: el.value } : { [f]: f === 'permanent' ? el.checked : el.classList.contains('dtx') ? readDate(el.value) : el.value };
+    const box = el.closest('.sched');
+    const body = box ? readSched(box) : el.classList.contains('title') ? { title: el.value } : { [f]: f === 'permanent' ? el.checked : el.classList.contains('dtx') ? readDate(el.value) : el.value };
     try {
       const saved = await api('PATCH', `/api/admin/videos/${id}`, body); toast('Salvo');
       // redesenhar a lista tiraria o cursor de quem já passou para o próximo campo
@@ -750,8 +794,9 @@
         data = await api('GET', '/api/admin/data');
         const nv = data.videos.find((x) => x.id === id), pill = row.querySelector('.line1 .pill');
         if (nv && pill) pill.outerHTML = status(nv);
+        if (nv && box) box.querySelector('summary b').textContent = schedText(nv);
       }
-    } catch (err) { toast(err.message, true); if (el.classList.contains('dtx')) el.classList.add('bad'); if (f === 'link') el.value = data.videos.find((x) => x.id === id)?.link || ''; }
+    } catch (err) { toast(err.message, true); if (el.classList.contains('dtx')) el.classList.add('bad'); if (box) refresh(); if (f === 'link') el.value = data.videos.find((x) => x.id === id)?.link || ''; }
   });
 
   // ------------------------------------------------ avisos
@@ -863,7 +908,24 @@
   };
 
   // ------------------------------------------------ aniversários
+  $('pin-box').outerHTML = dateField('', 'id="pin-until"');
+  function renderPin() {
+    const until = data.config.birthdaysPin, on = !!until && until >= data.today;
+    const month = data.birthdays.filter((p) => p.day.slice(0, 2) === data.today.slice(5, 7)).length;
+    $('pin-text').innerHTML = on ? `<b>Fixado até ${br(until)}.</b> A TV mostra só os aniversariantes do mês e depois volta ao normal sozinha.`
+      : `Enquanto estiver fixado, a TV mostra só a lista dos aniversariantes do mês, sem vídeos nem outras páginas. ${month ? `Este mês: ${month} pessoa${month > 1 ? 's' : ''}.` : 'Ninguém da lista faz aniversário este mês.'}`;
+    $('pin-day').hidden = on;
+    if (!on && !$('pin-until').value) $('pin-until').value = br(data.today);
+    $('pin-btn').textContent = on ? 'Voltar ao normal' : 'Fixar na TV';
+    $('pin-btn').disabled = !on && (!month || !data.config.birthdaysOn);
+    $('pin-btn').onclick = async () => {
+      const day = on ? '' : readDate($('pin-until').value);
+      if (!on && !day) return toast('Confira o dia: use dia/mês/ano, como 05/01/2027', true);
+      try { data.config = await api('PUT', '/api/admin/config', { birthdaysPin: day }); renderPin(); toast(on ? 'A TV volta ao normal em instantes' : 'Fixado! Aparece na TV em instantes'); } catch (err) { toast(err.message, true); }
+    };
+  }
   function renderPeople() {
+    renderPin();
     const list = data.birthdays, n = list.length, today = data.today.slice(5);
     $('bd-on').checked = data.config.birthdaysOn;
     $('bd-count').textContent = n ? `${n} pessoa${n > 1 ? 's' : ''}` : '';

@@ -166,6 +166,23 @@
   .two .ev .body { padding: 6px 20px; }
   .two .ev h3 { -webkit-line-clamp: 3; font-size: 30px; line-height: 1.12; }
   .two .ev p { font-size: 25px; }
+  .agenda.mid .note { display: none; }
+  .agenda.pin ~ .progress { display: none; }
+  .mid .evs { grid-auto-rows: 100px; gap: 11px 16px; }
+  .mid .ev { grid-template-columns: 92px minmax(0, 1fr); border-radius: 18px; }
+  .mid .ev .day b { font-size: 42px; }
+  .mid .ev .day small { font-size: 19px; }
+  .mid .ev .body { padding: 4px 16px; }
+  .mid .ev h3 { font-size: 26px; line-height: 1.1; -webkit-line-clamp: 2; }
+  .mid .ev p { font-size: 20px; margin-top: 2px; }
+  .mid .ev.lg h3 { font-size: 23px; }
+  .three .evs { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 11px 12px; }
+  .three .ev { grid-template-columns: 66px minmax(0, 1fr); }
+  .three .ev .day b { font-size: 36px; }
+  .three .ev .body { padding: 4px 12px; }
+  .three .ev h3 { font-size: 23px; }
+  .three .ev p { font-size: 18px; }
+  .three .ev.lg h3 { font-size: 20px; line-height: 1.08; -webkit-line-clamp: 3; }
   /* contagem regressiva */
   .count .evs { align-items: center; justify-content: center; text-align: center; gap: 0; margin-top: 0; }
   .count h2 { display: none; }
@@ -257,6 +274,7 @@
 </div>
 
 <script src="/assets/qrcode.js"></script>
+<script src="/assets/horario.js"></script>
 <script>
 (() => {
   const $ = (id) => document.getElementById(id);
@@ -285,7 +303,7 @@
     const html = `<b>${wd.charAt(0).toUpperCase() + wd.slice(1)}</b>, ${d.replace(/ de \d{4}$/, '')}`;
     if ($('date').innerHTML !== html) $('date').innerHTML = html;
     // recarrega todo dia às 04:00 para manter a TV estável
-    if (p.hour === '04' && p.minute === '00' && p.second === '00') setTimeout(() => location.reload(), 1500);
+    if (p.hour === '04' && p.minute === '00' && p.second === '00' && !offline) setTimeout(() => location.reload(), 1500);
   }
   setInterval(tick, 1000); tick();
 
@@ -423,7 +441,15 @@
   let now = null;  // item no destaque agora
   let turn = 0;    // muda a cada troca: respostas atrasadas do item anterior são ignoradas
   let idx = Number(localStorage.getItem('gc_idx') || 0);
-  const vids = () => state?.videos || [];
+  // relógio certo mesmo que o da TV esteja errado (a diferença vem do servidor)
+  const clock = () => Horario.now(state.config.timezone, Date.now() + (state.skew || 0));
+  // o que vale hoje, e o que vale neste horário
+  const todayList = () => {
+    if (!state) return [];
+    const { today } = clock();
+    return [...state.videos, ...(state.soon || [])].filter((v) => (!v.start || v.start <= today) && (!v.end || v.end >= today));
+  };
+  const vids = () => { const c = state && clock(); return todayList().filter((v) => Horario.fits(v, c)); };
   const isPhoto = (v) => v?.type === 'image';
 
   // páginas do painel (agenda, aniversários, contagem): entra uma a cada X itens, em rodízio
@@ -437,8 +463,11 @@
     countdown: () => (state?.countdowns || []).map((c) => ({ count: c })),
     agenda: () => chunk(state?.events || [], PER_PAGE).map((list) => ({ events: list })),
   };
-  const KINDS = Object.keys(PAGES);
-  const pageAt = { birthdays: 0, countdown: 0, agenda: 0 };
+  const KINDS = Object.keys(PAGES); // as que entram no rodízio
+  PAGES.pin = () => chunk(state?.birthdays?.month || [], 30).map((list) => ({ month: list, pin: true }));
+  const pageAt = { birthdays: 0, countdown: 0, agenda: 0, pin: 0 };
+  // aniversariantes do mês fixados: a TV mostra só a lista até o dia escolhido
+  const pinned = () => !!state?.config?.birthdaysPin && state.config.birthdaysPin >= clock().today && PAGES.pin().length > 0;
   let lastKind = -1, sincePage = 0;
   const hasPages = () => KINDS.some((k) => PAGES[k]().length);
   const isPage = (v) => v?.type === 'page';
@@ -462,6 +491,7 @@
 
   function nextVideo() {
     if (forcedNext) { const v = forcedNext; forcedNext = null; return v; }
+    if (pinned()) return pageItem('pin');
     const list = vids(); if (!list.length) return null;
     if (sincePage >= (state.config.agendaEvery || 3) && hasPages()) return nextPage();
     sincePage++;
@@ -564,10 +594,14 @@
   }
   // mês com muita gente: 12 por página, em duas colunas
   const monthName = () => new Date(Number(state.today.slice(0, 4)), Number(state.today.slice(5, 7)) - 1, 1).toLocaleDateString('pt-BR', { month: 'long' });
+  function monthLayout(pg) { // fixada: o mês todo em uma tela só, até 30 pessoas
+    const n = pg.pin ? pg.month.length : Math.min(12, state.birthdays.month.length);
+    return (pg.pin ? ' pin' : '') + (n > 20 ? ' two mid three' : n > 12 ? ' two mid' : n > 6 ? ' two' : '');
+  }
   function personCard(p) {
     const [y, m, d] = p.date.split('-').map(Number), hoje = p.date === state.today;
     const week = hoje ? 'Hoje' : new Date(y, m - 1, d).toLocaleDateString('pt-BR', { weekday: 'short' }).replace('.', '');
-    return `<div class="ev${hoje ? ' is-today' : ''}"><div class="day"><b>${d}</b><small>${week}</small></div><div class="body"><h3>${esc(p.name)}</h3>${p.sector ? `<p>${esc(p.sector)}</p>` : ''}</div></div>`;
+    return `<div class="ev${hoje ? ' is-today' : ''}${p.name.length > 24 ? ' lg' : ''}"><div class="day"><b>${d}</b><small>${week}</small></div><div class="body"><h3>${esc(p.name)}</h3>${p.sector ? `<p>${esc(p.sector)}</p>` : ''}</div></div>`;
   }
   // página de parabéns: balões e confete nas cores da marca
   const CAKE = `<svg class="cake" viewBox="0 0 100 100" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 88h72M20 88V60a8 8 0 0 1 8-8h44a8 8 0 0 1 8 8v28M20 70c7 0 7 6 15 6s8-6 15-6 8 6 15 6 8-6 15-6M34 52V38M50 52V38M66 52V38"/><path d="M34 27c-4-5 0-8 0-12 0 4 4 7 0 12zM50 27c-4-5 0-8 0-12 0 4 4 7 0 12zM66 27c-4-5 0-8 0-12 0 4 4 7 0 12z" fill="#fff" stroke-width="3"/></svg>`;
@@ -585,7 +619,7 @@
     if (!list.length) { advance(); return; }
     const i = pageAt[v.kind] % list.length, pg = list[i];
     pageAt[v.kind] = i + 1;
-    $('agenda').className = 'agenda' + (pg.party ? ' party' : pg.month ? ' soon' + (state.birthdays.month.length > 6 ? ' two' : '') : pg.count ? ' count' + (qrSvg(pg.count.link) ? ' qr-on' : '') : '');
+    $('agenda').className = 'agenda' + (pg.party ? ' party' : pg.month ? ' soon' + monthLayout(pg) : pg.count ? ' count' + (qrSvg(pg.count.link) ? ' qr-on' : '') : '');
     $('page-title').textContent = pg.party ? 'Feliz\naniversário!' : pg.month ? `Aniversariantes de ${monthName()}` : 'Agenda cultural';
     $('evs').classList.toggle('solo', pg.party?.length === 1);
     $('evs').innerHTML = pg.party ? partyHtml(pg.party)
@@ -608,9 +642,10 @@
   addEventListener('keydown', unlock); addEventListener('click', unlock);
 
   function syncPlaylist() {
-    const list = vids();
+    if (now?.kind === 'pin' ? !pinned() : pinned() && (!playing || !isPage(now) || now.kind !== 'pin')) { advance(); return; }
+    const list = todayList(); // o fim do horário não corta o item no meio
     if (!playing) {
-      if (list.length) advance();
+      if (vids().length) advance();
       else if (hasPages() && !(state.notices || []).length) startNotices();
       return;
     }
@@ -623,20 +658,67 @@
   }
 
   // ---------------------------------------------------------- sincronização com o servidor
-  let lastPlayNow;
+  let lastPlayNow, offline = false;
+  // sem internet e o dia virou: refaz o que depende da data
+  function newDay() {
+    const { today } = clock();
+    if (state.today === today) return;
+    state.today = today;
+    state.events = state.events.filter((e) => e.end >= today);
+    const b = state.birthdays;
+    b.month = (b.month || []).filter((p) => p.date.slice(0, 7) === today.slice(0, 7));
+    b.today = b.month.filter((p) => p.date === today);
+    state.countdowns = state.countdowns.map((c) => ({ ...c, days: Math.round((Date.parse(c.date) - Date.parse(today)) / 86400000) })).filter((c) => c.days >= 0);
+  }
+
+  // guarda no aparelho os vídeos e fotos da programação, um de cada vez
+  const own = window.top === window && 'serviceWorker' in navigator && 'caches' in window; // a prévia do painel não guarda nada
+  if (own) navigator.serviceWorker.register('/sw.js', { scope: '/tv' }).then(() => navigator.storage?.persist?.()).catch(() => {});
+  let keeping = false;
+  const failed = {}; // url -> { n, until }: depois de uma falha, espera cada vez mais
+  async function keepMedia() {
+    if (!own || keeping || offline) return;
+    keeping = true;
+    try {
+      const box = await caches.open('midia-v1');
+      const want = [...state.videos, ...(state.soon || [])], urls = new Set(want.map((v) => v.url));
+      const have = new Set();
+      for (const req of await box.keys()) {
+        const path = new URL(req.url).pathname;
+        if (urls.has(path)) have.add(path); else await box.delete(req);
+      }
+      for (const v of want) {
+        if (have.has(v.url) || failed[v.url]?.until > Date.now()) continue;
+        try {
+          const { quota = 0, usage = 0 } = await navigator.storage.estimate();
+          if ((v.size || 0) + 50e6 > quota - usage) throw new Error('sem espaço no aparelho');
+          const r = await fetch(v.url);
+          if (r.status !== 200) throw new Error('HTTP ' + r.status);
+          await box.put(v.url, r);
+        } catch (err) {
+          const n = (failed[v.url]?.n || 0) + 1;
+          failed[v.url] = { n, until: Date.now() + Math.min(360, 5 * 2 ** n) * 60000 };
+          console.warn('não guardou', v.url, err.message);
+        }
+      }
+    } catch {}
+    keeping = false;
+  }
   async function loadState() {
     try {
       const r = await fetch('/api/state', { cache: 'no-store' });
       const s = await r.json();
       const first = !state;
-      state = s;
+      s.skew = (s.now || Date.now()) - Date.now();
+      state = s; offline = false;
       localStorage.setItem('gc_state', JSON.stringify(s));
       $('offline').classList.remove('on');
       if (s.version !== lastVersion) {
         lastVersion = s.version;
         renderNotices(); renderInfo(); syncPlaylist();
         if (!first) loadInfo(); // a cidade ou as fontes de notícias podem ter mudado
-      }
+      } else if (!playing || now?.kind === 'pin') syncPlaylist(); // começou o horário de algum item
+      keepMedia();
       // "Passar agora" vindo do painel
       const at = s.playNow?.at || null;
       if (first) lastPlayNow = at;
@@ -646,11 +728,11 @@
         else if (s.playNow.video) { forcedNext = s.playNow.video; advance(); }
       }
     } catch {
-      $('offline').classList.add('on');
+      $('offline').classList.add('on'); offline = true;
       if (!state) {
         const saved = localStorage.getItem('gc_state');
-        if (saved) { state = JSON.parse(saved); renderNotices(); renderInfo(); syncPlaylist(); }
-      }
+        if (saved) { state = JSON.parse(saved); newDay(); renderNotices(); renderInfo(); syncPlaylist(); }
+      } else { newDay(); if (!playing || now?.kind === 'pin') syncPlaylist(); }
     }
   }
   async function loadInfo() {

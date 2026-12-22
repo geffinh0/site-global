@@ -7,6 +7,7 @@ const multer = require('multer');
 const crypto = require('crypto');
 const fs = require('fs');
 const path = require('path');
+const Horario = require('./public/assets/horario.js');
 const os = require('os');
 const { spawn, spawnSync, execFile } = require('child_process');
 
@@ -65,6 +66,7 @@ const DEFAULT_DB = {
     newsCustom: [],         // outras fontes: { label, url }
     agendaOn: true,         // página "Agenda cultural" no meio dos vídeos e fotos
     birthdaysOn: true,
+    birthdaysPin: '',       // até este dia a TV mostra só os aniversariantes do mês ('' = desligado)
     agendaEvery: 3,         // a cada X itens entra uma página: agenda, aniversários ou contagem
     agendaSeconds: 18,      // tempo de cada página (3 eventos por página)
     agendaNote: 'Programação sujeita a alteração. Confira em sescsp.org.br',
@@ -132,10 +134,18 @@ const forTv = (v) => ({
   type: isPhoto(v) ? 'image' : 'video',
   ...(isPhoto(v) ? { seconds: photoSeconds(v.seconds) } : {}),
   ...(v.link ? { link: v.link } : {}),
+  size: v.size, start: v.permanent ? '' : v.start || '', end: v.permanent ? '' : v.end || '',
+  days: v.days || [], from: v.from || '', to: v.to || '',
 });
 const isReady = (v) => (v.status || 'ready') === 'ready';
 const isDate = (x) => /^\d{4}-\d{2}-\d{2}$/.test(x) && !Number.isNaN(Date.parse(x)) && new Date(x).toISOString().slice(0, 10) === x;
 const dateOr = (x, old = '') => (x === '' || isDate(x) ? x : old);
+// dias e horário (opcionais): lista de 0 a 6 e 'HH:MM'. Todos os dias marcados = sem restrição
+function cleanDays(x) {
+  const d = [...new Set((Array.isArray(x) ? x : String(x ?? '').split(',').filter(Boolean)).map(Number))].filter((n) => Number.isInteger(n) && n >= 0 && n <= 6).sort();
+  return d.length === 7 ? [] : d;
+}
+const isTime = (x) => /^([01]\d|2[0-3]):[0-5]\d$/.test(x);
 // link do QR code: '' = sem link, null = inválido
 function cleanLink(x) {
   let t = String(x ?? '').trim();
@@ -484,6 +494,7 @@ app.use(express.json({ limit: '1mb' }));
 app.get('/', (req, res) => res.redirect('/tv'));
 app.get('/tv', (req, res) => res.sendFile(path.join(__dirname, 'public', 'tv.html')));
 app.get('/admin', (req, res) => res.sendFile(path.join(__dirname, 'public', 'admin.html')));
+app.get('/sw.js', (req, res) => res.set('Cache-Control', 'no-cache').sendFile(path.join(__dirname, 'public', 'sw.js')));
 app.use('/assets', express.static(path.join(__dirname, 'public', 'assets'), { maxAge: '7d' }));
 // nomes de arquivo são únicos, então a TV pode guardar o vídeo em cache por muito tempo
 app.use('/uploads', express.static(UPLOAD_DIR, { maxAge: '365d', immutable: true }));
@@ -497,7 +508,11 @@ app.get('/api/state', (req, res) => {
     today,
     config: db.config,
     notices: db.notices,
+    now: Date.now(),
+    // a TV escolhe pelo horário o que passa agora, para funcionar também sem internet
     videos: db.videos.filter((v) => isLive(v, today)).map(forTv),
+    // o que começa nos próximos 3 dias: a TV já baixa
+    soon: db.videos.filter((v) => !isLive(v, today) && v.start > today && isLive(v, v.start) && v.start <= addDays(today, 3)).map(forTv),
     events: db.config.agendaOn ? currentEvents(today) : [],
     birthdays: db.config.birthdaysOn ? birthdaysNow(today) : { today: [], month: [] },
     countdowns: countdownsNow(today),
@@ -569,7 +584,7 @@ function diskInfo() {
 }
 
 app.get('/api/admin/data', requireAdmin, (req, res) => {
-  const today = todayIn(db.config.timezone);
+  const clock = Horario.now(db.config.timezone), { today } = clock;
   res.json({
     today,
     config: db.config,
@@ -585,6 +600,7 @@ app.get('/api/admin/data', requireAdmin, (req, res) => {
       ...v,
       url: v.file ? `/uploads/${v.file}` : null,
       live: isLive(v, today),
+      onNow: isLive(v, today) && Horario.fits(v, clock),
       progress: v.status === 'processing' ? (progress.get(v.id) || 0) : undefined,
     })),
   });
@@ -621,6 +637,9 @@ app.post('/api/admin/videos', requireAdmin, (req, res) => {
       start: dateOr(req.body.start),
       end: dateOr(req.body.end),
       permanent: req.body.permanent === '1',
+      days: cleanDays(req.body.days),
+      from: isTime(req.body.from) ? req.body.from : '',
+      to: isTime(req.body.to) && req.body.to !== req.body.from ? req.body.to : '',
       link: cleanLink(req.body.link) || '',
       active: true,
       createdAt: new Date().toISOString(),
@@ -649,12 +668,16 @@ app.patch('/api/admin/videos/:id', requireAdmin, (req, res) => {
     if (typeof b[k] !== 'string') continue;
     if (b[k] && !isDate(b[k])) return res.status(400).json({ error: 'Data inválida' });
   }
+  const from = b.from ?? v.from ?? '', to = b.to ?? v.to ?? '';
+  if ((from && !isTime(from)) || (to && !isTime(to))) return res.status(400).json({ error: 'Horário inválido' });
+  if (from && from === to) return res.status(400).json({ error: 'O horário de início e de fim são iguais' });
   const link = b.link === undefined ? v.link || '' : cleanLink(b.link);
   if (link === null) return res.status(400).json({ error: 'Link inválido' });
   const start = b.start ?? v.start, end = b.end ?? v.end;
   if (start && end && start > end) return res.status(400).json({ error: 'A data final é antes da inicial' });
   if (typeof b.title === 'string') v.title = b.title.slice(0, 120);
-  v.start = start; v.end = end; v.link = link;
+  v.start = start; v.end = end; v.link = link; v.from = from; v.to = to;
+  if (Array.isArray(b.days)) v.days = cleanDays(b.days);
   if (typeof b.permanent === 'boolean') v.permanent = b.permanent;
   if (typeof b.active === 'boolean') v.active = b.active;
   if (isPhoto(v) && b.seconds !== undefined) v.seconds = photoSeconds(b.seconds);
@@ -720,6 +743,12 @@ app.put('/api/admin/config', requireAdmin, (req, res) => {
   if (Array.isArray(b.newsCustom)) {
     c.newsCustom = b.newsCustom.slice(0, 10).map((n) => ({ url: cleanLink(n?.url), label: String(n?.label || '').trim().slice(0, 30) }))
       .filter((n) => n.url).map((n) => ({ ...n, label: n.label || new URL(n.url).hostname.replace(/^www\./, '') }));
+  }
+  if (typeof b.birthdaysPin === 'string') {
+    const today = todayIn(c.timezone), pin = b.birthdaysPin;
+    if (pin && (!isDate(pin) || pin < today)) return res.status(400).json({ error: 'Escolha um dia de hoje em diante' });
+    if (pin && !birthdaysNow(today).month.length) return res.status(400).json({ error: 'Ninguém da lista faz aniversário este mês' });
+    c.birthdaysPin = pin;
   }
   if (typeof b.birthdaysOn === 'boolean') c.birthdaysOn = b.birthdaysOn;
   if (typeof b.agendaOn === 'boolean') c.agendaOn = b.agendaOn;
