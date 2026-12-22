@@ -143,6 +143,7 @@
   .fest .bl { left: -14px; } .fest .br { right: -14px; animation-delay: -3.5s; }
   @keyframes balao { from { transform: translateY(-14px); } to { transform: translateY(16px); } }
   .agenda.party h2 { white-space: pre-line; position: relative; z-index: 1; text-align: center; font-size: 108px; line-height: 1.04; margin-top: 84px; }
+  .agenda.party.work h2 { font-size: 84px; }
   .party .evs { justify-content: center; margin-top: 20px; gap: 30px; }
   .party .evs.solo { padding-top: 96px; }
   .person { position: relative; text-align: center; background: #fff; color: var(--ink); border-radius: 40px; padding: 40px 48px; box-shadow: 0 26px 60px rgba(90,8,10,.3); }
@@ -214,6 +215,8 @@
   .greet .big { font-family: var(--serif); font-weight: 700; font-size: 104px; line-height: 1.08; letter-spacing: -2px; margin-top: 64px; overflow-wrap: anywhere; text-wrap: balance; }
   .greet .nb { white-space: nowrap; }
   .greet .big.long { font-size: 80px; }
+  .greet .now-is { font-size: 30px; font-weight: 600; margin-top: 44px; padding: 14px 32px; border-radius: 40px; background: #fff; color: var(--red-dark); }
+  .cake.yrs { display: grid; place-items: center; padding: 0; color: #fff; font-size: 84px; font-weight: 700; letter-spacing: -3px; }
   .greet .msg { font-size: 42px; line-height: 1.42; font-weight: 600; margin-top: 38px; max-width: 880px; }
 
   /* Faixa de notícias */
@@ -298,6 +301,7 @@
 <script src="/assets/qrcode.js"></script>
 <script src="/assets/horario.js"></script>
 <script src="/assets/temas.js"></script>
+<script src="/assets/dicas.js"></script>
 <script>
 (() => {
   const $ = (id) => document.getElementById(id);
@@ -415,10 +419,11 @@
     $('track').innerHTML = one + one; // duplicado para rolar sem emenda
     tickerW = $('track').scrollWidth / 2; tickerX = 0;
   }
+  const SPEED = { lenta: 0.055, normal: 0.09, rapida: 0.14 }; // pontos por milissegundo
   function scroll(t) {
     const dt = lastT ? Math.min(100, t - lastT) : 16; lastT = t;
     if (tickerW) {
-      tickerX -= dt * 0.09;
+      tickerX -= dt * (SPEED[state?.speed || state?.config?.tickerSpeed] || SPEED.normal);
       if (-tickerX >= tickerW) tickerX += tickerW;
       $('track').style.transform = `translateX(${tickerX}px)`;
     }
@@ -492,12 +497,22 @@
       ...chunk(state?.birthdays?.today || [], 3).map((list) => ({ party: list })),
       ...chunk(state?.birthdays?.month || [], 12).map((list) => ({ month: list })),
     ],
+    team: () => {
+      if (!state?.team) return [];
+      const { today } = clock(), { hello, years } = state.team;
+      return [
+        ...chunk(hello.filter((p) => p.date <= today && p.until >= today), 3).map((list) => ({ party: list, title: 'Boas-vindas!', wish: `Que bom ter você${list.length > 1 ? 's' : ''} com a gente!` })),
+        ...chunk(years.filter((p) => p.date === today), 3).map((list) => ({ party: list, title: 'Parabéns pela\njornada!', wish: 'Obrigado por construir<br>a Global Care com a gente!' })),
+        ...chunk(years, 12).map((list) => ({ month: list, title: `Tempo de casa · ${monthName()}` })),
+      ];
+    },
     theme: () => (theme()?.greet ? [{ greet: theme() }] : []),
+    tip: () => (state?.config?.tipsOn === false ? [] : Dicas.active(info?.weather, state?.config?.tips, Date.now() + (state?.skew || 0)).map((t) => ({ tip: t }))),
     countdown: () => (state?.countdowns || []).map((c) => ({ count: c })),
     agenda: () => chunk(state?.events || [], PER_PAGE).map((list) => ({ events: list })),
   };
   const KINDS = Object.keys(PAGES); // as que entram no rodízio
-  const pageAt = { birthdays: 0, theme: 0, countdown: 0, agenda: 0, pin: 0 };
+  const pageAt = { birthdays: 0, team: 0, theme: 0, tip: 0, countdown: 0, agenda: 0, pin: 0 };
   // tema de época que vale hoje
   const theme = () => state && Temas.active(state.themes, clock().today);
   // fixado: a TV mostra só isto entre as datas escolhidas
@@ -505,7 +520,7 @@
   PAGES.pin = () => {
     const p = pin();
     const pages = !p ? [] : p.what === 'birthdays' ? chunk(state.birthdays?.month || [], 30).map((list) => ({ month: list }))
-      : p.what === 'agenda' ? PAGES.agenda() : p.what === 'theme' ? (theme() ? [{ greet: theme() }] : [])
+      : p.what === 'agenda' ? PAGES.agenda() : p.what === 'team' ? PAGES.team() : p.what === 'tip' ? [{ tip: p.item }] : p.what === 'theme' ? (theme() ? [{ greet: theme() }] : [])
         : p.what === 'countdown' ? (p.item.days >= 0 ? [{ count: p.item }] : []) : p.what === 'card' ? [{ card: p.item }] : [];
     return pages.map((x) => ({ ...x, pin: true }));
   };
@@ -640,13 +655,14 @@
   // mês com muita gente: 12 por página, em duas colunas
   const monthName = () => new Date(Number(state.today.slice(0, 4)), Number(state.today.slice(5, 7)) - 1, 1).toLocaleDateString('pt-BR', { month: 'long' });
   function monthLayout(pg) { // fixada: o mês todo em uma tela só, até 30 pessoas
-    const n = pg.pin ? pg.month.length : Math.min(12, state.birthdays.month.length);
+    const n = pg.pin ? pg.month.length : Math.min(12, (pg.title ? state.team.years : state.birthdays.month).length);
     return n > 20 ? ' two mid three' : n > 12 ? ' two mid' : n > 6 ? ' two' : '';
   }
+  const sub = (p) => [p.years && `${p.years} ano${p.years > 1 ? 's' : ''}`, p.sector].filter(Boolean).join(' · ');
   function personCard(p) {
     const [y, m, d] = p.date.split('-').map(Number), hoje = p.date === state.today;
     const week = hoje ? 'Hoje' : new Date(y, m - 1, d).toLocaleDateString('pt-BR', { weekday: 'short' }).replace('.', '');
-    return `<div class="ev${hoje ? ' is-today' : ''}${p.name.length > 24 ? ' lg' : ''}"><div class="day"><b>${d}</b><small>${week}</small></div><div class="body"><h3>${esc(p.name)}</h3>${p.sector ? `<p>${esc(p.sector)}</p>` : ''}</div></div>`;
+    return `<div class="ev${hoje ? ' is-today' : ''}${p.name.length > 24 ? ' lg' : ''}"><div class="day"><b>${d}</b><small>${week}</small></div><div class="body"><h3>${esc(p.name)}</h3>${sub(p) ? `<p>${esc(sub(p))}</p>` : ''}</div></div>`;
   }
   // página de parabéns: balões e confete nas cores da marca
   const CAKE = `<svg class="cake" viewBox="0 0 100 100" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 88h72M20 88V60a8 8 0 0 1 8-8h44a8 8 0 0 1 8 8v28M20 70c7 0 7 6 15 6s8-6 15-6 8 6 15 6 8-6 15-6M34 52V38M50 52V38M66 52V38"/><path d="M34 27c-4-5 0-8 0-12 0 4 4 7 0 12zM50 27c-4-5 0-8 0-12 0 4 4 7 0 12zM66 27c-4-5 0-8 0-12 0 4 4 7 0 12z" fill="#fff" stroke-width="3"/></svg>`;
@@ -656,20 +672,27 @@
     const size = 12 + (i * 7) % 13, time = 11 + (i * 5) % 9;
     return `<i style="left:${i % 2 ? (i * 37) % 15 : 84 + (i * 37) % 15}%;width:${size}px;height:${i % 3 ? size * 1.7 : size}px;${i % 3 ? '' : 'border-radius:50%;'}background:${['#fff', 'var(--p1)', 'var(--p3)', 'var(--p2)'][i % 4]};animation-duration:${time}s;animation-delay:-${(i * 3.7) % time}s"></i>`;
   }).join('') + balloons('bl') + balloons('br', true);
-  const partyHtml = (list) => list.map((p) => `<div class="person${p.name.length > 34 ? ' long' : ''}">${list.length === 1 ? CAKE : ''}<b>${esc(p.name)}</b>${p.sector ? `<span>${esc(p.sector)}</span>` : ''}</div>`).join('') +
-    '<div class="wish">Toda a equipe Global Care<br>deseja um dia muito especial!</div>';
+  const HI = '<svg class="cake" viewBox="0 0 100 100" aria-hidden="true"><path d="M50 84C16 60 12 38 20 27c8-12 24-10 30 3 6-13 22-15 30-3 8 11 4 33-30 57z" fill="#fff"/></svg>';
+  const badge = (p, pg) => (p.years ? `<div class="cake yrs">${p.years}</div>` : pg.title ? HI : CAKE);
+  const partyHtml = (pg) => pg.party.map((p) => `<div class="person${p.name.length > 34 ? ' long' : ''}">${pg.party.length === 1 ? badge(p, pg) : ''}<b>${esc(p.name)}</b>${sub(p) ? `<span>${esc(sub(p))}</span>` : ''}</div>`).join('') +
+    `<div class="wish">${pg.wish || 'Toda a equipe Global Care<br>deseja um dia muito especial!'}</div>`;
+  const tipHtml = (t) => {
+    const w = info?.weather;
+    return `<div class="emblem">${Dicas.svg(t.id, 210)}</div><div class="big long">${noBreak(t.title)}</div><div class="msg">${noBreak(t.text)}</div>` +
+      (w ? `<div class="now-is">Agora: ${fmt(w.temp)} °C · umidade ${fmt(w.humidity)}%${w.isDay && w.uv >= 3 ? ` · UV ${fmt(w.uv)}` : ''}</div>` : '');
+  };
   function playPage(v) {
     sincePage = 0;
     const list = PAGES[v.kind]();
     if (!list.length) { advance(); return; }
     const i = pageAt[v.kind] % list.length, pg = list[i];
     pageAt[v.kind] = i + 1;
-    $('agenda').className = 'agenda' + (pg.party ? ' party' : pg.month ? ' soon' + monthLayout(pg) : pg.count ? ' count' + (qrSvg(pg.count.link) ? ' qr-on' : '') : pg.greet ? ' greet' : pg.card ? ' card' : '') + (pg.pin ? ' pin' : '');
-    $('page-title').textContent = pg.party ? 'Feliz\naniversário!' : pg.month ? `Aniversariantes de ${monthName()}` : 'Agenda cultural';
+    $('agenda').className = 'agenda' + (pg.party ? ' party' + (pg.title ? ' work' : '') : pg.month ? ' soon' + monthLayout(pg) : pg.count ? ' count' + (qrSvg(pg.count.link) ? ' qr-on' : '') : pg.greet || pg.tip ? ' greet' : pg.card ? ' card' : '') + (pg.pin ? ' pin' : '');
+    $('page-title').textContent = pg.title || (pg.party ? 'Feliz\naniversário!' : pg.month ? `Aniversariantes de ${monthName()}` : 'Agenda cultural');
     $('evs').classList.toggle('solo', pg.party?.length === 1);
-    $('evs').innerHTML = pg.party ? partyHtml(pg.party)
+    $('evs').innerHTML = pg.party ? partyHtml(pg)
       : pg.month ? pg.month.map(personCard).join('')
-        : pg.count ? countHtml(pg.count) : pg.greet ? greetHtml(pg.greet) : pg.card ? cardHtml(pg.card) : pg.events.map(eventCard).join('');
+        : pg.count ? countHtml(pg.count) : pg.greet ? greetHtml(pg.greet) : pg.tip ? tipHtml(pg.tip) : pg.card ? cardHtml(pg.card) : pg.events.map(eventCard).join('');
     $('agenda-note').textContent = pg.events ? state?.config?.agendaNote || '' : '';
     setPager(list.length, i);
     stopNotices(); $('agenda').classList.add('on');
@@ -720,6 +743,7 @@
     const b = state.birthdays;
     b.month = (b.month || []).filter((p) => p.date.slice(0, 7) === today.slice(0, 7));
     b.today = b.month.filter((p) => p.date === today);
+    if (state.team) state.team.years = state.team.years.filter((p) => p.date.slice(0, 7) === today.slice(0, 7));
     const left = (c) => ({ ...c, days: Math.round((Date.parse(c.date) - Date.parse(today)) / 86400000) });
     state.countdowns = state.countdowns.map(left).filter((c) => c.days >= 0);
     if (state.pin?.what === 'countdown') state.pin.item = left(state.pin.item);

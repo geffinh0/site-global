@@ -32,10 +32,14 @@ Precisa de HTTPS e de um navegador atualizado, com espaço para os arquivos.
 - **Agenda cultural:** enviar uma planilha CSV com os eventos. O modelo é baixado no próprio painel, e cada
   evento sai do ar depois da data final.
 - **Aniversários:** planilha CSV com nome, dia e setor. A TV dá os parabéns no dia e mostra todos do mês.
+- **Equipe:** boas-vindas a quem entrou (nos primeiros dias) e tempo de casa, no dia e na lista do mês. As pessoas entram
+  uma a uma pelo painel ou por planilha CSV com nome, data de entrada e setor.
 - **Contagem regressiva:** "Faltam 5 dias para…", com a data que você escolher.
 - **QR code:** vídeos, fotos, eventos e contagens aceitam um link, que vira QR code na tela.
 - **Avisos e dicas:** textos que aparecem quando não há vídeo nem foto no ar.
-- **Rodapé:** recados curtos que correm junto com as notícias, com datas opcionais.
+- **Dicas conforme o clima:** tempestade, chuva, ar seco, calor, sol forte e frio. Entram sozinhas quando o tempo pede, e os
+  textos podem ser trocados. Sem medição recente, não aparecem.
+- **Rodapé:** recados curtos que correm junto com as notícias, com datas opcionais, e a velocidade da faixa.
 - **Temas:** 17 datas comemorativas e 13 campanhas de saúde, com cores, enfeite e mensagem editável. As datas já vêm
   sugeridas (inclusive as que mudam todo ano), e o tema entra e sai sozinho. O logo e os vídeos não mudam.
 - **Fixar na TV:** deixa uma coisa só no destaque entre duas datas (vídeo, foto, aviso, contagem, agenda, mensagem do
@@ -148,6 +152,7 @@ Tudo fica na pasta `data`. Inclua essa pasta no backup do servidor.
 | `public/admin.html` | Painel do marketing |
 | `public/sw.js` | Faz a TV funcionar sem internet |
 | `public/assets/temas.js` | Temas de época: cores, desenhos, mensagens e datas |
+| `public/assets/dicas.js` | Dicas do clima: quando aparecem e o texto padrão |
 | `public/assets/` | Logos, fontes, regras de horário e gerador de QR code |
 | `Dockerfile`, `docker-compose.yml` | Como o projeto roda no servidor |
 

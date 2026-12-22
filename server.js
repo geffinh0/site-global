@@ -9,6 +9,7 @@ const fs = require('fs');
 const path = require('path');
 const Horario = require('./public/assets/horario.js');
 const Temas = require('./public/assets/temas.js');
+const Dicas = require('./public/assets/dicas.js');
 const os = require('os');
 const { spawn, spawnSync, execFile } = require('child_process');
 
@@ -67,12 +68,19 @@ const DEFAULT_DB = {
     newsCustom: [],         // outras fontes: { label, url }
     agendaOn: true,         // página "Agenda cultural" no meio dos vídeos e fotos
     birthdaysOn: true,
+    yearsOn: true,          // tempo de casa
+    welcomeOn: true,        // boas-vindas a quem entrou
+    welcomeDays: 7,         // por quantos dias dar as boas-vindas
+    tipsOn: true,           // dicas conforme o clima
+    tips: {},               // textos trocados no painel: { id: { on, title, text } }
+    tickerSpeed: 'normal',  // rodapé: lenta, normal ou rapida
     agendaEvery: 3,         // a cada X itens entra uma página: agenda, aniversários ou contagem
     agendaSeconds: 18,      // tempo de cada página (3 eventos por página)
     agendaNote: 'Programação sujeita a alteração. Confira em sescsp.org.br',
   },
   events: [],
   birthdays: [],            // { id, name, day: 'MM-DD', sector } (nunca o ano)
+  team: [],                 // { id, name, start: 'YYYY-MM-DD', sector }: tempo de casa e boas-vindas
   countdowns: [],           // { id, title, date, from, link }
   ticker: [],               // recados no rodapé: { id, text, start, end } (datas opcionais)
   themes: [],               // temas de época agendados: { id, theme, start, end, greet, title, text }
@@ -323,6 +331,45 @@ function birthdaysNow(today) {
   }).sort((a, b) => a.date.localeCompare(b.date) || a.name.localeCompare(b.name));
   return { today: list.filter((p) => p.date === today), month: list };
 }
+// equipe: a mesma planilha serve para o tempo de casa e para as boas-vindas
+const TEAM_COLS = [
+  ['name', 'nome', ['colaborador', 'funcionario'], 60],
+  ['start', 'entrada', ['data de entrada', 'admissao', 'data de admissao', 'inicio', 'data'], 0],
+  ['sector', 'setor', ['area', 'departamento', 'unidade'], 50],
+];
+function teamPerson(name, rawStart, sector, today) { // devolve a pessoa ou { why }
+  name = String(name || '').trim().slice(0, 60); rawStart = String(rawStart || '').trim();
+  if (!name) return { why: 'sem nome' };
+  if (!rawStart) return { why: 'sem a data de entrada' };
+  // o ano é obrigatório: sem ele não dá para contar o tempo de casa
+  const start = /\d.*\D(\d{4}|\d{2})\b.*$|^\d{4}\D/.test(rawStart) && plain(rawStart).split(' ').length >= 3 ? parseDate(rawStart, today) : null;
+  if (!start) return { why: `data não entendida: "${rawStart.slice(0, 20)}" (use dia/mês/ano)` };
+  if (start < '1950-01-01' || start > addDays(today, 366)) return { why: 'confira o ano da entrada' };
+  return { person: { id: newId(), name, start, sector: String(sector || '').trim().slice(0, 50) } };
+}
+function parseTeam(buf, today) {
+  const people = [], problems = [], seen = new Set();
+  for (const { line, get } of readSheet(buf, TEAM_COLS, (at) => at.name >= 0 && at.start >= 0)) {
+    if (/^exemplo\b/.test(plain(get('name')))) continue;
+    const { person, why } = teamPerson(get('name'), get('start'), get('sector'), today);
+    const key = person && plain(person.name) + person.start + plain(person.sector);
+    if (why || seen.has(key)) { problems.push({ line, title: get('name').slice(0, 60), why: why || 'repetido na planilha' }); continue; }
+    seen.add(key); people.push(person);
+  }
+  return { people, problems };
+}
+// só saem para a TV os recém-chegados e quem completa anos de casa neste mês
+function teamNow(today) {
+  const { yearsOn, welcomeOn, welcomeDays } = db.config, [year, month] = today.split('-');
+  const hello = !welcomeOn ? [] : db.team.filter((p) => p.start <= addDays(today, 3) && addDays(p.start, welcomeDays) > today)
+    .map((p) => ({ name: p.name, sector: p.sector, date: p.start, until: addDays(p.start, welcomeDays - 1) }));
+  const years = !yearsOn ? [] : db.team.filter((p) => p.start.slice(5, 7) === month && p.start.slice(0, 4) < year).map((p) => {
+    const date = year + p.start.slice(4);
+    return { name: p.name, sector: p.sector, years: year - p.start.slice(0, 4), date: isDate(date) ? date : `${year}-02-28` };
+  });
+  const order = (a, b) => a.date.localeCompare(b.date) || a.name.localeCompare(b.name);
+  return { hello: hello.sort(order), years: years.sort(order) };
+}
 const daysTo = (date, today) => Math.round((Date.parse(date) - Date.parse(today)) / 86400000);
 const countdownsNow = (today) => db.countdowns
   .map(({ title, date, from, link }) => ({ title, date, link, from, days: daysTo(date, today) }))
@@ -402,11 +449,13 @@ function fetchWeather() {
     u.searchParams.set('latitude', latitude);
     u.searchParams.set('longitude', longitude);
     u.searchParams.set('timezone', timezone);
-    u.searchParams.set('current', 'temperature_2m,apparent_temperature,relative_humidity_2m,weather_code,wind_speed_10m,is_day');
+    u.searchParams.set('current', 'temperature_2m,apparent_temperature,relative_humidity_2m,weather_code,wind_speed_10m,is_day,uv_index');
     u.searchParams.set('daily', 'weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max');
     u.searchParams.set('forecast_days', '5');
     const j = await getJson(u);
     return {
+      at: Date.now(),
+      uv: j.current.uv_index,
       temp: j.current.temperature_2m,
       feels: j.current.apparent_temperature,
       humidity: j.current.relative_humidity_2m,
@@ -536,6 +585,7 @@ app.get('/api/state', (req, res) => {
     soon: db.videos.filter((v) => !isLive(v, today) && v.start > today && isLive(v, v.start) && v.start <= addDays(today, 3)).map(forTv),
     events: db.config.agendaOn ? currentEvents(today) : [],
     birthdays: db.config.birthdaysOn ? birthdaysNow(today) : { today: [], month: [] },
+    team: teamNow(today),
     countdowns: countdownsNow(today),
     ticker: upcoming(db.ticker, today),
     themes: upcoming(db.themes, today),
@@ -615,6 +665,7 @@ app.get('/api/admin/data', requireAdmin, (req, res) => {
     notices: db.notices,
     events: sortEvents(db.events, today),
     birthdays: [...db.birthdays].sort((a, b) => a.day.localeCompare(b.day) || a.name.localeCompare(b.name)),
+    team: [...db.team].sort((a, b) => b.start.localeCompare(a.start) || a.name.localeCompare(b.name)),
     countdowns: db.countdowns,
     ticker: db.ticker,
     themes: db.themes,
@@ -740,6 +791,7 @@ app.post('/api/admin/play-now', requireAdmin, (req, res) => {
     const why = {
       agenda: !db.config.agendaOn ? 'A agenda está desligada. Ligue e salve primeiro.' : !currentEvents(today).length && 'Nenhum evento em cartaz',
       birthdays: !db.config.birthdaysOn ? 'Os aniversários estão desligados.' : !b.month.length && 'Ninguém da lista faz aniversário este mês',
+      team: !Object.values(teamNow(today)).some((l) => l.some((p) => p.years || p.date <= today)) && 'Ninguém para mostrar: nem recém-chegados, nem tempo de casa neste mês',
       countdown: !countdownsNow(today).length && 'Nenhuma contagem para mostrar hoje',
     }[page];
     if (why !== false) return res.status(400).json({ error: why || 'Página desconhecida' });
@@ -771,7 +823,15 @@ app.put('/api/admin/config', requireAdmin, (req, res) => {
     c.newsCustom = b.newsCustom.slice(0, 10).map((n) => ({ url: cleanLink(n?.url), label: String(n?.label || '').trim().slice(0, 30) }))
       .filter((n) => n.url).map((n) => ({ ...n, label: n.label || new URL(n.url).hostname.replace(/^www\./, '') }));
   }
-  if (typeof b.birthdaysOn === 'boolean') c.birthdaysOn = b.birthdaysOn;
+  for (const k of ['birthdaysOn', 'yearsOn', 'welcomeOn', 'tipsOn']) if (typeof b[k] === 'boolean') c[k] = b[k];
+  if (b.welcomeDays !== undefined) c.welcomeDays = Math.round(num(b.welcomeDays, 1, 60, c.welcomeDays));
+  if (['lenta', 'normal', 'rapida'].includes(b.tickerSpeed)) c.tickerSpeed = b.tickerSpeed;
+  if (b.tips && typeof b.tips === 'object') {
+    c.tips = Object.fromEntries(Dicas.list.filter((t) => b.tips[t.id]).map((t) => {
+      const x = b.tips[t.id], text = (v, max, def) => String(v ?? '').trim().slice(0, max) || def; // em branco volta ao texto padrão
+      return [t.id, { on: x.on !== false, title: text(x.title, 60, t.title), text: text(x.text, 220, t.text) }];
+    }));
+  }
   if (typeof b.agendaOn === 'boolean') c.agendaOn = b.agendaOn;
   if (b.agendaEvery !== undefined) c.agendaEvery = Math.round(num(b.agendaEvery, 1, 50, c.agendaEvery));
   if (b.agendaSeconds !== undefined) c.agendaSeconds = Math.round(num(b.agendaSeconds, 5, 120, c.agendaSeconds));
@@ -842,6 +902,41 @@ app.delete('/api/admin/aniversarios/:id', requireAdmin, (req, res) => {
   saveDb();
   res.json({ ok: true });
 });
+
+// equipe (tempo de casa e boas-vindas)
+const TEAM_EXAMPLES = [
+  { name: 'Exemplo: Ana Souza', start: '15/03/2019', sector: 'Marketing' },
+  { name: 'Exemplo: Bruno Lima', start: '05/01/2027', sector: 'Recursos Humanos' },
+];
+app.get('/api/admin/equipe/modelo', requireAdmin, (req, res) => sendCsv(res, 'modelo-equipe.csv', TEAM_EXAMPLES, TEAM_COLS));
+app.get('/api/admin/equipe/planilha', requireAdmin, (req, res) =>
+  sendCsv(res, 'equipe.csv', db.team.map((p) => ({ ...p, start: p.start.split('-').reverse().join('/') })), TEAM_COLS));
+app.post('/api/admin/equipe', requireAdmin, express.raw({ type: () => true, limit: '2mb' }), (req, res) => {
+  let out;
+  try { out = parseTeam(Buffer.isBuffer(req.body) ? req.body : Buffer.alloc(0), todayIn(db.config.timezone)); }
+  catch (err) { return res.status(400).json({ error: err.message }); }
+  if (!out.people.length) return res.status(400).json({ error: 'Nenhuma pessoa válida na planilha. A lista atual não mudou.', problems: out.problems });
+  if (out.people.length > 3000) return res.status(400).json({ error: 'A lista aceita até 3000 pessoas.' });
+  db.team = out.people;
+  saveDb();
+  res.json({ added: out.people.length, problems: out.problems });
+});
+app.post('/api/admin/equipe/pessoa', requireAdmin, (req, res) => {
+  const { person, why } = teamPerson(req.body?.name, req.body?.start, req.body?.sector, todayIn(db.config.timezone));
+  if (why) return res.status(400).json({ error: why[0].toUpperCase() + why.slice(1) });
+  if (db.team.length >= 3000) return res.status(400).json({ error: 'A lista aceita até 3000 pessoas.' });
+  db.team.push(person);
+  saveDb();
+  res.json(person);
+});
+app.delete('/api/admin/equipe/:id', requireAdmin, (req, res) => {
+  const all = req.params.id === 'todos', n = db.team.length;
+  db.team = all ? [] : db.team.filter((p) => p.id !== req.params.id);
+  if (!all && db.team.length === n) return res.status(404).json({ error: 'Pessoa não encontrada' });
+  saveDb();
+  res.json({ ok: true });
+});
+
 app.put('/api/admin/contagens', requireAdmin, (req, res) => {
   const out = [];
   for (const c of (Array.isArray(req.body) ? req.body : []).slice(0, 20)) {
@@ -908,6 +1003,7 @@ app.put('/api/admin/fixar', requireAdmin, (req, res) => {
     countdown: !db.countdowns.some((c) => c.id === id && c.date >= first) && 'Esta contagem já terá acabado',
     agenda: !db.config.agendaOn ? 'A agenda está desligada' : !db.events.some((e) => e.end >= first) && 'Nenhum evento em cartaz nesses dias',
     birthdays: !db.config.birthdaysOn ? 'Os aniversários estão desligados' : !db.birthdays.some((p) => p.day.startsWith(first.slice(5, 7))) && 'Ninguém da lista faz aniversário nesse mês',
+    team: !Object.values(teamNow(first)).some((l) => l.length) && 'Ninguém para mostrar nesses dias',
     theme: !db.themes.some((t) => t.start <= until && t.end >= first) && 'Nenhum tema agendado para esses dias',
   }[what];
   if (why !== false) return res.status(400).json({ error: why || 'Escolha o que fixar' });

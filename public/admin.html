@@ -47,8 +47,8 @@
   .top img { height: 40px; }
   .top .title { font-weight: 600; color: var(--gray-dark); border-left: 1px solid var(--line); padding-left: 20px; white-space: nowrap; }
   .top .spacer { flex: 1; }
-  nav { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; }
-  nav button { flex: none; border: 0; background: none; height: 48px; padding: 0 13px; font-weight: 600; color: var(--gray-dark); cursor: pointer; border-bottom: 3px solid transparent; white-space: nowrap; display: inline-flex; align-items: center; gap: 8px; }
+  nav { display: flex; gap: 2px; overflow-x: auto; scrollbar-width: none; }
+  nav button { flex: none; border: 0; background: none; height: 48px; padding: 0 10px; font-weight: 600; color: var(--gray-dark); cursor: pointer; border-bottom: 3px solid transparent; white-space: nowrap; display: inline-flex; align-items: center; gap: 8px; }
   nav button:hover { color: var(--ink); }
   nav button.on { color: var(--red); border-bottom-color: var(--red); }
   .wrap { padding-top: 32px; padding-bottom: 80px; }
@@ -172,6 +172,7 @@
   .event b { display: block; line-height: 1.35; }
   .event span.d { font-size: 13px; color: var(--gray-dark); }
   .event.p { grid-template-columns: 70px minmax(0, 1fr) auto 38px; }
+  #team .event.p { grid-template-columns: 104px minmax(0, 1fr) auto 38px; }
   .cd { display: grid; grid-template-columns: minmax(0, 2fr) 150px 150px minmax(0, 1.5fr) 38px; gap: 14px; align-items: end; background: #fff; border: 1px solid var(--line); border-radius: 16px; box-shadow: var(--shadow); padding: 16px; }
   .cd .icon-btn { margin-bottom: 3px; }
   #countdowns { display: grid; gap: 12px; }
@@ -210,6 +211,7 @@
   /* ---------- rodapé, temas e fixar */
   .pinbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; background: #FFF3D9; border: 1px solid #F0D49A; border-radius: 14px; padding: 10px 12px 10px 18px; margin-bottom: 24px; font-weight: 500; }
   .side-grid { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 24px; align-items: start; }
+  .side-grid > div.side { position: sticky; top: 144px; }
   .side-grid form { display: grid; gap: 16px; }
   .side-grid .tvframe { width: 260px; margin: 0 auto; padding: 10px; border-radius: 18px; }
   .side-grid h3.gap { margin: 28px 0 12px; }
@@ -218,6 +220,19 @@
   .footview .preview iframe { top: auto; bottom: 0; transform-origin: 0 100%; }
   #notes { display: grid; gap: 12px; }
   .cd.note { grid-template-columns: minmax(0, 1fr) 150px 150px 38px; }
+  .speed { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 20px; }
+  .speed b { margin-right: 6px; } .speed small { color: var(--gray-dark); font-size: 13px; margin-left: 6px; }
+  .speed input { position: absolute; opacity: 0; pointer-events: none; }
+  .speed span { display: grid; place-items: center; min-height: 40px; padding: 0 18px; border: 1px solid #D5DADD; border-radius: 20px; background: #fff; font-weight: 600; font-size: 14px; cursor: pointer; }
+  .speed input:checked + span { background: var(--red); border-color: var(--red); color: #fff; }
+  .speed input:focus-visible + span { outline: 3px solid rgba(239,41,42,.45); outline-offset: 2px; }
+  .tip { display: grid; grid-template-columns: 52px minmax(0, 1fr); gap: 16px; background: #fff; border: 1px solid var(--line); border-radius: 16px; padding: 16px; margin-top: 12px; box-shadow: var(--shadow); }
+  .tip.on { border-color: var(--red); }
+  .tip .tl { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .tip .tl .check { margin-left: auto; min-height: 0; }
+  .tip .tl small { color: var(--gray-dark); font-size: 13px; }
+  .tip .in2 { display: grid; gap: 10px; margin-top: 12px; }
+  .tip textarea { min-height: 70px; }
   .th-cat { display: grid; grid-template-columns: repeat(auto-fill, minmax(148px, 1fr)); gap: 12px; }
   .th-card { border: 1px solid var(--line); background: #fff; border-radius: 14px; padding: 0 0 12px; overflow: hidden; cursor: pointer; text-align: center; box-shadow: var(--shadow); display: grid; gap: 2px; align-content: start; }
   .th-card:hover { border-color: var(--gray); }
@@ -250,7 +265,7 @@
   @media (max-width: 960px) {
     .videos-grid, .cfg, .pv-grid { grid-template-columns: minmax(0, 1fr); }
     .upload { position: static; }
-    .side-grid { grid-template-columns: minmax(0, 1fr); }
+    .side-grid { grid-template-columns: minmax(0, 1fr); } .side-grid > div.side { position: static; }
     .tvframe { margin: 0 auto; }
   }
   @media (max-width: 760px) {
@@ -262,7 +277,7 @@
     .vid video, .vid img, .vid .thumb { width: 88px; height: 110px; }
     .cd, .cd.note { grid-template-columns: minmax(0, 1fr); }
     .th-row { grid-template-columns: 48px minmax(0, 1fr) 38px; } .th-row .pill { grid-column: 2; justify-self: start; } .th-row .icon-btn { grid-column: 3; grid-row: 1; }
-    .event, .event.p { grid-template-columns: minmax(0, 1fr) auto; gap: 6px 12px; }
+    .event, .event.p, #team .event.p { grid-template-columns: minmax(0, 1fr) auto; gap: 6px 12px; }
     .event .when { grid-column: 1; } .event .pill { grid-column: 1; justify-self: start; } .event .icon-btn { grid-column: 2; grid-row: 1 / 3; }
     .notice-ed { grid-template-columns: minmax(0, 1fr); }
     .notice-ed .mini { display: none; }
@@ -307,6 +322,7 @@
       <button data-tab="videos" class="on">Vídeos e fotos</button>
       <button data-tab="agenda">Agenda cultural</button>
       <button data-tab="niver">Aniversários</button>
+      <button data-tab="equipe">Equipe</button>
       <button data-tab="contagem">Contagem</button>
       <button data-tab="avisos">Avisos e dicas</button>
       <button data-tab="rodape">Rodapé</button>
@@ -367,6 +383,19 @@
       <div class="bottom-bar">
         <button class="btn ghost" id="add-notice"><svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Adicionar cartão</button>
         <button class="btn" id="save-notices">Salvar avisos</button>
+      </div>
+
+      <div class="head" style="margin-top:44px">
+        <h2>Dicas conforme o clima</h2>
+        <p class="sub">Entram sozinhas no meio dos vídeos quando o tempo na sua cidade pede, e saem quando muda. Você pode trocar os textos.</p>
+      </div>
+      <div class="side-grid">
+        <div>
+          <label class="check"><input type="checkbox" id="tips-on"> Mostrar dicas do clima na TV</label>
+          <div id="tips"></div>
+          <div class="bottom-bar" style="justify-content:flex-end"><button class="btn" id="save-tips" type="button">Salvar dicas</button></div>
+        </div>
+        <div class="side"><div class="tvframe"><div class="preview"><iframe data-tv title="Prévia da dica"></iframe></div></div></div>
       </div>
     </div>
 
@@ -451,6 +480,48 @@
       </div>
     </div>
 
+    <!-- EQUIPE -->
+    <div data-pane="equipe" hidden>
+      <div class="head">
+        <h2>Tempo de casa e boas-vindas</h2>
+        <p class="sub">A TV recebe quem acabou de entrar e comemora os anos de casa de cada pessoa. Uma lista só serve para os dois.</p>
+      </div>
+      <div class="videos-grid">
+        <div class="side">
+          <form class="panel" id="tm-form">
+            <h3>Adicionar uma pessoa</h3>
+            <label class="f">Nome<input type="text" id="tm-name" maxlength="60" required></label>
+            <div class="f"><label for="tm-start">Data de entrada</label><span id="tm-start-box"></span></div>
+            <label class="f">Setor (opcional)<input type="text" id="tm-sector" maxlength="50"></label>
+            <button class="btn" type="submit">Adicionar</button>
+          </form>
+          <div class="panel">
+            <h3>O que mostrar</h3>
+            <label class="check"><input type="checkbox" id="tm-welcome"> Boas-vindas a quem entrou</label>
+            <label class="f">Por quantos dias dar as boas-vindas<input type="number" id="tm-days" min="1" max="60"></label>
+            <label class="check"><input type="checkbox" id="tm-years"> Tempo de casa: no dia e na lista do mês</label>
+          </div>
+          <div class="panel">
+            <h3>Enviar uma lista</h3>
+            <p class="hint" style="margin:0">Preencha <b>nome</b>, <b>entrada</b> (15/03/2019) e <b>setor</b>, salve como <b>CSV</b> e envie. A planilha nova substitui a lista inteira. Inclua só quem concordou em aparecer.</p>
+            <a class="btn ghost" href="/api/admin/equipe/modelo"><svg class="i" viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>Baixar modelo</a>
+            <button class="btn ghost" id="tm-send" type="button">Enviar planilha (CSV)</button>
+            <input type="file" id="tm-file" accept=".csv,text/csv" hidden>
+            <div class="problems" id="tm-problems" role="status" hidden></div>
+          </div>
+        </div>
+        <div>
+          <div class="list-head" style="align-items:center;flex-wrap:wrap"><div><h3 style="margin:0">Pessoas</h3><span class="count" id="tm-count"></span></div>
+            <div class="list-acts">
+              <button class="btn ghost sm" id="tm-clear" type="button">Apagar lista</button>
+              <a class="btn ghost sm" id="tm-export" href="/api/admin/equipe/planilha">Baixar lista atual</a>
+              <button class="btn sm" id="tm-now" type="button">Mostrar agora</button>
+            </div></div>
+          <div id="team"></div>
+        </div>
+      </div>
+    </div>
+
     <!-- CONTAGEM -->
     <div data-pane="contagem" hidden>
       <div class="head">
@@ -494,9 +565,9 @@
 
         <div class="panel">
           <h3>Páginas no meio dos vídeos</h3>
-          <p class="hint">Agenda, aniversários e contagem se revezam: entra uma por vez.</p>
+          <p class="hint">Agenda, aniversários, equipe, contagem, dicas do clima e mensagem do tema se revezam: entra uma por vez.</p>
           <label class="f">Mostrar uma página a cada quantos vídeos ou fotos<input type="number" id="c-every" min="1" max="50"></label>
-          <label class="f">Tempo dos avisos, aniversários e contagem (segundos)<input type="number" id="c-slide" min="4" max="120"></label>
+          <label class="f">Tempo de cada página e aviso, menos a agenda (segundos)<input type="number" id="c-slide" min="4" max="120"></label>
         </div>
 
         <div class="panel">
@@ -508,7 +579,6 @@
       <div class="save-row"><button class="btn" id="save-config">Salvar configurações</button></div>
     </div>
 
-    <!-- PRÉVIA -->
     <!-- RODAPÉ -->
     <div data-pane="rodape" hidden>
       <div class="head">
@@ -516,6 +586,11 @@
         <p class="sub">Frases curtas que correm na faixa de baixo da TV, junto com as notícias. As datas são opcionais: sem elas, o recado fica até você excluir.</p>
       </div>
       <div class="footview"><div class="preview"><iframe data-tv title="Prévia do rodapé"></iframe></div></div>
+      <div class="speed" role="radiogroup" aria-label="Velocidade do rodapé"><b>Velocidade</b>
+        <label><input type="radio" name="speed" value="lenta"><span>Lenta</span></label>
+        <label><input type="radio" name="speed" value="normal"><span>Normal</span></label>
+        <label><input type="radio" name="speed" value="rapida"><span>Rápida</span></label>
+        <small>Vale para os recados e as notícias.</small></div>
       <div id="notes"></div>
       <div class="bottom-bar">
         <button class="btn ghost" id="add-note" type="button"><svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Adicionar recado</button>
@@ -574,6 +649,7 @@
       </div>
     </div>
 
+    <!-- PRÉVIA -->
     <div data-pane="previa" hidden>
       <div class="head">
         <h2>Prévia</h2>
@@ -595,6 +671,7 @@
 <div id="toast" role="status"></div>
 
 <script src="/assets/temas.js"></script>
+<script src="/assets/dicas.js"></script>
 <script>
 (() => {
   const $ = (id) => document.getElementById(id);
@@ -677,7 +754,7 @@
     try { data = await api('GET', '/api/admin/data'); } catch { return; }
     $('login').hidden = true; $('app').hidden = false;
     renderVideos(); renderNotices(); renderConfig(); renderAgenda(); renderAgendaConfig(); renderPeople(); renderCountdowns();
-    renderNotes(); renderThemes(); renderPin();
+    renderNotes(); renderThemes(); renderPin(); renderTeam(); renderTips();
   }
   async function refresh() { data = await api('GET', '/api/admin/data'); renderVideos(); renderPin(); }
 
@@ -693,12 +770,13 @@
       if (p.hidden) tv.removeAttribute('src'); else if (!tv.getAttribute('src')) { tv.onload = () => { lastDraft = ''; showDraft(); }; tv.src = '/tv'; }
     });
     if (name === 'fixar') renderPin();
+    if (name === 'avisos') loadTipNow();
     fitPreview();
   }
   document.querySelectorAll('nav button').forEach((b) => b.onclick = () => openTab(b.dataset.tab));
   function fitPreview() { document.querySelectorAll('.preview').forEach((p) => { if (p.clientWidth) p.firstElementChild.style.transform = `scale(${p.clientWidth / 1080})`; }); }
   // manda para a prévia o que está sendo montado, antes de salvar
-  const drafts = { rodape: () => ({ ticker: noteDraft() }), temas: () => themeDraft(), fixar: () => pinDraft() };
+  const drafts = { rodape: () => ({ ticker: noteDraft(), speed: document.querySelector('[name=speed]:checked')?.value }), avisos: () => tipDraft(), temas: () => themeDraft(), fixar: () => pinDraft() };
   let draftTimer = null, lastDraft = '';
   function showDraft() {
     clearTimeout(draftTimer);
@@ -1052,6 +1130,77 @@
     try { await api('DELETE', '/api/admin/aniversarios/' + b.closest('.event').dataset.id); await reloadPeople(); toast('Pessoa excluída'); } catch (err) { toast(err.message, true); }
   };
 
+  // ------------------------------------------------ equipe: tempo de casa e boas-vindas
+  $('tm-start-box').outerHTML = dateField('', 'id="tm-start"');
+  function renderTeam() {
+    const list = data.team, n = list.length, c = data.config, t = data.today;
+    $('tm-welcome').checked = c.welcomeOn; $('tm-years').checked = c.yearsOn; $('tm-days').value = c.welcomeDays;
+    $('tm-count').textContent = n ? `${n} pessoa${n > 1 ? 's' : ''}` : '';
+    $('tm-export').hidden = $('tm-clear').hidden = !n; $('tm-now').disabled = !n;
+    const info = (p) => {
+      if (p.start > t) return ['Vai entrar', '<span class="pill wait">Agendado</span>'];
+      const last = new Date(Date.parse(p.start) + (c.welcomeDays - 1) * 86400000).toISOString().slice(0, 10);
+      if (last >= t) return [`Boas-vindas até ${br(last)}`, c.welcomeOn ? '<span class="pill live">Na TV</span>' : '<span class="pill off">Desligado</span>'];
+      const y = t.slice(0, 4) - p.start.slice(0, 4), month = p.start.slice(5, 7) === t.slice(5, 7) && y > 0;
+      const done = y - (p.start.slice(5) > t.slice(5) ? 1 : 0), years = month ? y : done;
+      return [years > 0 ? `${month && y > done ? 'Completa ' : ''}${years} ano${years > 1 ? 's' : ''}` : 'Menos de 1 ano', month ? (c.yearsOn ? '<span class="pill live">Este mês</span>' : '<span class="pill off">Desligado</span>') : '<span></span>'];
+    };
+    $('team').innerHTML = !n ? `<div class="empty"><div class="ic">${I.cal}</div><b>Nenhuma pessoa ainda</b><span>Adicione uma por vez ou envie a planilha.</span></div>`
+      : `<div class="events">${list.map((p) => { const [txt, pill] = info(p); return `<div class="event p" data-id="${esc(p.id)}"><div class="when">${br(p.start)}</div>
+          <div><b>${esc(p.name)}</b><span class="d">${esc([p.sector, txt].filter(Boolean).join(' · '))}</span></div>${pill}
+          <button class="icon-btn danger" title="Excluir" aria-label="Excluir ${esc(p.name)}">${I.del}</button></div>`; }).join('')}</div>`;
+  }
+  const reloadTeam = async () => { data = await api('GET', '/api/admin/data'); renderTeam(); renderPin(); };
+  sheetUpload('tm', () => '/api/admin/equipe', async (j) => { toast(`${j.added} pessoa${j.added === 1 ? '' : 's'} na lista`); await reloadTeam(); });
+  $('tm-form').onsubmit = async (e) => {
+    e.preventDefault();
+    try {
+      await api('POST', '/api/admin/equipe/pessoa', { name: $('tm-name').value, start: br(readDate($('tm-start').value) || ''), sector: $('tm-sector').value });
+      $('tm-name').value = $('tm-start').value = $('tm-sector').value = ''; $('tm-name').focus();
+      await reloadTeam(); toast('Pessoa adicionada');
+    } catch (err) { toast(err.message, true); }
+  };
+  for (const [id, k] of [['tm-welcome', 'welcomeOn'], ['tm-years', 'yearsOn'], ['tm-days', 'welcomeDays']]) $(id).onchange = async (e) => {
+    const r = await put('config', { [k]: e.target.type === 'checkbox' ? e.target.checked : e.target.value }); if (r) { data.config = r; renderTeam(); toast('Salvo'); }
+  };
+  $('tm-now').onclick = showNow('team');
+  $('tm-clear').onclick = async () => {
+    if (!confirm('Apagar a lista inteira da equipe?')) return;
+    try { await api('DELETE', '/api/admin/equipe/todos'); await reloadTeam(); toast('Lista apagada'); } catch (err) { toast(err.message, true); }
+  };
+  $('team').onclick = async (e) => {
+    const b = e.target.closest('.icon-btn'); if (!b) return;
+    try { await api('DELETE', '/api/admin/equipe/' + b.closest('.event').dataset.id); await reloadTeam(); toast('Pessoa excluída'); } catch (err) { toast(err.message, true); }
+  };
+
+  // ------------------------------------------------ dicas conforme o clima
+  let tips = [], tipId = Dicas.list[0].id, tipNow = null; // tipNow: as que valem com o clima deste momento
+  function renderTips() {
+    tips = Dicas.merged(data.config.tips); $('tips-on').checked = data.config.tipsOn;
+    $('tips').innerHTML = tips.map((t) => `<div class="tip" data-id="${t.id}">${Dicas.svg(t.id, 52)}<div>
+      <div class="tl"><b>${t.name}</b><small>${t.when}</small><span class="pill live" hidden>Agora</span><label class="check"><input type="checkbox" data-f="on" ${t.on ? 'checked' : ''}> Usar</label></div>
+      <div class="in2"><input type="text" data-f="title" maxlength="60" value="${esc(t.title)}" aria-label="Título da dica de ${t.name}"><textarea data-f="text" maxlength="220" aria-label="Texto da dica de ${t.name}">${esc(t.text)}</textarea></div></div></div>`).join('');
+    markTips();
+  }
+  function markTips() {
+    document.querySelectorAll('.tip').forEach((el) => { el.classList.toggle('on', el.dataset.id === tipId); el.querySelector('.pill').hidden = !tipNow?.includes(el.dataset.id); });
+    showDraft();
+  }
+  async function loadTipNow() {
+    try { const { weather } = await (await fetch('/api/info')).json(); tipNow = Dicas.active(weather, {}, Date.now()).map((t) => t.id); if (tipNow.length) tipId = tipNow[0]; markTips(); } catch {}
+  }
+  const tipDraft = () => { const { id, title, text } = tips.find((t) => t.id === tipId); return { pin: { what: 'tip', id, start: data.today, until: data.today, item: { id, title, text } } }; };
+  for (const ev of ['focusin', 'click', 'input', 'change']) $('tips').addEventListener(ev, (e) => {
+    const el = e.target.closest('.tip'), f = e.target.dataset.f; if (!el) return;
+    if (f && (ev === 'input' || ev === 'change')) tips.find((t) => t.id === el.dataset.id)[f] = f === 'on' ? e.target.checked : e.target.value;
+    tipId = el.dataset.id; markTips();
+  });
+  $('tips-on').onchange = async (e) => { const r = await put('config', { tipsOn: e.target.checked }); if (r) { data.config = r; toast('Salvo'); } };
+  $('save-tips').onclick = async () => {
+    const r = await put('config', { tips: Object.fromEntries(tips.map(({ id, on, title, text }) => [id, { on, title, text }])) });
+    if (r) { data.config = r; renderTips(); toast('Dicas salvas'); }
+  };
+
   // ------------------------------------------------ contagem regressiva
   let counts = [];
   function renderCountdowns(fromData = true) {
@@ -1092,6 +1241,7 @@
           <div class="f"><label for="nt-s${i}">Começa em (opcional)</label>${dateField('', `id="nt-s${i}" data-f="start"`)}</div>
           <div class="f"><label for="nt-e${i}">Termina em (opcional)</label>${dateField('', `id="nt-e${i}" data-f="end"`)}</div>
           <button class="icon-btn danger" type="button" title="Excluir" aria-label="Excluir recado">${I.del}</button></div>`).join('');
+    const sp = document.querySelector(`[name=speed][value=${data.config.tickerSpeed}]`); if (sp) sp.checked = true;
     notes.forEach((n, i) => { $('nt-s' + i).value = n.start; $('nt-e' + i).value = n.end; });
     showDraft();
   }
@@ -1105,6 +1255,10 @@
     const b = e.target.closest('.icon-btn'); if (!b) return;
     notes.splice(b.closest('.cd').dataset.i, 1); renderNotes(false); toast('Clique em Salvar para confirmar');
   });
+  document.querySelector('.speed').onchange = async (e) => {
+    showDraft();
+    const r = await put('config', { tickerSpeed: e.target.value }); if (r) { data.config = r; toast('Velocidade salva'); }
+  };
   $('add-note').onclick = () => { notes.push({ text: '', start: '', end: '' }); renderNotes(false); $('notes').lastElementChild.querySelector('input').focus(); };
   $('save-notes').onclick = async () => {
     const list = notes.map((n) => ({ ...n, start: readDate(n.start), end: readDate(n.end) }));
@@ -1178,7 +1332,7 @@
   function pinOptions() {
     const month = data.birthdays.length && data.config.birthdaysOn, agenda = data.config.agendaOn && data.events.length;
     return [
-      ['Páginas', [...(month ? [['birthdays', 'Aniversariantes do mês']] : []), ...(agenda ? [['agenda', 'Agenda cultural']] : []), ...(data.themes.length ? [['theme', 'Mensagem do tema de época']] : []),
+      ['Páginas', [...(month ? [['birthdays', 'Aniversariantes do mês']] : []), ...(data.team.length ? [['team', 'Tempo de casa e boas-vindas']] : []), ...(agenda ? [['agenda', 'Agenda cultural']] : []), ...(data.themes.length ? [['theme', 'Mensagem do tema de época']] : []),
         ...data.countdowns.filter((c) => c.date >= data.today).map((c) => ['countdown:' + c.id, 'Contagem: ' + c.title])]],
       ['Vídeos e fotos', data.videos.filter((v) => !v.status || v.status === 'ready').map((v) => ['video:' + v.id, v.title])],
       ['Avisos e dicas', data.notices.map((n) => ['card:' + n.id, n.title || n.text])],
