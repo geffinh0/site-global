@@ -10,7 +10,7 @@ const path = require('path');
 const os = require('os');
 const { spawn, spawnSync, execFile } = require('child_process');
 
-// Mensagens com data e hora (no serviço do Windows elas vão para a pasta logs)
+// Mensagens com data e hora
 for (const k of ['log', 'warn', 'error']) {
   const orig = console[k].bind(console);
   console[k] = (...a) => {
@@ -19,16 +19,8 @@ for (const k of ['log', 'warn', 'error']) {
   };
 }
 
-// Lê configuracao.txt (linhas NOME=valor) se existir, para quem não usa variáveis de ambiente
-try {
-  for (const line of fs.readFileSync(path.join(__dirname, 'configuracao.txt'), 'utf8').split(/\r?\n/)) {
-    const m = line.match(/^\s*([A-Z_]+)\s*=\s*(.*?)\s*$/);
-    if (m && !process.env[m[1]]) process.env[m[1]] = m[2];
-  }
-} catch {}
-
 const PORT = process.env.PORT || 3000;
-const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || 'globalcare';
+const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD;
 const DATA_DIR = process.env.DATA_DIR || path.join(__dirname, 'data');
 const UPLOAD_DIR = path.join(DATA_DIR, 'uploads');     // vídeos prontos (convertidos)
 const INCOMING_DIR = path.join(DATA_DIR, 'incoming');  // envios esperando conversão
@@ -52,8 +44,9 @@ const FFMPEG = (() => {
   return null;
 })();
 
-if (!process.env.ADMIN_PASSWORD) {
-  console.warn('[aviso] ADMIN_PASSWORD não definida: usando a senha padrão "globalcare". Troque antes de colocar no ar.');
+if (!ADMIN_PASSWORD) {
+  console.error('Defina a senha do painel na variável ADMIN_PASSWORD.');
+  process.exit(1);
 }
 
 // ---------------------------------------------------------------- banco (JSON)
@@ -87,7 +80,7 @@ const DEFAULT_DB = {
   ],
 };
 
-// Fontes prontas de notícias. O antigo "g1 Ciência e Saúde" parou em 2024 e virou dois feeds.
+// Fontes prontas de notícias
 const NEWS_SOURCES = [
   { id: 'saude-sp', name: 'Governo de SP · Saúde', label: 'Governo de SP', urls: ['https://www.agenciasp.sp.gov.br/tag/saude/feed/'] },
   { id: 'ministerio', name: 'Ministério da Saúde', label: 'Ministério da Saúde', urls: ['https://www.gov.br/saude/pt-br/assuntos/noticias/noticias/RSS'] },
@@ -97,6 +90,7 @@ const NEWS_SOURCES = [
   { id: 'g1', name: 'g1 · Brasil', label: 'g1', urls: ['https://g1.globo.com/rss/g1/'] },
   { id: 'agencia-brasil', name: 'Agência Brasil', label: 'Agência Brasil', urls: ['https://agenciabrasil.ebc.com.br/rss/ultimasnoticias/feed.xml'] },
 ];
+
 // versões antigas guardavam uma fonte só (newsUrl + newsLabel)
 function migrateNews(c) {
   if (!c || c.newsUrl === undefined || c.newsSources) return c;
@@ -118,13 +112,7 @@ function saveDb() {
   db.version = (db.version || 0) + 1;
   const tmp = DB_FILE + '.tmp';
   fs.writeFileSync(tmp, JSON.stringify(db, null, 2));
-  for (let i = 0; ; i++) {
-    try { fs.renameSync(tmp, DB_FILE); break; } catch (e) {
-      // no Windows, antivírus ou backup às vezes seguram o arquivo por um instante
-      if (i >= 20 || !['EPERM', 'EBUSY', 'EACCES'].includes(e.code)) throw e;
-      Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 100);
-    }
-  }
+  fs.renameSync(tmp, DB_FILE);
 }
 if (!fs.existsSync(DB_FILE)) saveDb();
 
@@ -908,7 +896,7 @@ function convertPhoto(v) {
     '-vf', "scale='min(1080,iw)':'min(1350,ih)':force_original_aspect_ratio=decrease:flags=lanczos,"
       + 'format=rgba,split[a][b];[a]lutrgb=r=255:g=255:b=255:a=255[w];[w][b]overlay=format=rgb,format=yuvj444p',
     '-frames:v', '1', '-q:v', '2', output,
-  ], { timeout: 60000, windowsHide: true, maxBuffer: 4 * 1024 * 1024 }, (err, out, stderr) => {
+  ], { timeout: 60000, maxBuffer: 4 * 1024 * 1024 }, (err, out, stderr) => {
     photosInProgress.delete(outName);
     if (err) console.warn(`[foto] falhou (${v.title}):`, String(stderr || err.message).split('\n').slice(-4).join(' | '));
     settle(v, outName, !err, 'Arquivo de foto inválido ou corrompido.');
@@ -947,7 +935,7 @@ function runQueue() {
     '-movflags', '+faststart',
     output,
   ];
-  const proc = spawn(FFMPEG, args, { stdio: ['ignore', 'ignore', 'pipe'], windowsHide: true });
+  const proc = spawn(FFMPEG, args, { stdio: ['ignore', 'ignore', 'pipe'] });
   current = { id: v.id, proc, out: outName };
   // prioridade baixa para o servidor não ficar lento durante a conversão
   try { os.setPriority(proc.pid, os.constants.priority.PRIORITY_BELOW_NORMAL); } catch {}
@@ -1033,18 +1021,7 @@ maintenance();
 setInterval(maintenance, 60 * 60 * 1000);
 
 const server = app.listen(PORT, () => {
-  // mostra o endereço deste computador na rede, que é o que a TV deve abrir
-  const ips = Object.values(require('os').networkInterfaces()).flat()
-    .filter((i) => i && i.family === 'IPv4' && !i.internal).map((i) => i.address);
-  const host = ips[0] || 'localhost';
-  console.log('');
-  console.log('  Painel da TV - Grupo Global Care: LIGADO');
-  if (process.stdout.isTTY) console.log('  Não feche esta janela.');
-  console.log('');
-  console.log(`  Abra na TV:          http://${host}:${PORT}/tv`);
-  console.log(`  Painel do marketing: http://${host}:${PORT}/admin`);
-  if (ips.length > 1) console.log(`  (outros endereços deste computador: ${ips.slice(1).join(', ')})`);
-  console.log('');
+  console.log(`Painel da TV no ar: http://localhost:${PORT}/tv e http://localhost:${PORT}/admin`);
 });
 // envios grandes (até 2,5 GB) podem levar bastante tempo: dá até 3 horas por envio
 server.requestTimeout = 3 * 60 * 60 * 1000;

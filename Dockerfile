@@ -1,4 +1,4 @@
-# Imagem do Painel da TV para Linux/VPS. O ffmpeg vem pelo pacote ffmpeg-static (npm).
+# O ffmpeg vem pelo pacote ffmpeg-static (npm)
 FROM node:20-bookworm-slim
 WORKDIR /app
 COPY package.json package-lock.json ./

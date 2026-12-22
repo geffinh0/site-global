@@ -1,89 +1,89 @@
 # Painel de TV · Grupo Global Care
 
-Tela para TV na **vertical** (1080×1920), com relógio, clima, previsão, cotações,
-notícias e uma **área de destaque** onde os vídeos da semana passam em sequência.
-O marketing controla tudo por um painel com senha.
+Tela de TV corporativa na **vertical** (1080×1920) que o marketing controla por um painel na internet.
 
-| Endereço | Para quê |
-|---|---|
-| `/tv` | Abrir no navegador da TV, em tela cheia |
-| `/admin` | Painel do marketing (pede senha) |
+A TV mostra, o tempo todo, relógio, clima, cotação do dólar e do euro e notícias. No centro fica a área de
+destaque, onde passam em sequência os vídeos e as fotos da semana, a agenda cultural, os aniversariantes e as
+contagens regressivas.
 
-## Instalar no servidor Windows (recomendado)
+| Endereço | Quem usa | Para quê |
+| --- | --- | --- |
+| `/tv` | A TV | Tela que fica aberta em tela cheia. Não pede senha |
+| `/admin` | O marketing | Painel com senha para enviar e organizar o conteúdo |
 
-O painel roda como um **serviço do Windows** ("Painel da TV - Global Care", em `services.msc`):
-liga sozinho com o servidor (sem ninguém logado), volta sozinho se cair e grava logs.
+## Como funciona
 
-1. Instale o **Node.js LTS** no servidor (https://nodejs.org), versão 20 ou mais nova.
-2. Descompacte esta pasta num lugar fixo, por exemplo `C:\PainelTV`.
-3. Abra o `configuracao.txt` e **troque a senha**. O instalador não continua com a senha padrão.
-   Para o link ficar sem o `:3000`, troque `PORT=3000` por `PORT=80`
-   (só se nada mais no servidor usar a porta 80, como o IIS).
-4. Dê dois cliques em `instalar-servico.bat` e aceite a permissão de administrador.
-   Ele instala as dependências (precisa de internet), baixa o WinSW (programa que transforma
-   o painel em serviço, conferido pela assinatura), cria o serviço, libera a porta no
-   firewall para a rede interna e mostra os links.
+1. O marketing entra no `/admin` e envia um vídeo ou uma foto, com data de início e fim.
+2. O servidor converte o arquivo para um formato leve e guarda o original.
+3. A TV consulta o servidor a cada 15 segundos e coloca o conteúdo novo no ar sozinha.
+4. Quando a data acaba, o conteúdo sai do ar. Depois de 30 dias, é apagado para liberar espaço.
 
-Para aplicar uma mudança no `configuracao.txt` ou atualizar o painel para uma versão nova:
-substitua os arquivos (sem apagar a pasta `data`) e rode o `instalar-servico.bat` de novo.
+Clima, cotações e notícias são buscados pelo servidor em serviços gratuitos, sem chave de acesso.
+Se um deles falhar, a tela mantém o último valor recebido.
 
-Para remover: `desinstalar-servico.bat`. Os vídeos e configurações ficam na pasta `data`.
+## O que dá para fazer no painel
 
-Logs: pasta `logs` (arquivos `PainelTV-GlobalCare.out.log` e `.err.log`, com data e hora).
+- **Vídeos e fotos:** enviar, ordenar, pausar, excluir e usar "Passar agora". Uma campanha **permanente** passa
+  todo dia, sem olhar as datas.
+- **Agenda cultural:** enviar uma planilha CSV com os eventos. O modelo é baixado no próprio painel, e cada
+  evento sai do ar depois da data final.
+- **Aniversários:** planilha CSV com nome, dia e setor. Aparecem os de hoje e dos próximos 7 dias.
+- **Contagem regressiva:** "Faltam 5 dias para…", com a data que você escolher.
+- **QR code:** vídeos, fotos, eventos e contagens aceitam um link, que vira QR code na tela.
+- **Avisos e dicas:** textos que aparecem quando não há vídeo nem foto no ar.
+- **Configurações:** cidade do clima, fontes de notícias (várias ao mesmo tempo), cotações, tempo de cada página
+  e limpeza automática.
+- **Prévia:** mostra a tela da TV ao vivo.
 
-### Link com o domínio da empresa
+### Formatos aceitos
 
-O TI pode criar no DNS interno um subdomínio (ex.: `tv.suaempresa.com.br`) apontando para
-o IP do servidor. Aí os links ficam `http://tv.suaempresa.com.br/tv` e `.../admin`.
-Para usar HTTPS nesse endereço, é preciso um certificado; veja com o TI quando for validar.
+| Tipo | Formato | Tamanho máximo | O que o servidor faz |
+| --- | --- | --- | --- |
+| Vídeo | MP4 ou MOV | 2,5 GB | Converte para MP4 (H.264) de até 1080×1350 |
+| Foto | JPG, PNG ou WebP | 50 MB | Converte para JPG de até 1080×1350 |
 
-## Rodar sem instalar (teste rápido)
+O formato ideal é o vertical **4:5 (1080×1350)**, o mesmo do feed do Instagram. Outros passam com bordas, e nada é esticado.
 
-1. Instale o **Node.js LTS** em https://nodejs.org (é só avançar no instalador).
-2. Descompacte esta pasta num lugar fixo, por exemplo `C:\PainelTV`.
-3. Abra o `configuracao.txt` e **troque a senha**.
-4. Dê dois cliques em `iniciar-windows.bat`. Na primeira vez ele instala o que falta.
-   Se o Windows perguntar sobre o firewall, clique em **Permitir** (rede privada).
-5. A janela mostra o endereço, algo como `http://192.168.0.15:3000/tv`.
-   Abra esse endereço no navegador da TV.
+## O que precisa para rodar
 
-Esse modo depende da janela ficar aberta: serve para testar. Para deixar rodando de vez,
-use o `instalar-servico.bat`. Não rode os dois ao mesmo tempo (usam a mesma porta).
+**Servidor**
+- Linux com Docker e Docker Compose (Ubuntu 24.04, por exemplo)
+- Sugestão: 2 processadores, 4 GB de memória e 100 GB de disco
+- Um endereço (domínio ou subdomínio) e um proxy com HTTPS, como Caddy ou nginx
+- Saída para a internet, para buscar clima, cotações e notícias
 
-Cuidados:
-- O computador precisa ficar ligado e **sem entrar em suspensão** (Configurações → Energia).
-- Peça ao TI um **IP fixo** para esse computador, senão o endereço da TV pode mudar.
-- A TV e quem usa o painel precisam estar na **mesma rede** da empresa.
-- Faça backup da pasta `data` de vez em quando: é onde ficam os vídeos.
+**TV**
+- Navegador atualizado (o da própria TV ou de um aparelho ligado nela), com a tela na vertical
+- Internet
 
-## Rodar em Linux ou Mac
+O Docker já traz o Node.js 20 e o conversor de vídeo (ffmpeg). Não há banco de dados para instalar.
 
-```bash
-npm install --omit=dev
-npm start
-```
-
-A senha e a porta vêm do `configuracao.txt` ou das variáveis de ambiente
-`ADMIN_PASSWORD`, `PORT`, `DATA_DIR` (pasta dos vídeos, padrão `./data`) e
-`MAX_UPLOAD_MB` (padrão `2560`).
-
-## Ambiente de teste numa VPS com Docker
-
-Para testar e validar com um link público (por exemplo `tv.seunome.duckdns.org`).
+## Instalar
 
 ```bash
+apt update && apt install -y git docker.io docker-compose-v2 caddy
 git clone https://github.com/geffinh0/site-global.git /opt/painel-tv
 cd /opt/painel-tv
-echo "ADMIN_PASSWORD=$(openssl rand -base64 18)" > .env   # anote a senha: cat .env
+echo "ADMIN_PASSWORD=$(openssl rand -hex 12)" > .env
 mkdir -p data && chown 1000:1000 data
 docker compose up -d --build
-curl -s localhost:3100/api/state | head -c 80                # deve responder JSON
+cat .env   # mostra a senha do painel
 ```
 
-O container escuta só em `127.0.0.1:3100`. O acesso público passa pelo nginx (ou outro proxy) da VPS,
-com HTTPS. No nginx, o bloco do site precisa permitir envios grandes e não segurar o upload na memória:
+O painel responde só dentro do servidor, em `127.0.0.1:3100`. Quem publica na internet, com HTTPS, é o proxy.
+
+**Com Caddy**, em `/etc/caddy/Caddyfile` (depois, `systemctl reload caddy`):
+
+```
+tv.seudominio.com.br {
+  reverse_proxy 127.0.0.1:3100
+}
+```
+
+**Com nginx**, dentro do `location` do site, para aceitar vídeos grandes:
 
 ```nginx
+proxy_pass http://127.0.0.1:3100;
 client_max_body_size 2600m;
 proxy_request_buffering off;
 proxy_read_timeout 3h;
@@ -93,120 +93,51 @@ proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
 proxy_set_header X-Forwarded-Proto $scheme;
 ```
 
-Para atualizar depois de mudanças no GitHub: `cd /opt/painel-tv && git pull && docker compose up -d --build`.
-Os vídeos e as configurações ficam em `/opt/painel-tv/data` e não se perdem ao atualizar.
+Na TV, abra `https://SEU-ENDERECO/tv` em tela cheia e aperte OK uma vez para liberar o som.
 
-## O que o painel faz
+## Atualizar
 
-- **Vídeos:** enviar (arrastando), definir data de início e fim, reordenar, pausar,
-  excluir e "Passar agora" (a TV troca em até 15 s). Vídeo vencido sai do ar sozinho.
-- **Avisos e dicas:** cartões de texto que aparecem no destaque quando não há vídeo no ar.
-- **Configurações:** cidade do clima (busca por nome), fonte de notícias (RSS), cotações.
-- **Prévia:** mostra a tela da TV ao vivo.
+```bash
+cd /opt/painel-tv && git pull && docker compose up -d --build
+```
 
-## Vídeos: envio e conversão
+## Configuração
 
-- Aceita vídeos de até **2,5 GB** (MP4 ou MOV), em qualquer qualidade.
-- O servidor **converte sozinho** cada vídeo para um MP4 leve que qualquer TV roda
-  (Full HD: cabe em 1080×1350, H.264, até 30 quadros/s). Vídeo menor que isso **não é
-  esticado**, fica no tamanho original. O painel mostra "Convertendo X%" e,
-  quando termina, o vídeo entra no ar. Um vídeo de alguns minutos em 4K pode levar
-  alguns minutos para converter, dependendo do servidor.
-- Formato ideal: vertical **4:5 (1080×1350)**, o mesmo do feed do Instagram.
-  Outros formatos passam com bordas.
-- O conversor (ffmpeg) é baixado automaticamente na instalação (`npm install`), então o
-  servidor precisa de internet na hora de instalar.
+| Variável | Para quê | Padrão |
+| --- | --- | --- |
+| `ADMIN_PASSWORD` | Senha do painel (obrigatória). Fica no arquivo `.env`, que não vai para o Git | |
+| `PORT` | Porta do servidor | `3000` |
+| `DATA_DIR` | Pasta dos dados | `./data` |
+| `MAX_UPLOAD_MB` | Tamanho máximo do vídeo, em MB | `2560` |
+| `TRUST_PROXY` | Quantos proxies ficam na frente do painel | |
 
-### Fotos
+O `docker-compose.yml` já define o que o Docker precisa, menos a senha.
 
-Fotos (JPG, PNG ou WebP, até 50 MB) entram na mesma sequência dos vídeos, com início, fim, ordem e "Passar agora".
-Cada uma tem o seu tempo na tela, de 3 a 120 segundos (padrão 10). O servidor gera um JPG que cabe em 1080×1350,
-sem aumentar foto menor, respeita a rotação do celular e guarda o original. Fundo transparente vira branco.
-Foto HEIC (iPhone) precisa ser salva como JPG antes.
+## Dados e backup
 
-### Campanha permanente
+Tudo fica na pasta `data`. Inclua essa pasta no backup do servidor.
 
-Vídeo ou foto marcado como **Permanente** passa todo dia, sem olhar as datas, e não é apagado pela limpeza automática.
-
-### Agenda cultural
-
-Na aba **Agenda cultural**, a equipe baixa o modelo, preenche uma linha por evento, salva como CSV e envia.
-A TV mostra páginas com 3 eventos no meio da sequência, e cada evento sai sozinho depois da data final.
-
-| Coluna | O que colocar |
+| Caminho | O que guarda |
 | --- | --- |
-| `titulo` | Nome do evento (obrigatório) |
-| `categoria` | Música, Teatro, Exposição… |
-| `local` | Unidade ou endereço |
-| `inicio` | Dia em que começa. Em branco, vale desde já |
-| `fim` | Último dia. Em branco, é igual ao início |
-| `horario` | Texto livre: "Sábado, 17h" |
-| `preco` | Texto livre: "Grátis", "R$ 20 a R$ 60" |
-| `classificacao` | "Livre", "14 anos"… |
-| `descricao` | Uma frase curta (cabem duas linhas na TV) |
-| `link` | Opcional: vira um QR code no cartão (no lugar da descrição) |
+| `data/db.json` | Configurações, lista de vídeos e fotos, planilhas e avisos |
+| `data/uploads/` | Vídeos e fotos prontos para a TV |
+| `data/originais/` | Arquivos como foram enviados |
+| `data/incoming/` | Envios esperando conversão |
+| `data/backups/` | Cópia diária do `db.json`, dos últimos 30 dias |
 
-É preciso preencher `inicio` ou `fim`. Linhas com problema ficam de fora, e o painel diz qual linha e o motivo.
+## Segurança
 
-### Aniversários
+- O painel usa uma senha única. Depois de 5 erros, bloqueia novas tentativas daquele endereço por 5 minutos.
+- A tela `/tv` é aberta para quem tiver o link. Pense nisso antes de publicar nomes de aniversariantes.
 
-Planilha com `nome`, `dia` (26/12) e `setor`. A TV mostra quem faz aniversário hoje e nos próximos 7 dias. O ano, se vier, é descartado.
-Quem abre o endereço da TV vê esses nomes: em servidor aberto na internet, use só com pessoas que concordaram.
+## Estrutura do código
 
-### Contagem regressiva
+| Arquivo | O que é |
+| --- | --- |
+| `server.js` | Servidor: API, envio, conversão e dados externos (Node.js e Express) |
+| `public/tv.html` | Tela da TV |
+| `public/admin.html` | Painel do marketing |
+| `public/assets/` | Logos, fontes e gerador de QR code |
+| `Dockerfile`, `docker-compose.yml` | Como o projeto roda no servidor |
 
-"Faltam 5 dias para…". Escolha a data e quantos dias antes começa a aparecer. Some sozinha depois do dia.
-
-### QR code
-
-Vídeo, foto, evento da agenda e contagem aceitam um link, que aparece na TV como QR code.
-
-Agenda, aniversários e contagem se revezam: entra uma página a cada X vídeos ou fotos (em Configurações).
-
-### Notícias
-
-Em Configurações dá para marcar várias fontes, e a faixa do rodapé alterna uma notícia de cada, com o nome da fonte na frente.
-Outros sites entram pelo link RSS, conferido na hora. Notícia com mais de 30 dias não aparece.
-A Secretaria da Saúde de SP não tem um RSS conhecido: as notícias vêm da Agência SP, do Governo do Estado (assunto "saúde").
-
-## Banco de dados, backup e limpeza
-
-Não há banco separado: tudo fica na pasta `data`.
-
-- `data/db.json`: vídeos, avisos e configurações.
-- `data/uploads/`: vídeos prontos (já convertidos).
-- `data/incoming/`: envios esperando conversão.
-- `data/originais/`: o arquivo original de cada vídeo, do jeito que foi enviado. Fica guardado
-  até o vídeo ser excluído ou apagado pela limpeza automática, e pode ser baixado pelo painel.
-- `data/backups/`: **cópia diária** do `db.json`, guardando os últimos 30 dias.
-
-Todo dia o servidor também apaga os vídeos vencidos há mais de 30 dias (dá para mudar
-em Configurações → Limpeza automática; 0 = nunca apaga) e arquivos que sobraram de envios
-interrompidos. O painel mostra quanto espaço os vídeos ocupam e avisa quando o disco
-está com menos de 5 GB livres.
-
-Inclua a pasta `data` no backup do servidor.
-
-## Acesso de fora da empresa (opcional)
-
-Recomendado: **Tailscale** (gratuito, sem domínio e sem abrir porta no roteador).
-Instale o Tailscale no servidor e no computador ou celular de quem vai usar o painel
-de fora, entrando com a mesma conta. Aí o painel abre de qualquer lugar pelo endereço
-do servidor no Tailscale, como se a pessoa estivesse na empresa, e envia vídeos grandes
-sem limite. A TV continua usando a rede interna.
-
-## Na TV
-
-1. Abra `https://SEU-ENDERECO/tv` no navegador da TV ou do aparelho ligado nela.
-2. Deixe em tela cheia e aperte OK no controle uma vez para liberar o som dos vídeos.
-3. A TV gira a tela sozinha se a imagem estiver de lado: configure a orientação
-   como retrato no aparelho (ou no sistema do mini PC).
-
-A página se recarrega todo dia às 04:00 e, se a internet cair, continua mostrando os
-últimos dados que recebeu.
-
-## Fontes de dados (gratuitas, sem chave)
-
-- Clima: Open-Meteo
-- Cotações: AwesomeAPI
-- Notícias: RSS (g1 por padrão)
+Fontes de dados: Open-Meteo (clima), AwesomeAPI e Frankfurter (cotações) e o RSS dos sites de notícias.
