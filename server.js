@@ -8,6 +8,7 @@ const crypto = require('crypto');
 const fs = require('fs');
 const path = require('path');
 const Horario = require('./public/assets/horario.js');
+const Arte = require('./public/assets/arte.js');
 const Fitas = require('./public/assets/fitas.js');
 const Dicas = require('./public/assets/dicas.js');
 const os = require('os');
@@ -153,13 +154,17 @@ const PHOTO_MAX_MB = 50;
 const photoSeconds = (x) => (Number(x) > 0 ? Math.round(Math.min(120, Math.max(3, Number(x)))) : PHOTO_SECONDS);
 // dia em que o comunicado foi feito, no fuso configurado (é o que aparece em Edição)
 const madeOn = (v) => new Intl.DateTimeFormat('en-CA', { timeZone: db.config.timezone, year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(v.createdAt || Date.now()));
+// último dia no ar: a data final ou, com contagem na arte, o dia do evento (o que vier antes)
+const lastDay = (v) => [v.permanent ? '' : v.end, v.arte?.count].filter(Boolean).sort()[0] || '';
+const cleanSide = (x) => (['direita', 'esquerda', 'baixo'].includes(x) ? x : ''); // lugar do QR code no comunicado e na contagem
 const forTv = (v) => ({
   id: v.id, title: v.title, url: isText(v) ? `text:${v.id}` : `/uploads/${v.file}`,
   type: isText(v) ? 'text' : isPhoto(v) ? 'image' : 'video',
   ...(isText(v) ? { text: v.text, made: madeOn(v) } : {}),
   ...(isPhoto(v) || isText(v) ? { seconds: photoSeconds(v.seconds) } : {}),
   ...(v.link ? { link: v.link } : {}),
-  size: v.size, start: v.permanent ? '' : v.start || '', end: v.permanent ? '' : v.end || '',
+  ...(isText(v) ? { side: v.side } : v.arte ? { arte: v.arte } : {}),
+  size: v.size, start: v.permanent ? '' : v.start || '', end: lastDay(v),
   days: v.days || [], from: v.from || '', to: v.to || '',
 });
 const isReady = (v) => (v.status || 'ready') === 'ready';
@@ -171,6 +176,7 @@ function cleanDays(x) {
   return d.length === 7 ? [] : d;
 }
 const isTime = (x) => /^([01]\d|2[0-3]):[0-5]\d$/.test(x);
+const parseJson = (x) => { try { return JSON.parse(x); } catch { return null; } };
 // link do QR code: '' = sem link, null = inválido
 function cleanLink(x) {
   let t = String(x ?? '').trim();
@@ -181,9 +187,9 @@ function cleanLink(x) {
 const addDays = (day, n) => new Date(Date.parse(day) + n * 86400000).toISOString().slice(0, 10);
 function isLive(v, today) {
   if (!v.active || !isReady(v)) return false;
+  if (lastDay(v) && today > lastDay(v)) return false;
   if (v.permanent) return true; // campanha permanente: passa todo dia, sem olhar as datas
   if (v.start && today < v.start) return false;
-  if (v.end && today > v.end) return false;
   return true;
 }
 
@@ -383,7 +389,7 @@ function teamNow(today) {
 }
 const daysTo = (date, today) => Math.round((Date.parse(date) - Date.parse(today)) / 86400000);
 const countdownsNow = (today) => db.countdowns
-  .map(({ title, date, from, link }) => ({ title, date, link, from, days: daysTo(date, today) }))
+  .map(({ title, date, from, link, side, model, art, arte }) => ({ title, date, link, side, model, art, arte, from, days: daysTo(date, today) }))
   .filter((c) => c.days >= 0 && c.days <= c.from).sort((a, b) => a.days - b.days);
 
 // fixado: o que a TV mostra sozinho entre as datas escolhidas
@@ -393,7 +399,7 @@ function pinNow(today) {
   const find = (list) => list.find((x) => x.id === p.id);
   let item = null;
   if (p.what === 'video') { const v = find(db.videos.filter(isReady)); item = v && forTv(v); }
-  if (p.what === 'countdown') { const c = find(db.countdowns); item = c && c.date >= today && { title: c.title, date: c.date, link: c.link, days: daysTo(c.date, today) }; }
+  if (p.what === 'countdown') { const c = find(db.countdowns); item = c && c.date >= today && { title: c.title, date: c.date, link: c.link, side: c.side, model: c.model, art: c.art, arte: c.arte, days: daysTo(c.date, today) }; }
   if (['video', 'countdown'].includes(p.what) && !item) return null; // foi excluído
   return { ...p, item };
 }
@@ -575,7 +581,8 @@ app.get('/', (req, res) => res.redirect('/tv'));
 app.get('/tv', (req, res) => res.sendFile(path.join(__dirname, 'public', 'tv.html')));
 app.get('/admin', (req, res) => res.sendFile(path.join(__dirname, 'public', 'admin.html')));
 app.get('/sw.js', (req, res) => res.set('Cache-Control', 'no-cache').sendFile(path.join(__dirname, 'public', 'sw.js')));
-app.use('/assets', express.static(path.join(__dirname, 'public', 'assets'), { maxAge: '7d' }));
+// código e estilo são conferidos a cada abertura, para uma atualização valer na hora; imagens e fontes ficam guardadas
+app.use('/assets', express.static(path.join(__dirname, 'public', 'assets'), { maxAge: '7d', setHeaders: (res, f) => { if (/\.(js|css)$/.test(f)) res.set('Cache-Control', 'no-cache'); } }));
 // nomes de arquivo são únicos, então a TV pode guardar o vídeo em cache por muito tempo
 app.use('/uploads', express.static(UPLOAD_DIR, { maxAge: '365d', immutable: true }));
 
@@ -687,6 +694,7 @@ app.get('/api/admin/data', requireAdmin, (req, res) => {
       ...(isText(v) ? { made: madeOn(v) } : {}),
       url: v.file ? `/uploads/${v.file}` : null,
       live: isLive(v, today),
+      last: lastDay(v),
       onNow: isLive(v, today) && Horario.fits(v, clock),
       progress: v.status === 'processing' ? progress.get(v.id) || {} : undefined,
     })),
@@ -728,6 +736,7 @@ app.post('/api/admin/videos', requireAdmin, (req, res) => {
       from: isTime(req.body.from) ? req.body.from : '',
       to: isTime(req.body.to) && req.body.to !== req.body.from ? req.body.to : '',
       link: cleanLink(req.body.link) || '',
+      arte: Arte.clean(parseJson(req.body.arte)),
       active: true,
       createdAt: new Date().toISOString(),
     };
@@ -763,7 +772,8 @@ function editItem(v, b) {
   if (isText(v) && !text) return 'Escreva o texto do comunicado';
   if (isText(v) && text.length > TEXT_MAX) return `O texto passou de ${TEXT_MAX} letras`;
   Object.assign(v, { title, start, end, link, from, to });
-  if (isText(v)) v.text = text;
+  if (isText(v)) { v.text = text; if (b.side !== undefined) v.side = cleanSide(b.side); }
+  else if (b.arte) v.arte = Arte.clean(b.arte);
   if (Array.isArray(b.days)) v.days = cleanDays(b.days);
   if (typeof b.permanent === 'boolean') v.permanent = b.permanent;
   if (typeof b.active === 'boolean') v.active = b.active;
@@ -861,6 +871,7 @@ app.put('/api/admin/config', requireAdmin, (req, res) => {
   if (typeof b.agendaOn === 'boolean') c.agendaOn = b.agendaOn;
   if (b.agendaEvery !== undefined) c.agendaEvery = Math.round(num(b.agendaEvery, 1, 50, c.agendaEvery));
   if (b.agendaSeconds !== undefined) c.agendaSeconds = Math.round(num(b.agendaSeconds, 5, 120, c.agendaSeconds));
+  if (b.arte) c.arte = { ...Arte.clean(b.arte), count: '' };
   if (typeof b.comNote === 'string') c.comNote = b.comNote.replace(/\s+/g, ' ').trim().slice(0, 500) || DEFAULT_DB.config.comNote;
   if (typeof b.agendaNote === 'string') c.agendaNote = b.agendaNote.trim().slice(0, 90);
   saveDb();
@@ -971,12 +982,23 @@ app.put('/api/admin/contagens', requireAdmin, (req, res) => {
     if (!title) return res.status(400).json({ error: 'Falta o nome de uma das contagens' });
     if (!isDate(c.date)) return res.status(400).json({ error: `Confira a data de "${title}"` });
     if (link === null) return res.status(400).json({ error: `Link inválido em "${title}"` });
-    out.push({ id: c.id || newId(), title, date: c.date, from: Math.round(Math.min(365, Math.max(0, Number(c.from) || 0))), link });
+    const art = /^[\w-]+\.(jpe?g|png|webp)$/i.test(c.art || '') ? c.art : ''; // fundo próprio, já enviado
+    if (art && !fs.existsSync(path.join(UPLOAD_DIR, art))) return res.status(400).json({ error: `Envie de novo a arte de "${title}"` });
+    out.push({ id: c.id || newId(), title, date: c.date, from: Math.round(Math.min(365, Math.max(0, Number(c.from) || 0))), link, side: cleanSide(c.side), model: c.model === 'titulo' ? 'titulo' : '', art, arte: { ...Arte.clean(c.arte), count: '' } });
   }
+  const gone = db.countdowns.map((c) => c.art).filter((a) => a && !out.some((c) => c.art === a));
   db.countdowns = out;
   saveDb();
+  for (const a of gone) fs.rm(path.join(UPLOAD_DIR, a), { force: true }, () => {});
   res.json(out);
 });
+// arte de fundo de uma contagem: fica guardada, e só vale depois de salvar
+app.post('/api/admin/contagens/arte', requireAdmin, (req, res) => upload.single('file')(req, res, (err) => {
+  const f = req.file, drop = () => f && fs.rm(f.path, { force: true }, () => {});
+  if (err || !f || !PHOTO_EXT.test(f.originalname)) { drop(); return res.status(400).json({ error: 'Envie uma foto JPG, PNG ou WebP' }); }
+  if (f.size > PHOTO_MAX_MB * 1024 * 1024) { drop(); return res.status(400).json({ error: `Foto maior que ${PHOTO_MAX_MB} MB` }); }
+  makePhoto(f.filename, newId(), (name, ok, error) => { drop(); if (ok) res.json({ art: name }); else res.status(400).json({ error }); });
+}));
 
 // período com datas opcionais; devolve o texto do erro, se houver
 function badPeriod(x, name) {
@@ -1101,13 +1123,15 @@ function settle(v, outName, ok, error) {
 
 // Foto: JPG que cabe em 1080x1350, sem aumentar foto menor; fundo transparente vira branco.
 const photosInProgress = new Set(); // arquivos sendo gerados agora
-function convertPhoto(v) {
-  const input = path.join(INCOMING_DIR, v.source);
-  const outName = `${Date.now()}-${v.id}${FFMPEG ? '.jpg' : path.extname(v.source)}`;
+function convertPhoto(v) { makePhoto(v.source, v.id, (outName, ok, error) => settle(v, outName, ok, error)); }
+// foto recebida -> JPG do tamanho da TV
+function makePhoto(source, id, done) {
+  const input = path.join(INCOMING_DIR, source);
+  const outName = `${Date.now()}-${id}${FFMPEG ? '.jpg' : path.extname(source)}`;
   const output = path.join(UPLOAD_DIR, outName);
   if (!FFMPEG) {
-    try { fs.renameSync(input, output); } catch (e) { return settle(v, outName, false, e.message); }
-    return settle(v, outName, true);
+    try { fs.renameSync(input, output); } catch (e) { return done(outName, false, e.message); }
+    return done(outName, true);
   }
   photosInProgress.add(outName);
   execFile(FFMPEG, [
@@ -1117,8 +1141,8 @@ function convertPhoto(v) {
     '-frames:v', '1', '-q:v', '2', output,
   ], { timeout: 60000, maxBuffer: 4 * 1024 * 1024 }, (err, out, stderr) => {
     photosInProgress.delete(outName);
-    if (err) console.warn(`[foto] falhou (${v.title}):`, String(stderr || err.message).split('\n').slice(-4).join(' | '));
-    settle(v, outName, !err, 'Arquivo de foto inválido ou corrompido.');
+    if (err) console.warn(`[foto] falhou (${id}):`, String(stderr || err.message).split('\n').slice(-4).join(' | '));
+    done(outName, !err, 'Arquivo de foto inválido ou corrompido.');
   });
 }
 
@@ -1248,7 +1272,7 @@ function maintenance() {
 
 // apaga arquivos que não pertencem a nenhum vídeo (envio ou conversão interrompidos)
 function cleanOrphans(minAgeMs) {
-  const keep = new Set(db.videos.flatMap((v) => [v.file, v.source, v.original]).filter(Boolean));
+  const keep = new Set([...db.videos.flatMap((v) => [v.file, v.source, v.original]), ...db.countdowns.map((c) => c.art)].filter(Boolean));
   photosInProgress.forEach((f) => keep.add(f));
   if (current) keep.add(current.out); // arquivo sendo convertido agora
   for (const dir of [UPLOAD_DIR, INCOMING_DIR, ORIGINALS_DIR]) {

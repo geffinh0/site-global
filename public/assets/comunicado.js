@@ -3,9 +3,9 @@ const Comunicado = (() => {
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   // {edição} no rodapé vira o mês e o ano em que o comunicado foi feito
   const edition = (day) => { const [y, m] = day.split('-'), n = new Date(y, m - 1, 1).toLocaleDateString('pt-BR', { month: 'long' }); return n[0].toUpperCase() + n.slice(1) + '/' + y; };
-  function html({ title, text, made }, { note = '', today, qr = '' }) {
+  function html({ title, text, made, side }, { note = '', today, qr = '' }) {
     const short = String(text || '').length <= 140 && !/\n/.test(String(text).trim()) && !qr;
-    return `<div class="com"><div class="com-t"><span>${esc(title)}</span></div><div class="com-b${short ? ' curto' : ''}"><p>${esc(String(text || '').trim())}</p>${qr ? `<div class="com-q">${qr}Aponte a câmera do celular</div>` : ''}</div>` +
+    return `<div class="com"><div class="com-t"><span>${esc(title)}</span></div><div class="com-b${short ? ' curto' : ''}${qr && side ? ' q-' + side : ''}"><p>${esc(String(text || '').trim())}</p>${qr ? `<div class="com-q">${qr}Aponte a câmera do celular</div>` : ''}</div>` +
       `<div class="com-f"><img src="/assets/be-care.png" alt="be care"><div>${esc(note.replace(/\{edi[cç][aã]o\}/gi, edition(made || today)))}</div></div></div>`;
   }
   // maior letra que cabe: o título na tarja e o texto na parte branca
@@ -34,7 +34,7 @@ const Comunicado = (() => {
       if (!c.offsetWidth) continue; // aba escondida: não dá para medir ainda
       const t = c.querySelector('.com-t'), span = t.firstChild, b = c.querySelector('.com-b'), p = b.querySelector('p');
       shrink(span, 56, 26, () => span.offsetHeight <= t.clientHeight - 8);
-      const list = (c.dataset.text ??= p.textContent).split(/\n\s*\n/).map((x) => x.trim()).filter(Boolean), room = b.clientHeight - 72;
+      const list = (c.dataset.text ??= p.textContent).split(/\n\s*\n/).map((x) => x.trim()).filter(Boolean), q = b.querySelector('.com-q'), room = b.clientHeight - 72 - (q && b.classList.contains('q-baixo') ? q.offsetHeight + 24 : 0);
       const fits = (x) => { p.innerHTML = blocks(x); return p.scrollHeight <= room; };
       b.classList.remove('pgs'); b.querySelector('.com-n')?.remove(); total = 1;
       if (shrink(p, MAX, MIN, () => fits(list))) continue;

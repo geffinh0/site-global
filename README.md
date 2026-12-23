@@ -34,8 +34,14 @@ Precisa de HTTPS e de um navegador atualizado, com espaço para os arquivos.
 - **Aniversários:** planilha CSV com nome, dia e setor. A TV dá os parabéns no dia e mostra todos do mês.
 - **Equipe:** boas-vindas a quem entrou (nos primeiros dias) e tempo de casa, no dia e na lista do mês. As pessoas entram
   uma a uma pelo painel ou por planilha CSV com nome, data de entrada e setor.
-- **Contagem regressiva:** "Faltam 5 dias para…", com a data que você escolher.
-- **QR code:** vídeos, fotos, comunicados, eventos e contagens aceitam um link, que vira QR code na tela.
+- **Contagem regressiva:** "Faltam 5 dias para…", com a data que você escolher e o número ou o nome do evento em destaque.
+  O fundo pode ser o vermelho da marca ou uma arte enviada ali mesmo, com os lugares da contagem e do QR code.
+- **QR code:** vídeos, fotos, comunicados, eventos e contagens aceitam um link, que vira QR code na tela. Em vídeos e
+  fotos são 9 lugares para escolher; em comunicados e contagens, embaixo ou de um dos lados.
+- **Contagem em cima da arte:** qualquer foto ou vídeo pode mostrar "Faltam 12 dias", em 3 formatos, 3 cores e no lugar
+  escolhido. Depois do dia do evento, a arte sai do ar sozinha.
+- **Modelo para a arte:** uma imagem de 1080×1350 para baixar, com o espaço do QR code e da contagem em branco. Quem cria
+  a arte já sabe onde não pôr nada importante.
 - **Comunicados:** título e texto no modelo do boletim da empresa. Passam na mesma sequência dos vídeos e das fotos, com
   datas, dias e horários, tempo na tela, opção permanente e QR code. Texto longo
   passa em mais de uma página.
@@ -155,6 +161,7 @@ Tudo fica na pasta `data`. Inclua essa pasta no backup do servidor.
 | `public/admin.html` | Painel do marketing |
 | `public/sw.js` | Faz a TV funcionar sem internet |
 | `public/assets/fitas.js` | Fitas: os modelos da galeria |
+| `public/assets/arte.js`, `arte.css` | QR code e contagem em cima da arte, e o modelo para baixar |
 | `public/assets/comunicado.js`, `comunicado.css` | Comunicados: o modelo da empresa, usado na TV e no painel |
 | `public/assets/dicas.js` | Dicas do clima: quando aparecem e o texto padrão |
 | `public/assets/` | Logos, fontes, regras de horário e gerador de QR code |

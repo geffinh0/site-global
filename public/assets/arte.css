@@ -1,0 +1,18 @@
+/* QR code e contagem por cima da arte. As medidas de cada quadro vêm do arte.js */
+.arte-qr, .arte-ct { position: absolute; box-sizing: border-box; font-family: 'Montserrat', 'Segoe UI', Arial, sans-serif; text-align: center; }
+.arte-qr { background: #fff; color: #2E3438; border-radius: 24px; padding: 14px 14px 0; box-shadow: 0 12px 40px rgba(0, 0, 0, .3); }
+.arte-qr svg { display: block; width: 236px; height: 236px; }
+.arte-qr span { display: block; margin-top: 2px; font-size: 20px; line-height: 1.15; font-weight: 600; text-wrap: balance; }
+.arte-ct { display: flex; flex-direction: column; align-items: center; justify-content: center; border-radius: 28px; font-weight: 600; line-height: 1; box-shadow: 0 12px 40px rgba(0, 0, 0, .3); }
+.arte-ct b { font-weight: 700; letter-spacing: -.04em; font-variant-numeric: lining-nums; }
+.arte-ct.branco { background: #fff; color: #C81F21; } .arte-ct.branco small { color: #2E3438; }
+.arte-ct.vermelho { background: #D9252B; color: #fff; }
+.arte-ct.escuro { background: #2E3438; color: #fff; }
+.arte-ct small { font-size: 38px; }
+.arte-ct.cartao b { font-size: 156px; margin: 4px 0 8px; } .arte-ct.cartao b.l { font-size: 122px; } .arte-ct.cartao b.w { font-size: 66px; margin: 10px 0 0; }
+.arte-ct.faixa { flex-direction: row; gap: 24px; } .arte-ct.faixa small { font-size: 52px; }
+.arte-ct.faixa b { font-size: 118px; } .arte-ct.faixa b.w { font-size: 72px; } .arte-ct.faixa b.w, .arte-ct.faixa:has(.w) small { font-size: 72px; font-weight: 700; }
+/* só o número: sem quadro, a cor é a da letra */
+.arte-ct.numero { background: none; box-shadow: none; } .arte-ct.numero small { font-size: 50px; color: inherit; }
+.arte-ct.numero b { font-size: 268px; margin: -4px 0 6px; } .arte-ct.numero b.l { font-size: 200px; margin: 6px 0 14px; } .arte-ct.numero b.w { font-size: 96px; margin: 12px 0 0; }
+.arte-ct.numero.branco { color: #fff; } .arte-ct.numero.vermelho { color: #D9252B; } .arte-ct.numero.escuro { color: #2E3438; }

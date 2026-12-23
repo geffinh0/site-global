@@ -5,7 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Global Care · TV</title>
 <link rel="stylesheet" href="/assets/fonts.css">
-<link rel="stylesheet" href="/assets/comunicado.css">
+<link rel="stylesheet" href="/assets/comunicado.css?2">
+<link rel="stylesheet" href="/assets/arte.css">
 <style>
   :root {
     --red: #EF292A;
@@ -104,6 +105,12 @@
   .agenda.text .evs { position: static; display: block; margin: 0; }
   .agenda.text.on .evs > .com { animation: surge .8s ease both; }
   .agenda.text.on ~ .pager { opacity: 0; }
+  /* contagem com arte própria: a arte inteira, com a contagem e o QR code por cima */
+  .agenda.foto { padding: 0; background: #1F2427; }
+  .agenda.foto::after, .agenda.foto > h2, .agenda.foto > .note, .agenda.foto > .fest { display: none; }
+  .agenda.foto .evs { position: static; display: block; margin: 0; }
+  .agenda.foto .evs > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+  .agenda.foto.on .evs > * { animation: surge .8s ease both; }
   @keyframes surge { from { opacity: 0; } }
 
   /* Agenda cultural: uma página com até 3 eventos, no meio da sequência */
@@ -165,9 +172,8 @@
   .hero .scan { align-self: center; font-weight: 600; text-align: left; font-size: 40px; padding-bottom: 36px; }
   .scan { font-size: 22px; font-weight: 700; line-height: 1.2; color: var(--ink); text-align: center; }
   /* QR code da campanha, por cima do vídeo ou da foto */
-  .ad-qr { position: absolute; right: 40px; bottom: 76px; z-index: 3; width: 264px; background: #fff; border-radius: 24px; padding: 16px 16px 18px; box-shadow: 0 12px 40px rgba(0,0,0,.35); opacity: 0; transform: translateY(28px); transition: opacity .3s ease, transform 0s .3s; }
-  .ad-qr.on { opacity: 1; transform: none; transition: opacity .6s ease .7s, transform .6s cubic-bezier(.2, .7, .2, 1) .7s; }
-  .ad-qr .qr { width: 232px; height: 232px; padding: 0; border-radius: 0; margin-bottom: 8px; }
+  .arte { position: absolute; inset: 0; z-index: 3; pointer-events: none; opacity: 0; transition: opacity .3s ease; }
+  .arte.on { opacity: 1; transition: opacity .6s ease .5s; }
   /* aniversários */
   .agenda.party { padding: 0 72px 100px; }
   .fest { display: none; }
@@ -233,7 +239,17 @@
   .count.qr-on .num { font-size: 280px; letter-spacing: -8px; }
   .count.qr-on .num.w { font-size: 150px; letter-spacing: -4px; }
   .count.qr-on .what { font-size: 68px; margin-top: 24px; } .count.qr-on .what.xlong { font-size: 52px; }
-  .count .scan { color: inherit; font-size: 32px; }
+  .count .scan { color: inherit; font-size: 32px; text-wrap: balance; }
+  /* modelo com o título em destaque, e o QR code ao lado */
+  .count .ctext { max-width: 100%; }
+  .count .left { display: flex; align-items: baseline; justify-content: center; gap: 28px; margin-top: 44px; }
+  .count.titulo .what { margin-top: 0; font-size: 116px; } .count.titulo .what.long { font-size: 96px; } .count.titulo .what.xlong { font-size: 72px; }
+  .count.titulo .num { font-size: 260px; letter-spacing: -10px; } .count.titulo .num.w { font-size: 130px; letter-spacing: -3px; }
+  .count.titulo.qr-on .num { font-size: 200px; } .count.titulo.qr-on .num.w { font-size: 120px; } .count.titulo.qr-on .what.long { font-size: 84px; } .count.titulo.qr-on .what.xlong { font-size: 62px; }
+  .count.lado .evs { flex-direction: row; gap: 56px; } .count.esquerda .evs { flex-direction: row-reverse; }
+  .count.lado .ctext { flex: 1; min-width: 0; } .count.lado .cqr { flex: none; width: 300px; } .count.lado .qr { width: 300px; height: 300px; margin-top: 0; }
+  .count.lado .num { font-size: 300px; } .count.lado .num.w { font-size: 116px; } .count.lado .what { font-size: 68px; } .count.lado .what.long { font-size: 60px; } .count.lado .what.xlong { font-size: 50px; } .count.lado .cday { font-size: 36px; } .count.lado .scan { font-size: 28px; }
+  .count.lado.titulo .left { flex-wrap: wrap; gap: 0 20px; } .count.lado.titulo .num { font-size: 190px; } .count.lado.titulo .lead { font-size: 48px; } .count.lado.titulo .num.w { font-size: 100px; }
 
   .greet h2 { display: none; }
   .greet .evs { align-items: center; justify-content: center; text-align: center; gap: 0; margin-top: 0; }
@@ -320,7 +336,7 @@
     <video id="vB" playsinline muted preload="auto"></video>
     <img id="pA" class="photo" alt=""><img id="pB" class="photo" alt="">
     <div class="agenda" id="agenda"><div class="fest" id="fest" aria-hidden="true"></div><h2 id="page-title">Agenda cultural</h2><div class="evs" id="evs"></div><div class="note" id="agenda-note"></div></div>
-    <div class="ad-qr" id="ad-qr"><div class="qr" id="ad-qr-code"></div><div class="scan">Aponte a câmera do celular</div></div>
+    <div class="arte" id="arte"></div>
     <div class="vazio" id="vazio"></div>
     <div class="pager" id="pager"></div>
     <div class="progress"><i id="bar"></i></div>
@@ -338,7 +354,8 @@
 <script src="/assets/horario.js"></script>
 <script src="/assets/fitas.js"></script>
 <script src="/assets/dicas.js"></script>
-<script src="/assets/comunicado.js"></script>
+<script src="/assets/arte.js"></script>
+<script src="/assets/comunicado.js?2"></script>
 <script>
 (() => {
   const $ = (id) => document.getElementById(id);
@@ -604,19 +621,25 @@
   }
   // só depois da troca: antes disso o próximo ocuparia o lugar de quem ainda está saindo
   const preloadSoon = () => { const t = turn; setTimeout(() => { if (t === turn) preloadNext(); }, 1000); };
-  function showQr(v) { // campanha com link: QR code no canto
-    const code = qrSvg(v?.link);
-    if (code) $('ad-qr-code').innerHTML = code;
-    $('ad-qr').classList.toggle('on', !!code);
+  // QR code e contagem por cima da foto ou do vídeo, no lugar escolhido no painel
+  const daysTo = (date) => Math.round((Date.parse(date) - Date.parse(clock().today)) / 86400000);
+  let arteHtml = '', arteTimer = null;
+  function showArte(v) {
+    const h = v ? Arte.html(v.arte, { qr: qrSvg(v.link), days: v.arte?.count ? daysTo(v.arte.count) : null }) : '';
+    if (h === arteHtml) return;
+    const el = $('arte'); clearTimeout(arteTimer);
+    el.classList.remove('on');
+    arteTimer = setTimeout(() => { el.innerHTML = h; if (h) { el.getBoundingClientRect(); el.classList.add('on'); } }, arteHtml ? 300 : 0); // o anterior sai antes
+    arteHtml = h;
   }
   function play(v) {
     turn++; now = v; clearTimeout(photoTimer); setBar(0);
     if (!v) {
-      playing = false; $('ad-qr').classList.remove('on'); cur.classList.remove('on'); cur.pause(); photo.classList.remove('on'); $('agenda').classList.remove('on');
+      playing = false; showArte(null); cur.classList.remove('on'); cur.pause(); photo.classList.remove('on'); $('agenda').classList.remove('on');
       idle(); return;
     }
     playing = true;
-    if (isPage(v)) { showQr(null); playPage(v); return; }
+    if (isPage(v)) { showArte(null); playPage(v); return; }
     const list = vids();
     setPager(v.pin ? 0 : list.length, list.findIndex((x) => x.url === v.url));
     if (isText(v)) playText(v); else if (isPhoto(v)) playPhoto(v); else playVideo(v);
@@ -633,7 +656,7 @@
     // o item anterior fica na tela até o vídeo ter imagem (ou 3 s): não passa pelo escuro
     const show = () => {
       if (t !== turn) return;
-      hideIdle(); showQr(v); cur.classList.add('on');
+      hideIdle(); showArte(v); cur.classList.add('on');
       for (const el of [nxt, photo, $('agenda')]) el.classList.remove('on');
     };
     if (cur.classList.contains('on')) show(); else { cur.addEventListener('playing', show, { once: true }); setTimeout(show, 3000); }
@@ -654,7 +677,7 @@
     }
     if (t !== turn) return;
     if (el !== photo) { photo.classList.remove('on'); [photo, photoNxt] = [photoNxt, photo]; }
-    hideIdle(); showQr(v); photo.classList.add('on'); $('agenda').classList.remove('on');
+    hideIdle(); showArte(v); photo.classList.add('on'); $('agenda').classList.remove('on');
     cur.classList.remove('on'); cur.pause();
     runTimer(v);
     preloadSoon();
@@ -668,7 +691,7 @@
     fit(); document.fonts?.ready.then(() => { if (t === turn && page === textPage && now === v) fit(); });
   }
   function playText(v) {
-    textPage = 0; drawText(v); showQr(null); hideIdle(); $('agenda').classList.add('on');
+    textPage = 0; drawText(v); showArte(null); hideIdle(); $('agenda').classList.add('on');
     photo.classList.remove('on'); cur.classList.remove('on'); cur.pause();
     textTimer(v); preloadSoon();
   }
@@ -709,8 +732,11 @@
     const top = c.days === 0 ? '<div class="num w">É hoje!</div>' : c.days === 1 ? '<div class="num w">É amanhã!</div>'
       : `<div class="lead">Faltam</div><div class="num">${c.days}</div><div class="lead">dias para</div>`;
     const code = qrSvg(c.link);
-    return top + `<div class="what${letra(c.title, 28, 48)}">${esc(c.title)}</div><div class="cday">${date[0].toUpperCase() + date.slice(1)}</div>` +
-      (code ? `<div class="qr">${code}</div><div class="scan">Aponte a câmera do celular</div>` : '');
+    // "Faltam 5 dias para a Confraternização"; sozinho em destaque, o nome vai sem o artigo
+    const bare = c.title.replace(/^(a|o|as|os)\s+/i, ''), name = c.model === 'titulo' ? bare[0].toUpperCase() + bare.slice(1) : c.title;
+    const what = `<div class="what${letra(name, 28, 48)}">${esc(name)}</div>`, day = `<div class="cday">${date[0].toUpperCase() + date.slice(1)}</div>`;
+    const text = c.model === 'titulo' ? what + day + `<div class="left">${top.replace('dias para', 'dias')}</div>` : top + what + day;
+    return `<div class="ctext">${text}</div>` + (code ? `<div class="cqr"><div class="qr">${code}</div><div class="scan">Aponte a câmera do celular</div></div>` : '');
   }
   // mês com muita gente: 12 por página, em duas colunas
   const monthName = () => new Date(Number(state.today.slice(0, 4)), Number(state.today.slice(5, 7)) - 1, 1).toLocaleDateString('pt-BR', { month: 'long' });
@@ -767,19 +793,28 @@
     return `<div class="emblem dica${emblema(t.title, t.text)}">${Dicas.svg(t.id, 270)}</div><div class="big${letra(t.title)}">${noBreak(t.title)}</div><div class="msg${t.text.length > 130 ? ' xlong' : ''}">${noBreak(t.text)}</div>` +
       (w ? `<div class="now-is">Agora: ${fmt(w.temp)} °C · umidade ${fmt(w.humidity)}%${w.isDay && w.uv >= 3 ? ` · UV ${fmt(w.uv)}` : ''}</div>` : '');
   };
+  const arts = {}; // artes de contagem já abertas
   function playPage(v) {
-    sincePage = 0;
     const list = PAGES[v.kind]();
     if (!list.length) { advance(); return; }
-    const i = pageAt[v.kind] % list.length, pg = list[i];
+    const i = pageAt[v.kind] % list.length, pg = list[i], art = pg.count?.art && `/uploads/${pg.count.art}`;
+    if (art && !(art in arts)) { // o item anterior fica na tela até a arte abrir; se não abrir, vai o fundo vermelho
+      const t = turn, im = new Image(); im.src = art;
+      im.decode().then(() => true, () => false).then((ok) => { arts[art] = ok; if (t === turn) playPage(v); });
+      return;
+    }
+    const foto = art && arts[art]; if (art && !foto) delete arts[art];
+    sincePage = 0;
     pageAt[v.kind] = i + 1;
-    $('agenda').className = 'agenda' + (pg.party ? ' party' + (pg.title ? ' work' : '') : pg.month ? ' soon' : pg.count ? ' count' + (qrSvg(pg.count.link) ? ' qr-on' : '') : pg.tip ? ' greet' : '') + (pg.pin ? ' pin' : '');
+    $('agenda').className = 'agenda' + (pg.party ? ' party' + (pg.title ? ' work' : '') : pg.month ? ' soon' : pg.count ? ' count' + (pg.count.model === 'titulo' ? ' titulo' : '') + (qrSvg(pg.count.link) ? ' qr-on' + (['direita', 'esquerda'].includes(pg.count.side) ? ' lado ' + pg.count.side : '') : '') : pg.tip ? ' greet' : '') + (pg.pin ? ' pin' : '');
+    if (foto) $('agenda').className = 'agenda foto';
     $('page-title').textContent = pg.title || (pg.party ? 'Feliz\naniversário!' : pg.month ? `Aniversariantes de ${monthName()}` : 'Agenda cultural');
     $('evs').classList.toggle('solo', pg.party?.length === 1);
     const month = pg.month && monthLayout(pg);
     $('evs').style.cssText = month ? month.css : '';
     $('evs').innerHTML = pg.party ? partyHtml(pg)
       : month ? month.cards.map((c) => personCard(c, pg)).join('')
+        : foto ? `<img src="${esc(art)}" alt=""><div class="arte on">${Arte.html(pg.count.arte, { qr: qrSvg(pg.count.link), days: pg.count.days })}</div>`
         : pg.count ? countHtml(pg.count) : pg.tip ? tipHtml(pg.tip) : pg.events.map(eventCard).join('');
     if (pg.party || pg.month) { const t = turn; fitNames(pg); document.fonts?.ready.then(() => { if (t === turn) fitNames(pg); }); }
     $('agenda-note').textContent = pg.events ? state?.config?.agendaNote || '' : '';
@@ -812,8 +847,8 @@
     if (isPage(now)) { if (!PAGES[now.kind]().length) advance(); return; }
     // o link da campanha pode ter mudado no painel
     const v = list.find((x) => x.url === now.url);
-    if (isText(v)) { if (v.title + v.text + v.link !== now.title + now.text + now.link) { now = { ...v, forced: now.forced }; drawText(v); } }
-    else if (v) showQr(v);
+    if (isText(v)) { if (v.title + v.text + v.link + v.side !== now.title + now.text + now.link + now.side) { now = { ...v, forced: now.forced }; drawText(v); } }
+    else if (v) showArte(v);
     // o item atual saiu do ar (pausado, excluído ou venceu): pula para o próximo
     if (!list.some((v) => v.url === now.url)) advance();
   }
@@ -845,7 +880,8 @@
     keeping = true;
     try {
       const box = await caches.open('midia-v1');
-      const want = [...state.videos, ...(state.soon || []), ...(state.pin?.what === 'video' ? [state.pin.item] : [])].filter((v, i, all) => !isText(v) && all.findIndex((x) => x.url === v.url) === i), urls = new Set(want.map((v) => v.url));
+      const want = [...state.videos, ...(state.soon || []), ...(state.pin?.what === 'video' ? [state.pin.item] : []),
+        ...[...(state.countdowns || []), state.pin?.item].filter((c) => c?.art).map((c) => ({ url: `/uploads/${c.art}` }))].filter((v, i, all) => !isText(v) && all.findIndex((x) => x.url === v.url) === i), urls = new Set(want.map((v) => v.url));
       const have = new Set();
       for (const req of await box.keys()) {
         const path = new URL(req.url).pathname;

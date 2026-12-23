@@ -6,7 +6,8 @@
 <meta name="robots" content="noindex">
 <title>Global Care · Painel da TV</title>
 <link rel="stylesheet" href="/assets/fonts.css">
-<link rel="stylesheet" href="/assets/comunicado.css">
+<link rel="stylesheet" href="/assets/comunicado.css?2">
+<link rel="stylesheet" href="/assets/arte.css">
 <style>
   :root {
     color-scheme: light;
@@ -223,12 +224,37 @@
   .empty .ic { width: 52px; height: 52px; border-radius: 50%; background: #EEF0F1; display: grid; place-items: center; margin-bottom: 6px; }
   .empty b { color: var(--ink); }
 
+  /* ---------- QR code e contagem por cima da arte */
+  .arted { container-type: inline-size; }
+  .arted .in2 { display: grid; gap: 16px; }
+  .arted .artv { position: relative; width: 100%; max-width: 260px; aspect-ratio: 1080 / 1350; border-radius: 10px; overflow: hidden; background: #1F2427; margin: 0 auto; }
+  .arted .artv > img, .arted .artv > video, .arted .artv > canvas { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: 0; object-fit: contain; opacity: 1; }
+  .arted .artv > .over { position: absolute; left: 0; top: 0; width: 1080px; height: 1350px; transform-origin: 0 0; }
+  .arted .opts { display: grid; gap: 18px; align-content: start; }
+  .arted fieldset { border: 0; margin: 0; padding: 0; min-width: 0; display: grid; gap: 10px; }
+  .arted fieldset + fieldset { border-top: 1px solid var(--line); padding-top: 16px; }
+  .arted legend, .arted .lg { padding: 0; font-size: 13px; font-weight: 600; color: var(--gray-dark); }
+  .arted .check { min-height: 32px; }
+  .posg { flex: none; display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; width: 132px; padding: 6px; border: 1px solid #D5DADD; border-radius: 10px; background: #fff; }
+  .posg button { height: 34px; padding: 0; border: 0; border-radius: 6px; background: #EEF0F1; cursor: pointer; }
+  .posg button:hover { background: #D9DDE0; } .posg button[aria-pressed=true] { background: var(--red); }
+  .posg button:disabled { background: repeating-linear-gradient(45deg, #EEF0F1 0 5px, #D5DADD 5px 7px); cursor: not-allowed; }
+  .posg.wide button { grid-column: 1 / -1; }
+  .posr { display: flex; align-items: center; gap: 12px; font-size: 13px; color: var(--gray-dark); } .posr b { color: var(--ink); font-weight: 600; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .chips button { min-height: 38px; padding: 0 13px; border: 1px solid #D5DADD; border-radius: 10px; background: #fff; font-weight: 600; font-size: 13px; cursor: pointer; }
+  .chips button[aria-pressed=true] { background: var(--red-soft); border-color: var(--red); color: var(--red-dark); }
+  @container (min-width: 460px) { .arted .in2 { grid-template-columns: 200px minmax(0, 1fr); gap: 20px; } }
+  .vid .box > .arted { border-top: 1px solid var(--line); padding-top: 14px; }
+  .vid .arted .dt, .arted .dt { max-width: 170px; }
+  #mod-box { display: grid; gap: 14px; }
+
   /* ---------- comunicados: o mesmo desenho da TV, reduzido */
   .comview { position: relative; width: 100%; aspect-ratio: 1080 / 1350; overflow: hidden; border-radius: 10px; border: 1px solid var(--line); }
   .comview .com, .vid .thumb.tcom .com { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
   .vid .thumb.tcom { display: block; position: relative; padding: 0; overflow: hidden; }
   .vid .thumb.tcom b, .vid .thumb.tcom span { color: inherit; }
-  .videos-grid #cm-form { gap: 14px; position: static; }
+  .videos-grid #cm-form { gap: 14px; position: static; } .videos-grid #up-form { position: static; }
   .vid .thumb.tcom img { width: 330px; height: auto; border-radius: 0; background: none; }
   #cm-form textarea, .vid textarea[data-f=text] { min-height: 130px; max-height: 300px; field-sizing: content; }
   .cm-note { margin-top: 16px; } .cm-note textarea { min-height: 110px; }
@@ -415,6 +441,12 @@
     .savebar { justify-content: stretch; } .savebar .state { flex: 1; margin: 0; }
     .savebar.dirty .state { flex: 1 0 100%; } .savebar.dirty .btn { flex: 1; }
   }
+  /* contagens: três campos por linha, com a prévia ao lado */
+  #countdowns .cd { position: relative; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  #countdowns .cd > .f:first-child { grid-column: 1 / -1; padding-right: 52px; } #countdowns .cd > .wide { grid-column: auto; }
+  #countdowns .cd > .wideall { grid-column: 1 / -1; display: grid; gap: 10px; } .art-acts { display: flex; flex-wrap: wrap; gap: 8px; }
+  #countdowns .cd .icon-btn { position: absolute; right: 16px; top: 16px; margin: 0; } #countdowns .cd .st { grid-row: auto; padding-right: 0; }
+  @media (max-width: 760px) { #countdowns .cd { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } #countdowns .cd > .wide { grid-column: 1 / -1; } }
   @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 </style>
 </head>
@@ -482,6 +514,7 @@
         <p class="sub">Vídeos e fotos passam em sequência, sem parar, no destaque da TV. Os comunicados entram na mesma fila. Cada um sai do ar sozinho depois da data final, menos os permanentes.</p>
       </div>
       <div class="videos-grid">
+        <div>
         <form class="panel upload" id="up-form">
           <h3>Enviar vídeo ou foto</h3>
           <div class="drop" id="drop" tabindex="0" role="button" aria-label="Escolher vídeo ou foto">
@@ -500,13 +533,23 @@
           <label class="f" id="up-secs-wrap" hidden>Tempo da foto na tela (segundos)<input type="number" id="up-secs" min="3" max="120" value="10"></label>
           <label class="check"><input type="checkbox" id="up-perm"> Campanha permanente: passa todo dia, sem data para sair</label>
           <div id="up-sched"></div>
-          <details class="sched" id="up-qr"><summary>QR code (opcional): <b>sem QR code</b></summary><label class="f" style="padding-top:8px">Link que o QR code abre<input type="text" id="up-link" inputmode="url" placeholder="site.com.br/campanha"></label></details>
+          <details class="sched" id="up-qr"><summary>QR code e contagem (opcional): <b>sem nada por cima</b></summary><div style="padding-top:10px" id="up-arte"></div></details>
           <div class="up-acts"><button class="btn" id="up-btn" type="submit" disabled>Enviar</button><button class="btn ghost" id="up-cancel" type="button">Cancelar</button></div>
           <div class="bar" id="up-bar" hidden><i></i></div>
           <p class="hint" style="margin:0">O servidor converte sozinho para rodar leve na TV e guarda o arquivo original.</p>
           </div>
           <div class="disk" id="disk"></div>
         </form>
+        <details class="panel fold cm-note" id="mod-fold">
+          <summary><h3>Baixar modelo para a arte</h3><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary>
+          <div class="in" id="mod-box">
+            <p class="hint">Para quem cria a arte: em branco fica o que a TV vai cobrir com o QR code e a contagem. Escolha os lugares, baixe a imagem e use como base no Canva ou no Photoshop.</p>
+            <div id="mod-arte"></div>
+            <button class="btn" id="mod-get" type="button"><svg class="i" viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>Baixar modelo (PNG)</button>
+            <p class="hint">O próximo envio já abre com os mesmos lugares.</p>
+          </div>
+        </details>
+        </div>
 
         <div>
           <div id="videos"></div>
@@ -539,7 +582,7 @@
           <label class="check"><input type="checkbox" id="cm-perm"> Permanente: passa todo dia, sem data para sair</label>
           <label class="f">Tempo na tela (segundos)<input type="number" id="cm-secs" min="3" max="120"></label>
           <div id="cm-sched"></div>
-          <details class="sched" id="cm-qr"><summary>QR code (opcional): <b>sem QR code</b></summary><label class="f" style="padding-top:8px">Link que o QR code abre<input type="text" id="cm-link" inputmode="url" placeholder="site.com.br/campanha"></label></details>
+          <details class="sched" id="cm-qr"><summary>QR code (opcional): <b>sem QR code</b></summary><label class="f" style="padding-top:8px">Link que o QR code abre<input type="text" id="cm-link" inputmode="url" placeholder="site.com.br/campanha"></label><label class="f" style="padding-top:12px">Lugar do QR code<select id="cm-side"><option value="">À direita do texto</option><option value="esquerda">À esquerda do texto</option><option value="baixo">Embaixo do texto</option></select></label></details>
           <button class="btn" type="submit">Publicar comunicado</button>
         </form>
         <details class="panel fold cm-note">
@@ -701,9 +744,12 @@
       </div>
       <div class="list-head" style="align-items:center;flex-wrap:wrap"><div><h3 style="margin:0">Contagens</h3><span class="count" id="cd-count"></span></div>
         <button class="btn ghost sm go" id="cd-now" type="button"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l12-7.5z" fill="currentColor" stroke="none"/></svg>Mostrar agora</button></div>
+      <div class="side-grid"><div>
       <div id="countdowns"></div>
       <div class="add-row"><button class="btn ghost" id="cd-add" type="button"><svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Adicionar contagem</button></div>
       <div class="savebar"><button class="btn" id="cd-save" type="button">Salvar contagens</button></div>
+      <p class="hint" style="margin-top:20px">Aqui a contagem aparece no meio dos vídeos, uma página por vez. Para uma arte passar na fila como as outras, envie em <b>Vídeos e fotos</b> e ligue a contagem lá.</p>
+      </div><div class="side"><div class="tvframe"><div class="preview"><iframe data-tv title="Prévia da contagem"></iframe></div></div></div></div>
     </div>
 
     <!-- CONFIG -->
@@ -831,7 +877,8 @@
 <div id="toast" role="status"></div>
 
 <script src="/assets/fitas.js"></script>
-<script src="/assets/comunicado.js"></script>
+<script src="/assets/arte.js"></script>
+<script src="/assets/comunicado.js?2"></script>
 <script src="/assets/qrcode.js"></script>
 <script src="/assets/dicas.js"></script>
 <script>
@@ -918,7 +965,7 @@
   async function boot() {
     try { data = await api('GET', '/api/admin/data'); } catch { return; }
     $('login').hidden = true; $('app').hidden = false;
-    renderVideos(); clearCom(); renderConfig(); renderAgenda(); renderAgendaConfig(); renderPeople(); renderCountdowns();
+    renderVideos(); if (!file) resetArte(); renderModel(); clearCom(); renderConfig(); renderAgenda(); renderAgendaConfig(); renderPeople(); renderCountdowns();
     renderNotes(); pickRibbon(); renderPin(); renderTeam(); renderTips();
     openTab(tabInUrl());
   }
@@ -953,12 +1000,12 @@
   $('menu-btn').onclick = () => toggleMenu(!$('menu').classList.contains('open'));
   document.addEventListener('click', (e) => { if (!e.target.closest('.top')) toggleMenu(false); });
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && $('menu').classList.contains('open')) { toggleMenu(false); $('menu-btn').focus(); } });
-  function fitPreview() { document.querySelectorAll('.preview').forEach((p) => { if (p.clientWidth) p.firstElementChild.style.transform = `scale(${p.clientWidth / (p.closest('.topview') && innerWidth <= 760 ? 680 : 1080)})`; }); fitComs(); }
+  function fitPreview() { document.querySelectorAll('.preview').forEach((p) => { if (p.clientWidth) p.firstElementChild.style.transform = `scale(${p.clientWidth / (p.closest('.topview') && innerWidth <= 760 ? 680 : 1080)})`; }); fitComs(); drawArtes(); }
   // comunicados: ajusta a letra e reduz para o tamanho do quadro
   function fitComs() { Comunicado.fit(document); document.querySelectorAll('.comview, .tcom').forEach((b) => { if (b.clientWidth) b.firstElementChild.style.transform = `scale(${b.clientWidth / 1080})`; }); }
   document.fonts?.ready.then(() => data && fitComs());
   // manda para a prévia o que está sendo montado, antes de salvar
-  const drafts = { rodape: () => ({ ticker: noteDraft(), speed: document.querySelector('[name=speed]:checked')?.value }), comunicados: () => tipDraft(), fitas: () => ribbonDraft(), fixar: () => pinDraft() };
+  const drafts = { rodape: () => ({ ticker: noteDraft(), speed: document.querySelector('[name=speed]:checked')?.value }), comunicados: () => tipDraft(), contagem: () => countDraft(), fitas: () => ribbonDraft(), fixar: () => pinDraft() };
   let draftTimer = null, lastDraft = '';
   function showDraft() {
     clearTimeout(draftTimer);
@@ -988,6 +1035,82 @@
   $('up-sched').onchange = () => { $('up-sched').querySelector('summary b').textContent = schedText(readSched($('up-sched'))); };
   const openSched = new Set();
 
+  // ------------------------------------------------ QR code e contagem por cima da arte
+  // o mesmo editor no envio, em "Ajustar" e no modelo. A arrumação fica em data-arte; mudou, avisa com o evento "arte"
+  const arteOf = (root) => JSON.parse(root.dataset.arte);
+  function arteBox(a, { link = '', media = '', model = null, event = null } = {}) { // event: contagem com arte própria (o link e a data ficam no cartão)
+    a = Arte.clean(a);
+    const on = (k) => !model || model[k], wide = a.style === 'faixa';
+    const grid = (k) => {
+      const cells = k === 'pos' && wide ? ['tc', 'mc', 'bc'] : Arte.CELLS, other = k === 'qr' ? model ? model.count : event || a.count : model ? model.qr : link, name = (p) => Arte.where(p, k === 'pos' && wide);
+      const isOn = (p) => (k === 'pos' && wide ? a.pos[0] === p[0] : a[k] === p);
+      return `<div class="posr"><div class="posg${k === 'pos' && wide ? ' wide' : ''}" role="group" aria-label="${k === 'qr' ? 'Lugar do QR code' : 'Lugar da contagem'}">${cells.map((p) => {
+        const busy = other && Arte.clash({ ...a, [k]: p }) && !isOn(p);
+        return `<button type="button" data-a="${k}" data-v="${p}" aria-pressed="${isOn(p)}" title="${name(p)}${busy ? ': ocupado' : ''}" aria-label="${name(p)}" ${busy ? 'disabled' : ''}></button>`;
+      }).join('')}</div><span>Lugar: <b>${name(a[k])}</b></span></div>`;
+    };
+    const chips = (k, list, label) => `<span class="lg">${label}</span><div class="chips" role="group" aria-label="${label}">${list.map(([v, n]) => `<button type="button" data-a="${k}" data-v="${v}" aria-pressed="${a[k] === v}">${n}</button>`).join('')}</div>`;
+    const look = `${chips('style', Object.entries(Arte.STYLES).map(([v, x]) => [v, x.name]), 'Formato')}${model ? '' : chips('color', Object.entries(Arte.COLORS), a.style === 'numero' ? 'Cor da letra' : 'Cor do fundo')}${grid('pos')}`;
+    return `<div class="arted" data-arte="${esc(JSON.stringify(a))}"${model ? ` data-model="${esc(JSON.stringify(model))}"` : ''}${event ? ` data-event="${esc(JSON.stringify(event))}"` : ''}><div class="in2">
+      <div class="artv" aria-hidden="true">${model ? '<canvas></canvas>' : `${media}<div class="over"></div>`}</div>
+      <div class="opts"><fieldset>${event ? `<span class="lg">${link ? 'QR code' : 'Sem QR code: preencha o link acima para ter um'}</span>` : model ? `<label class="check"><input type="checkbox" data-m="qr" ${model.qr ? 'checked' : ''}> Com QR code</label>` : `<label class="f">Link do QR code (opcional)<input type="text" data-f="link" inputmode="url" placeholder="site.com.br/campanha" value="${esc(link)}"></label>`}
+        <div class="sub" data-sub="qr" ${on('qr') && (model || link) ? '' : 'hidden'}>${grid('qr')}</div></fieldset>
+      <fieldset>${event ? '<span class="lg">Contagem dos dias</span>' : model ? `<label class="check"><input type="checkbox" data-m="count" ${model.count ? 'checked' : ''}> Com contagem dos dias</label>` : `<div class="f">Contar os dias até (opcional) ${dateField(a.count, 'data-a="count" aria-label="Contar os dias até"')}</div>`}
+        <div class="sub" data-sub="count" ${on('count') && (model || event || a.count) ? '' : 'hidden'} style="display:grid;gap:10px">${look}${model || event ? '' : '<p class="hint" style="margin:0">Depois desse dia, sai do ar sozinho.</p>'}</div></fieldset></div></div></div>`;
+  }
+  const eventOf = (root) => (root.dataset.event ? JSON.parse(root.dataset.event) : null);
+  const linkOf = (root) => eventOf(root)?.link ?? (root.querySelector('[data-f=link]')?.value.trim() || '');
+  const modelOf = (root) => (root.dataset.model ? JSON.parse(root.dataset.model) : null);
+  // desenha o que vai por cima, com o tamanho reduzido ao quadro
+  function drawArte(root) {
+    const a = arteOf(root), ev = eventOf(root), blank = root.querySelector('.artv canvas'), m = modelOf(root) || (blank && ev && { qr: !!ev.link, count: true }), v = root.querySelector('.artv');
+    if (m) { Arte.model(blank, a, m); return; }
+    const over = v.querySelector('.over');
+    over.innerHTML = Arte.html(a, { qr: qrSvg(linkOf(root)), days: ev ? ev.days : a.count ? Math.round((Date.parse(a.count) - Date.parse(data.today)) / 86400000) : null });
+    if (v.clientWidth) over.style.transform = `scale(${v.clientWidth / 1080})`;
+  }
+  const drawArtes = () => document.querySelectorAll('.arted').forEach(drawArte);
+  // troca só os botões: a prévia e os campos de texto ficam como estão, para não perder o que está sendo digitado
+  function setArte(root, a, model = modelOf(root)) {
+    const active = document.activeElement, key = root.contains(active) && active.dataset.a ? `[data-a="${active.dataset.a}"][data-v="${active.dataset.v}"]` : active?.dataset?.m ? `[data-m="${active.dataset.m}"]` : '';
+    const box = document.createElement('div'); box.innerHTML = arteBox(a, { link: linkOf(root), model, event: eventOf(root) });
+    const fresh = box.firstElementChild;
+    root.dataset.arte = fresh.dataset.arte; if (model) root.dataset.model = fresh.dataset.model;
+    root.querySelectorAll('.sub').forEach((x) => x.replaceWith(fresh.querySelector(`[data-sub=${x.dataset.sub}]`)));
+    if (eventOf(root)) root.querySelector('.lg').textContent = fresh.querySelector('.lg').textContent; drawArte(root);
+    if (key) root.querySelector(key)?.focus();
+  }
+  const changed = (root) => root.dispatchEvent(new CustomEvent('arte', { bubbles: true }));
+  document.addEventListener('click', (e) => {
+    const b = e.target.closest('.arted [data-a][data-v]'); if (!b) return;
+    const root = b.closest('.arted'); setArte(root, { ...arteOf(root), [b.dataset.a]: b.dataset.v }); changed(root);
+  });
+  document.addEventListener('input', (e) => {
+    const root = e.target.closest('.arted'); if (!root || e.target.dataset.f !== 'link') return;
+    root.querySelector('[data-sub=qr]').hidden = !linkOf(root); drawArte(root);
+  });
+  document.addEventListener('change', (e) => {
+    const root = e.target.closest('.arted'), el = e.target; if (!root) return;
+    if (el.dataset.m) { setArte(root, arteOf(root), { ...modelOf(root), [el.dataset.m]: el.checked }); changed(root); }
+    else if (el.dataset.a === 'count') { const d = readDate(el.value); if (d === null) return badDate(); setArte(root, { ...arteOf(root), count: d }); changed(root); }
+    else if (el.dataset.f === 'link') { setArte(root, arteOf(root)); if (root.closest('#up-form')) changed(root); }
+  });
+  // modelo em branco para baixar
+  function renderModel() {
+    if (!$('mod-arte').firstChild) $('mod-arte').innerHTML = arteBox(data.config.arte, { model: { qr: true, count: true } });
+    document.fonts.ready.then(() => Promise.all([500, 600, 700].map((w) => document.fonts.load(w + ' 30px Montserrat')))).then(() => drawArte($('mod-arte').firstChild));
+  }
+  function saveModel(a, m) {
+    Arte.model(document.createElement('canvas'), a, m).toBlob((blob) => {
+      const l = document.createElement('a'); l.href = URL.createObjectURL(blob); l.download = Arte.fileName(a, m); l.click();
+      setTimeout(() => URL.revokeObjectURL(l.href), 10000);
+    }, 'image/png');
+  }
+  $('mod-get').onclick = async () => {
+    const root = $('mod-arte').firstChild, a = arteOf(root); saveModel(a, modelOf(root));
+    const r = await put('config', { arte: a }); if (r) { data.config = r; if (!file) resetArte(); }
+  };
+
   // ------------------------------------------------ upload
   const iso = (d) => d.toISOString().slice(0, 10);
   $('up-start-box').outerHTML = dateField('', 'id="up-start"'); $('up-end-box').outerHTML = dateField('', 'id="up-end"');
@@ -1014,12 +1137,25 @@
     pic.onerror = () => pic.remove(); // formato que este navegador não abre: segue sem prévia
     pic.src = URL.createObjectURL(file) + (photo ? '' : '#t=1');
     $('drop').prepend(pic);
+    const big = pic.cloneNode(); big.className = ''; big.muted = true; big.onerror = () => big.remove();
+    const v = upArte().querySelector('.artv'); v.querySelectorAll('img, video').forEach((x) => x.remove()); v.prepend(big);
   }
-  const qrText = () => { $('up-qr').querySelector('summary b').textContent = $('up-link').value.trim() || 'sem QR code'; };
-  $('up-link').oninput = qrText;
+  const upArte = () => $('up-arte').firstElementChild;
+  function resetArte(media = '') { $('up-arte').innerHTML = arteBox({ ...data?.config.arte, count: '' }, { media }); arteText(); }
+  function arteText() {
+    const link = linkOf(upArte()), a = arteOf(upArte());
+    $('up-qr').querySelector('summary b').textContent = [link && 'com QR code', a.count && `contagem até ${br(a.count)}`].filter(Boolean).join(' e ') || 'sem nada por cima';
+  }
+  $('up-arte').addEventListener('input', arteText);
+  $('up-arte').addEventListener('arte', () => { // com contagem, a arte fica no ar até o dia do evento
+    const d = arteOf(upArte()).count; arteText();
+    if (d && d !== $('up-arte').dataset.day) $('up-end').value = br(d);
+    $('up-arte').dataset.day = d;
+  });
+  $('up-qr').addEventListener('toggle', () => { if (upArte()) drawArte(upArte()); });
   function clearUp() {
-    file = null; $('file').value = ''; $('up-title').value = ''; $('up-link').value = ''; $('up-secs').value = 10; $('up-qr').open = false;
-    qrText(); resetDates(); resetSched(); showPicked();
+    file = null; $('file').value = ''; $('up-title').value = ''; $('up-secs').value = 10; $('up-qr').open = false; $('up-arte').dataset.day = '';
+    resetArte(); resetDates(); resetSched(); showPicked();
   }
   $('up-cancel').onclick = clearUp;
   const pick = (f) => {
@@ -1050,7 +1186,7 @@
     fd.append('days', sched.days.join(',')); fd.append('from', sched.from); fd.append('to', sched.to);
     fd.append('title', $('up-title').value); fd.append('start', start); fd.append('end', end); fd.append('permanent', perm ? '1' : '');
     if (!$('up-secs-wrap').hidden) fd.append('seconds', $('up-secs').value);
-    fd.append('link', $('up-link').value.trim());
+    fd.append('link', linkOf(upArte())); fd.append('arte', upArte().dataset.arte);
     fd.append('file', file);
     const xhr = new XMLHttpRequest();
     xhr.open('POST', '/api/admin/videos');
@@ -1132,17 +1268,17 @@
     if (!v.active) return '<span class="pill off">Pausado</span>';
     if (v.onNow) return '<span class="pill live">No ar</span>';
     if (v.live) return '<span class="pill wait">Fora do horário</span>';
-    if (v.end && v.end < data.today) return '<span class="pill off">Encerrado</span>';
+    if (v.last && v.last < data.today) return '<span class="pill off">Encerrado</span>';
     return `<span class="pill wait">${v.start > data.today ? `Entra em ${br(v.start).slice(0, 5)}` : 'Agendado'}</span>`;
   }
   // grupos da lista: o que está passando primeiro, depois o que vai entrar e o que já saiu
   const GROUPS = [['envio', 'Envios'], ['ar', 'Na programação'], ['depois', 'Vão entrar'], ['fora', 'Fora do ar']];
-  const groupOf = (v) => v.status === 'processing' || v.status === 'error' ? 'envio' : v.live ? 'ar' : v.active && !(v.end && v.end < data.today) ? 'depois' : 'fora';
+  const groupOf = (v) => v.status === 'processing' || v.status === 'error' ? 'envio' : v.live ? 'ar' : v.active && !(v.last && v.last < data.today) ? 'depois' : 'fora';
   const onAirText = () => { const n = data.videos.filter((v) => v.onNow).length; return n ? `${n} no ar agora, em sequência` : 'Nada no ar agora'; };
   // resumo do item: quando passa e por quanto tempo
   function whenText(v) {
     const short = (d) => br(d).slice(0, 5), dates = v.permanent ? 'Permanente' : v.start && v.end ? `${short(v.start)} a ${short(v.end)}` : v.end ? `Até ${short(v.end)}` : v.start ? `A partir de ${short(v.start)}` : 'Sem data para sair';
-    return [dates, (v.days?.length || v.from || v.to) && schedText(v), (v.type === 'image' || v.type === 'text') && `${v.seconds} segundos`, v.link && 'com QR code'].filter(Boolean).join(' · ');
+    return [dates, (v.days?.length || v.from || v.to) && schedText(v), (v.type === 'image' || v.type === 'text') && `${v.seconds} segundos`, v.link && 'com QR code', v.arte?.count && v.type !== 'text' && `contagem até ${br(v.arte.count).slice(0, 5)}`].filter(Boolean).join(' · ');
   }
   function renderVideos() {
     renderDisk(); schedulePoll();
@@ -1160,8 +1296,9 @@
         (list.length ? list.map((v, i) => vidCard(v, all ? g : '', i, list.length)).join('') : `<div class="vid-none">${none}</div>`);
     }).join('');
   }
+  const SIDES = [['', 'À direita do texto'], ['esquerda', 'À esquerda do texto'], ['baixo', 'Embaixo do texto']];
   function vidCard(v, g, i, n) {
-    const ready = !v.status || v.status === 'ready', over = v.end && !v.permanent && v.end < data.today;
+    const ready = !v.status || v.status === 'ready', over = v.last && v.last < data.today;
     return `
       <div class="vid${v.onNow || v.status === 'processing' ? '' : ' idle'}${g === 'ar' ? '' : ' solo'}" data-id="${esc(v.id)}">
         ${g === 'ar' ? `<div class="ord">
@@ -1178,7 +1315,9 @@
             <label class="check"><input type="checkbox" data-f="permanent" ${v.permanent ? 'checked' : ''}> Permanente, sem data para sair</label></div>
           <div class="sched f"><span>Dias e horário (sem nada marcado, passa sempre)</span>${schedIn(v)}</div>
           ${v.type === 'image' || v.type === 'text' ? `<div class="dates"><label class="f">Segundos na tela<input type="number" data-f="seconds" min="3" max="120" value="${esc(v.seconds)}"></label></div>` : ''}
-          <label class="f">Link do QR code (opcional)<input type="text" data-f="link" inputmode="url" placeholder="site.com.br/campanha" value="${esc(v.link)}"></label>
+          ${v.type === 'text' ? `<label class="f">Link do QR code (opcional)<input type="text" data-f="link" inputmode="url" placeholder="site.com.br/campanha" value="${esc(v.link)}"></label>
+          <label class="f">Lugar do QR code<select data-f="side">${SIDES.map(([k, n]) => `<option value="${k}" ${(v.side || '') === k ? 'selected' : ''}>${n}</option>`).join('')}</select></label>`
+            : arteBox(v.arte, { link: v.link, media: !v.url ? '' : v.type === 'image' ? `<img src="${esc(v.url)}" alt="" loading="lazy">` : `<video src="${esc(v.url)}#t=1" preload="none" muted></video>` })}
           ${v.type === 'text' ? '' : `<div class="meta">${sizeText(v)}</div>`}
           </div></details>`}
           <div class="line3">
@@ -1194,7 +1333,7 @@
   for (const box of [$('videos'), $('coms')]) {
     // Enter no nome salva, sem quebrar linha
     box.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.classList.contains('title')) { e.preventDefault(); e.target.blur(); } });
-    box.addEventListener('toggle', (e) => { const row = e.target.closest('.vid'); if (row) openSched[e.target.open ? 'add' : 'delete'](row.dataset.id); }, true);
+    box.addEventListener('toggle', (e) => { const row = e.target.closest('.vid'); if (!row || !e.target.classList.contains('adj')) return; openSched[e.target.open ? 'add' : 'delete'](row.dataset.id); const a = e.target.querySelector('.arted'); if (a) { a.querySelector('video')?.setAttribute('preload', 'metadata'); drawArte(a); } }, true);
     box.addEventListener('click', async (e) => {
       const b = e.target.closest('[data-act]'); if (!b) return;
       const id = b.closest('.vid').dataset.id;
@@ -1220,8 +1359,18 @@
         refresh();
       } catch (err) { toast(err.message, true); }
     });
+    box.addEventListener('arte', async (e) => { // lugar do QR code e contagem: salva na hora, sem redesenhar a lista
+      const row = e.target.closest('.vid'), id = row.dataset.id;
+      try {
+        await api('PATCH', `/api/admin/videos/${id}`, { arte: arteOf(e.target) }); toast('Salvo');
+        data = await api('GET', '/api/admin/data');
+        const nv = data.videos.find((x) => x.id === id), p = row.querySelector('.line1 .pill');
+        if (nv) { row.querySelector('.adj summary b').textContent = whenText(nv); if (p) p.outerHTML = status(nv); }
+        if ($('v-count')) $('v-count').textContent = onAirText(); renderPin();
+      } catch (err) { toast(err.message, true); }
+    });
     box.addEventListener('change', async (e) => {
-      const row = e.target.closest('.vid'); if (!row) return;
+      const row = e.target.closest('.vid'); if (!row || (e.target.closest('.arted') && e.target.dataset.f !== 'link')) return;
       const id = row.dataset.id;
       const el = e.target, f = el.dataset.f;
       const sched = el.closest('.sched');
@@ -1288,7 +1437,7 @@
   $('cm-sched').onchange = () => { $('cm-sched').querySelector('summary b').textContent = schedText(readSched($('cm-sched'))); };
   function drawCom() {
     $('cm-qr').querySelector('summary b').textContent = $('cm-link').value.trim() || 'sem QR code';
-    $('cm-view').innerHTML = comHtml({ title: $('cm-title').value || 'Título', text: $('cm-text').value || 'O texto do comunicado aparece aqui.', link: $('cm-link').value.trim() });
+    $('cm-view').innerHTML = comHtml({ title: $('cm-title').value || 'Título', text: $('cm-text').value || 'O texto do comunicado aparece aqui.', link: $('cm-link').value.trim(), side: $('cm-side').value });
     fitComs();
     // texto longo: avisa quantas páginas e quanto tempo pede para ler
     const n = $('cm-view').clientWidth ? Comunicado.fit($('cm-view')) : 1, need = Math.ceil($('cm-text').value.length / n / 18 / 5) * 5;
@@ -1297,17 +1446,17 @@
   }
   function clearCom() {
     for (const k of ['cm-title', 'cm-text', 'cm-link']) $(k).value = '';
-    $('cm-secs').value = 15; $('cm-perm').checked = false; $('cm-dates').hidden = false; $('cm-qr').open = false;
+    $('cm-secs').value = 15; $('cm-perm').checked = false; $('cm-dates').hidden = false; $('cm-qr').open = false; $('cm-side').value = '';
     $('cm-start').value = br(data.today); $('cm-end').value = br(iso(new Date(Date.parse(data.today) + 6 * 86400000)));
     $('cm-sched').innerHTML = schedBox(); $('cm-note').value = data.config.comNote; drawCom();
   }
-  $('cm-form').addEventListener('input', (e) => { if (['cm-title', 'cm-text', 'cm-link'].includes(e.target.id)) drawCom(); });
+  $('cm-form').addEventListener('input', (e) => { if (['cm-title', 'cm-text', 'cm-link', 'cm-side'].includes(e.target.id)) drawCom(); });
   $('cm-form').onsubmit = async (e) => {
     e.preventDefault();
     const permanent = $('cm-perm').checked, start = permanent ? '' : readDate($('cm-start').value), end = permanent ? '' : readDate($('cm-end').value);
     if (start === null || end === null) return badDate();
     try {
-      await api('POST', '/api/admin/comunicados', { title: $('cm-title').value, text: $('cm-text').value, link: $('cm-link').value.trim(), seconds: $('cm-secs').value, permanent, start, end, ...readSched($('cm-sched')) });
+      await api('POST', '/api/admin/comunicados', { title: $('cm-title').value, text: $('cm-text').value, link: $('cm-link').value.trim(), side: $('cm-side').value, seconds: $('cm-secs').value, permanent, start, end, ...readSched($('cm-sched')) });
       clearCom(); toast('Comunicado publicado!'); await refresh();
     } catch (err) { toast(err.message, true); }
   };
@@ -1478,8 +1627,13 @@
 
   // ------------------------------------------------ contagem regressiva
   let counts = [];
+  const countRow = (c) => ({ side: '', model: '', art: '', ...c, date: c.date ? br(c.date) : '', arte: Arte.clean(c.arte), own: !!c.art });
+  const countDays = (c) => { const d = readDate(c.date); return d ? Math.max(0, Math.round((Date.parse(d) - Date.parse(data.today)) / 86400000)) : 12; };
+  const countArt = (c) => `<div class="wideall">${arteBox(c.arte, { link: c.link, event: { link: c.link.trim(), days: countDays(c) }, media: c.art ? `<img src="/uploads/${esc(c.art)}" alt="">` : '<canvas></canvas>' })}
+      <div class="art-acts"><button class="btn${c.art ? ' ghost' : ''} sm" type="button" data-art="up">${c.art ? 'Trocar arte' : 'Subir arte'}</button><button class="btn ghost sm" type="button" data-art="model">${I.dl}Baixar modelo desta arrumação</button><input type="file" accept="image/jpeg,image/png,image/webp" hidden></div>
+      <p class="hint" style="margin:0">Foto JPG, PNG ou WebP, vertical 4:5 (1080×1350). O nome do evento vem na própria arte.</p></div>`;
   function renderCountdowns(fromData = true) {
-    if (fromData) { counts = data.countdowns.map((c) => ({ ...c, date: br(c.date) })); markSaved('cd-save'); }
+    if (fromData) { counts = data.countdowns.map(countRow); markSaved('cd-save'); }
     $('cd-now').hidden = !data.countdowns.length; $('cd-count').textContent = counts.length ? `${counts.length} ${counts.length > 1 ? 'contagens' : 'contagem'}` : '';
     $('countdowns').innerHTML = !counts.length ? `<div class="empty"><div class="ic">${svg('<circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M9 2h6"/>')}</div><b>Nenhuma contagem</b><span>Clique em “Adicionar contagem” e informe a data de uma campanha ou de um evento interno.</span></div>`
       : counts.map((c, i) => `<div class="cd" data-i="${i}">
@@ -1487,30 +1641,67 @@
           <div class="f"><label for="cd-d${i}">Dia do evento</label>${dateField('', `id="cd-d${i}" data-f="date"`)}</div>
           <label class="f">Aparece quantos dias antes<input type="number" data-f="from" min="0" max="365" value="${esc(c.from)}"></label>
           <label class="f wide">Link do QR code (opcional)<input type="text" data-f="link" inputmode="url" value="${esc(c.link)}"></label>
+          <div class="f wideall"><span>Fundo</span><div class="chips" role="group" aria-label="Fundo"><button type="button" data-own="" aria-pressed="${!c.own}">Vermelho da marca</button><button type="button" data-own="1" aria-pressed="${c.own}">Arte própria</button></div></div>
+          ${c.own ? countArt(c) : `<label class="f">Destaque<select data-f="model"><option value="">Número grande</option><option value="titulo" ${c.model === 'titulo' ? 'selected' : ''}>Nome do evento</option></select></label>
+          <label class="f">Lugar do QR code<select data-f="side">${[['', 'Embaixo'], ['direita', 'À direita'], ['esquerda', 'À esquerda']].map(([k, n]) => `<option value="${k}" ${(c.side || '') === k ? 'selected' : ''}>${n}</option>`).join('')}</select></label>`}
           <button class="icon-btn danger" title="Excluir" aria-label="Excluir contagem">${I.del}</button><div class="st"></div></div>`).join('');
-    counts.forEach((c, i) => { if ($('cd-d' + i)) $('cd-d' + i).value = c.date; countState(i); });
+    counts.forEach((c, i) => { if ($('cd-d' + i)) $('cd-d' + i).value = c.date; countState(i); }); document.querySelectorAll('#countdowns .arted').forEach(drawArte); showDraft();
+  }
+  let countAt = 0; // a contagem que aparece na prévia
+  function countDraft() {
+    const c = counts[countAt] || counts[0], d = c && readDate(c.date), days = d ? Math.round((Date.parse(d) - Date.parse(data.today)) / 86400000) : 12;
+    const item = { title: c?.title || 'o seu evento', date: d || new Date(Date.parse(data.today) + 12 * 86400000).toISOString().slice(0, 10), link: c?.link ? (/^https?:/i.test(c.link) ? c.link : 'https://' + c.link) : '', side: c?.side, model: c?.model, art: c?.own ? c.art : '', arte: c?.arte, days: Math.max(0, days) };
+    return { pin: { what: 'countdown', id: 'previa', start: data.today, until: data.today, item } };
   }
   const pill = (kind, text, more = '') => `<span class="pill ${kind}">${text}</span>${more ? `<span>${esc(more)}</span>` : ''}`;
   function countState(i) { // como vai ficar na TV, com o que está escrito agora
     const c = counts[i], d = readDate(c.date), box = $('countdowns').children[i].querySelector('.st');
     if (!d || !c.title.trim()) { box.textContent = 'Preencha a frase e o dia do evento.'; return; }
-    const saved = data.countdowns.some((x) => snap({ ...x, date: br(x.date) }) === snap(c));
+    const saved = data.countdowns.some((x) => snap(countRow(x)) === snap(c));
     const left = Math.round((Date.parse(d) - Date.parse(data.today)) / 86400000), from = new Date(Date.parse(d) - c.from * 86400000);
     const text = left > 1 ? `Faltam ${left} dias para ${c.title}` : left === 1 ? `Falta 1 dia para ${c.title}` : `É hoje: ${c.title}`;
     box.innerHTML = left < 0 ? pill('off', 'Encerrado') : !saved ? pill('off', 'Não salvo', left <= Number(c.from) ? text : `Vai aparecer a partir de ${br(from.toISOString().slice(0, 10))}`) : left <= Number(c.from) ? pill('live', 'No ar', text) : pill('wait', 'Agendado', `Aparece a partir de ${br(from.toISOString().slice(0, 10))}`);
   }
   for (const ev of ['input', 'change']) $('countdowns').addEventListener(ev, (e) => {
-    const f = e.target.dataset.f; if (f) { const i = e.target.closest('.cd').dataset.i; counts[i][f] = e.target.value; countState(i); }
+    const f = e.target.dataset.f; if (f) { const i = e.target.closest('.cd').dataset.i; counts[i][f] = e.target.value; countAt = +i; countState(i); showDraft();
+      const root = e.target.closest('.cd').querySelector('.arted'), c = counts[i];
+      if (root && f !== 'title') { root.dataset.event = JSON.stringify({ link: c.link.trim(), days: countDays(c) }); setArte(root, c.arte); }
+    }
   });
+  $('countdowns').addEventListener('arte', (e) => { const i = +e.target.closest('.cd').dataset.i; counts[i].arte = arteOf(e.target); countAt = i; countState(i); showDraft(); });
+  // fundo: vermelho da marca ou a arte do marketing
   $('countdowns').addEventListener('click', (e) => {
-    const b = e.target.closest('.icon-btn'); if (!b) return;
+    const b = e.target.closest('[data-own], [data-art]'); if (!b) return;
+    const row = b.closest('.cd'), c = counts[row.dataset.i]; countAt = +row.dataset.i;
+    if (b.dataset.art === 'up') row.querySelector('input[type=file]').click();
+    else if (b.dataset.art === 'model') saveModel(c.arte, { qr: !!c.link.trim(), count: true });
+    else { c.own = !!b.dataset.own; renderCountdowns(false); $('countdowns').children[countAt].querySelector(`[data-own="${b.dataset.own}"]`).focus(); }
+  });
+  $('countdowns').addEventListener('change', async (e) => {
+    if (e.target.type !== 'file' || !e.target.files[0]) return;
+    const f = e.target.files[0], c = counts[e.target.closest('.cd').dataset.i], b = e.target.parentElement.querySelector('[data-art=up]');
+    if (!/\.(jpe?g|png|webp)$/i.test(f.name)) return toast('Escolha uma foto JPG, PNG ou WebP', true);
+    if (f.size > 50 * 1048576) return toast('Foto maior que 50 MB', true);
+    const fd = new FormData(); fd.append('file', f); b.disabled = true; b.textContent = 'Enviando…';
+    try {
+      const r = await fetch('/api/admin/contagens/arte', { method: 'POST', body: fd }), j = await r.json().catch(() => ({}));
+      if (r.status === 401) return showLogin();
+      if (!r.ok) throw new Error(j.error || 'Falha no envio');
+      c.art = j.art; toast('Arte enviada. Clique em Salvar para ir ao ar');
+    } catch (err) { toast(err.message, true); }
+    renderCountdowns(false); checkEdits();
+  });
+  $('countdowns').addEventListener('focusin', (e) => { const r = e.target.closest('.cd'); if (r) { countAt = +r.dataset.i; showDraft(); } });
+  $('countdowns').addEventListener('click', (e) => {
+    const b = e.target.closest('.icon-btn.danger'); if (!b) return;
     counts.splice(b.closest('.cd').dataset.i, 1); renderCountdowns(false); toast('Clique em Salvar para confirmar');
   });
-  $('cd-add').onclick = () => { counts.push({ title: '', date: '', from: 30, link: '' }); renderCountdowns(false); $('countdowns').lastElementChild.querySelector('input').focus(); };
+  $('cd-add').onclick = () => { counts.push(countRow({ title: '', date: '', from: 30, link: '', arte: data.config.arte })); countAt = counts.length - 1; renderCountdowns(false); $('countdowns').lastElementChild.querySelector('input').focus(); };
   $('cd-now').onclick = showNow('countdown');
   watchEdits('cd-save', () => counts, () => renderCountdowns());
   $('cd-save').onclick = async () => {
-    try { data.countdowns = await api('PUT', '/api/admin/contagens', counts.map((c) => ({ ...c, date: readDate(c.date) }))); renderCountdowns(); toast('Contagens salvas'); } catch (err) { toast(err.message, true); }
+    const miss = counts.find((c) => c.own && !c.art); if (miss) return toast(`Suba a arte de "${miss.title || 'contagem'}" ou volte ao fundo vermelho`, true);
+    try { data.countdowns = await api('PUT', '/api/admin/contagens', counts.map((c) => ({ ...c, art: c.own ? c.art : '', date: readDate(c.date) }))); renderCountdowns(); toast('Contagens salvas'); } catch (err) { toast(err.message, true); }
   };
 
   // ------------------------------------------------ recados no rodapé
