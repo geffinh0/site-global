@@ -46,6 +46,9 @@ Precisa de HTTPS e de um navegador atualizado, com espaço para os arquivos.
 - **Comunicados:** título e texto no modelo do boletim da empresa. Passam na mesma sequência dos vídeos e das fotos, com
   datas, dias e horários, tempo na tela, opção permanente e QR code. Texto longo
   passa em mais de uma página.
+- **Certificados:** autorizações, licenças e outros documentos, em PDF, JPG ou PNG. Passam no meio dos vídeos, e o vencido
+  sai da TV sozinho. A partir de 14 dias antes de vencer, o painel mostra uma faixa fixa e uma janela que volta a cada
+  10 minutos, até o documento ser renovado ou excluído. O aviso aparece só no painel, nunca na TV.
 - **Dicas conforme o clima:** tempestade, chuva, ar seco, calor, sol forte e frio. Entram sozinhas quando o tempo pede, e os
   textos podem ser trocados. Sem medição recente, não aparecem.
 - **Rodapé:** recados curtos que correm junto com as notícias, com datas opcionais, e a velocidade da faixa.
@@ -161,6 +164,7 @@ Tudo fica na pasta `data`. Inclua essa pasta no backup do servidor.
 | `public/tv.html` | Tela da TV |
 | `public/admin.html` | Painel do marketing |
 | `public/sw.js` | Faz a TV funcionar sem internet |
+| `public/assets/pdf/` | [PDF.js](https://mozilla.github.io/pdf.js/) 4.10.38, da Mozilla (licença Apache 2.0): abre o PDF dos certificados no painel |
 | `public/assets/fitas.js` | Fitas: os modelos da galeria |
 | `public/assets/arte.js`, `arte.css` | QR code e contagem em cima da arte, e o modelo para baixar |
 | `public/assets/comunicado.js`, `comunicado.css` | Comunicados: o modelo da empresa, usado na TV e no painel |

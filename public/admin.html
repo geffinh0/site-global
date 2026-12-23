@@ -414,6 +414,32 @@
     #team .event.p { grid-template-columns: 52px minmax(0, 1fr) auto; } #team .face { grid-row: 1 / 4; align-self: start; } #team .event.p > :not(.face):not(.icon-btn) { grid-column: 2; } #team .icon-btn { grid-column: 3; }
     .event .when { grid-column: 1; } .event .pill { grid-column: 1; justify-self: start; } .event .icon-btn { grid-column: 2; grid-row: 1 / 3; }
   }
+  /* ---------- certificados e o aviso de validade */
+  .certbar { position: sticky; top: 84px; z-index: 6; display: flex; align-items: center; gap: 14px; background: var(--red-dark); color: #fff; border-radius: 14px; padding: 12px 12px 12px 18px; margin-bottom: 24px; font-weight: 500; line-height: 1.4; animation: chama 1.8s ease-out infinite; }
+  @media (min-width: 1100px) { .certbar { top: 16px; } }
+  @keyframes chama { from { box-shadow: 0 0 0 0 rgba(200,31,33,.55); } 70%, to { box-shadow: 0 0 0 16px rgba(200,31,33,0); } }
+  .certbar > svg { flex: none; width: 26px; height: 26px; } .certbar span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+  .certbar .btn { flex: none; background: #fff; color: var(--red-dark); } .certbar .btn:hover { background: var(--red-soft); }
+  nav .n { margin-left: auto; min-width: 22px; padding: 0 6px; border-radius: 11px; background: var(--red-dark); color: #fff; font-size: 12px; line-height: 22px; text-align: center; }
+  #cert-alert { width: min(520px, calc(100vw - 32px)); padding: 0; border: 0; border-radius: 22px; overflow: hidden; color: var(--ink); box-shadow: 0 24px 80px rgba(0,0,0,.45); }
+  #cert-alert::backdrop { background: rgba(120,14,16,.72); }
+  #cert-alert header { display: flex; align-items: center; gap: 16px; background: var(--red-dark); color: #fff; padding: 22px 26px; }
+  #cert-alert header svg { flex: none; width: 38px; height: 38px; } #cert-alert h3 { margin: 0; font-size: 20px; line-height: 1.3; }
+  #cert-alert .in { padding: 8px 26px 24px; } #cert-alert .hint { margin: 16px 0; }
+  #cert-alert .it { display: flex; align-items: center; gap: 14px; padding: 14px 0; border-bottom: 1px solid var(--line); } #cert-alert .it div { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+  #cert-alert .list { max-height: 46vh; overflow-y: auto; margin: 0 -6px; padding: 0 6px; } .late { display: block; color: var(--red-dark); font-weight: 600; font-size: 14px; }
+  #cert-alert .no { width: 100%; }
+  #ct-pages { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 10px; }
+  #ct-pages button { position: relative; padding: 5px; border: 2px solid var(--line); border-radius: 10px; background: #fff; cursor: pointer; opacity: .55; }
+  #ct-pages button.on { border-color: var(--red); opacity: 1; } #ct-pages img { display: block; width: 100%; height: 104px; object-fit: contain; }
+  #ct-pages small { display: block; margin-top: 4px; font-size: 12px; font-weight: 600; color: var(--gray-dark); }
+  .ct { display: grid; grid-template-columns: 74px minmax(0, 1fr) auto; gap: 18px; align-items: center; background: #fff; border: 1px solid var(--line); border-radius: 16px; padding: 14px; margin-bottom: 12px; box-shadow: var(--shadow); }
+  .ct.alert { border: 2px solid var(--red); background: #FFF8F8; } .ct.on { outline: 2px solid var(--ink); outline-offset: 2px; }
+  .ct .ph { display: grid; place-items: center; height: 92px; } .ct .ph img { max-width: 74px; max-height: 92px; box-shadow: 0 2px 8px rgba(46,52,56,.2); }
+  .ct b { display: block; line-height: 1.35; overflow-wrap: anywhere; } .ct small { display: block; margin: 2px 0 8px; font-size: 13px; color: var(--gray-dark); }
+  .ct .acts { display: flex; align-items: center; gap: 8px; }
+  @media (max-width: 760px) { .ct { grid-template-columns: 74px minmax(0, 1fr); } .ct .acts { grid-column: 1 / -1; justify-content: flex-end; } .certbar { flex-wrap: wrap; } .certbar span { flex: 1 1 200px; } .certbar .btn { margin-left: auto; } }
+  @media (prefers-reduced-motion: reduce) { .certbar { animation: none; } }
   /* ---------- abas: padrão comum (menos Vídeos e fotos) */
   .savebar { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 10px 12px; margin: 12px -13px 0; padding: 12px; border: 1px solid transparent; border-radius: 14px; }
   @media (min-width: 1100px) { #v-count { display: none; } } /* o menu ao lado já diz */
@@ -509,6 +535,7 @@
       <button data-tab="agenda"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M8 3v4M16 3v4"/></svg>Agenda cultural</button>
       <button data-tab="contagem"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M9 2h6"/></svg>Contagem</button>
       <button data-tab="comunicados"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/><path d="M8 9h8M8 12h5"/></svg>Comunicados</button>
+      <button data-tab="certificados"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M13 20H5V3h14v9M8.500 7.500h7M8.500 11h4"/><circle cx="17" cy="16" r="3"/><path d="M15.500 18.500V22l1.500-1 1.500 1v-3.500"/></svg>Certificados</button>
       <button data-tab="rodape"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 15h18M7 17.5h7"/></svg>Rodapé</button>
       </div><div role="group" aria-labelledby="g-pes"><span class="grp" id="g-pes">Pessoas</span>
       <button data-tab="niver"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h16M5 20v-8h14v8M5 15c2 0 2 1.5 3.5 1.5S10 15 12 15s2 1.5 3.500 1.500S17 15 19 15M12 12V8M12 5v.5"/></svg>Aniversários</button>
@@ -526,6 +553,7 @@
   </div>
 
   <div class="wrap">
+    <div class="certbar" id="certbar" role="alert" hidden><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.500 2.500 20h19zM12 10v4.500M12 17.300v.2"/></svg><span id="certbar-text"></span><button class="btn sm" id="certbar-go" type="button">Resolver agora</button></div>
     <div class="pinbar" id="pinbar" role="status" hidden><span id="pinbar-text"></span><button class="btn sm" id="pinbar-off" type="button">Voltar ao normal</button></div>
     <!-- VÍDEOS -->
     <div data-pane="videos">
@@ -756,6 +784,37 @@
       </div>
     </div>
 
+    <!-- CERTIFICADOS -->
+    <div data-pane="certificados" hidden>
+      <div class="head">
+        <h2>Certificados</h2>
+        <p class="sub">Autorizações, licenças e outros documentos da empresa, que passam no meio dos vídeos. Com a data de validade, o painel avisa 14 dias antes de vencer e insiste até você corrigir.</p>
+      </div>
+      <div class="videos-grid">
+        <div class="side">
+          <form class="panel" id="ct-form">
+            <h3 id="ct-title"></h3>
+            <button class="btn ghost" id="ct-pick" type="button"></button>
+            <input type="file" id="ct-file" accept=".pdf,.jpg,.jpeg,.png,.webp" hidden>
+            <div id="ct-pages" role="group" aria-label="Páginas que vão passar na TV"></div>
+            <p class="hint" id="ct-many" style="margin:0" hidden>Toque nas páginas que devem passar na TV.</p>
+            <label class="f">Nome do documento<input type="text" id="ct-name" maxlength="70" placeholder="Ex.: Alvará de funcionamento"></label>
+            <div class="f"><label for="ct-date">Vence em</label><span id="ct-date-box"></span></div>
+            <label class="check"><input type="checkbox" id="ct-never"> Não tem data de validade</label>
+            <label class="check"><input type="checkbox" id="ct-show"> Mostrar na TV</label>
+            <p class="hint" style="margin:0">Desligado, o documento fica só no controle de validade. A tela da TV não tem senha: mostre apenas o que pode ser público.</p>
+            <button class="btn" id="ct-save" type="submit"></button>
+            <button class="btn ghost" id="ct-cancel" type="button" hidden>Cancelar</button>
+          </form>
+        </div>
+        <div>
+          <div class="list-head" style="align-items:center;flex-wrap:wrap"><div><h3 style="margin:0">Documentos</h3><span class="count" id="ct-count"></span></div>
+            <button class="btn ghost sm go" id="ct-now" type="button"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.500v15l12-7.500z" fill="currentColor" stroke="none"/></svg>Mostrar agora</button></div>
+          <div id="certs"></div>
+        </div>
+      </div>
+    </div>
+
     <!-- CONTAGEM -->
     <div data-pane="contagem" hidden>
       <div class="head">
@@ -802,7 +861,7 @@
 
         <div class="panel">
           <h3>Páginas no meio dos vídeos</h3>
-          <p class="hint">Agenda, aniversários, boas-vindas, contagem e dicas do clima se revezam: entra uma por vez.</p>
+          <p class="hint">Agenda, aniversários, boas-vindas, certificados, contagem e dicas do clima se revezam: entra uma por vez.</p>
           <label class="f">Mostrar uma página a cada quantos vídeos, fotos ou comunicados<input type="number" id="c-every" min="1" max="50"></label>
           <label class="f">Tempo de cada página, menos a agenda (segundos)<input type="number" id="c-slide" min="4" max="120"></label>
         </div>
@@ -896,6 +955,10 @@
   </div>
 </section>
 
+<dialog id="cert-alert" role="alertdialog" aria-labelledby="ca-title">
+  <header><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.500 2.500 20h19zM12 10v4.500M12 17.300v.2"/></svg><h3 id="ca-title"></h3></header>
+  <div class="in"><div class="list" id="ca-list"></div><p class="hint">Este aviso volta a cada 10 minutos até o documento ser renovado ou excluído.</p><button class="btn ghost no" id="ca-no" type="button">Agora não</button></div>
+</dialog>
 <dialog id="crop" aria-labelledby="crop-name">
   <h3 id="crop-name"></h3>
   <p class="hint">Arraste e aproxime até o rosto encher o círculo.</p>
@@ -998,18 +1061,18 @@
     try { data = await api('GET', '/api/admin/data'); } catch { return; }
     $('login').hidden = true; $('app').hidden = false;
     renderVideos(); if (!file) resetArte(); renderModel(); clearCom(); renderConfig(); renderAgenda(); renderAgendaConfig(); renderPeople(); renderCountdowns();
-    renderNotes(); pickRibbon(); renderPin(); renderTeam(); renderTips();
-    openTab(tabInUrl());
+    renderNotes(); pickRibbon(); renderPin(); renderTeam(); renderTips(); pickCert();
+    openTab(tabInUrl()); certPopup();
   }
   async function refresh() { data = await api('GET', '/api/admin/data'); renderVideos(); renderPin(); }
 
   // ------------------------------------------------ abas
-  let tab = 'videos';
+  let tab = 'videos', tabTitle = '';
   function openTab(name) {
     tab = name;
     document.querySelectorAll('nav button').forEach((x) => {
       const on = x.dataset.tab === name; x.classList.toggle('on', on);
-      if (on) { x.setAttribute('aria-current', 'page'); document.title = x.textContent + ' · Painel da TV'; } else x.removeAttribute('aria-current');
+      if (on) { x.setAttribute('aria-current', 'page'); document.title = tabTitle = x.childNodes[1].textContent + ' · Painel da TV'; } else x.removeAttribute('aria-current');
     });
     // a seção fica no endereço: recarregar mantém e o Voltar do navegador funciona
     if (tabInUrl() !== name) history.pushState(null, '', name === 'videos' ? location.pathname : '#' + name);
@@ -1673,6 +1736,144 @@
     try { await api('DELETE', '/api/admin/equipe/' + b.closest('.event').dataset.id); await reloadTeam(); toast('Pessoa excluída'); } catch (err) { toast(err.message, true); }
   };
 
+  // ------------------------------------------------ certificados
+  const CERT_WARN = 14, CERT_AGAIN = 10 * 60 * 1000; // avisa 14 dias antes, e a janela volta a cada 10 minutos
+  $('ct-date-box').outerHTML = dateField('', 'id="ct-date"');
+  let cert = { id: '', pages: [] }; // o que está no formulário. pages: { file } já no servidor, ou { blob }; on = vai para a TV
+  // o painel pode ficar aberto de um dia para o outro: usa a data de agora, no fuso da TV
+  const dayNow = () => new Intl.DateTimeFormat('en-CA', { timeZone: data.config.timezone, year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+  const certDays = (c) => (c.expires ? Math.round((Date.parse(c.expires) - Date.parse(dayNow())) / 86400000) : NaN);
+  const days = (n) => `${n} dia${n > 1 ? 's' : ''}`;
+  const certWhen = (n) => (n < -1 ? `venceu há ${days(-n)}` : n === -1 ? 'venceu ontem' : n === 0 ? 'vence hoje' : n === 1 ? 'vence amanhã' : `vence em ${days(n)}`);
+  const certLate = () => data.certificates.filter((c) => certDays(c) <= CERT_WARN).sort((a, b) => a.expires.localeCompare(b.expires));
+  function pickCert(c) {
+    cert.pages.forEach((p) => p.blob && URL.revokeObjectURL(p.url));
+    cert = c ? { id: c.id, pages: c.files.map((file) => ({ file, url: '/uploads/' + file, on: true })) } : { id: '', pages: [] };
+    $('ct-name').value = c?.name || ''; $('ct-date').value = br(c?.expires); $('ct-date').classList.remove('bad'); $('ct-never').checked = !!c && !c.expires; $('ct-date').disabled = $('ct-never').checked; $('ct-show').checked = c?.show !== false;
+    $('ct-title').textContent = !c ? 'Adicionar documento' : certDays(c) <= CERT_WARN ? 'Renovar documento' : 'Ajustar documento';
+    $('ct-save').textContent = c ? 'Salvar' : 'Adicionar'; $('ct-cancel').hidden = !c;
+    renderPages(); renderCerts();
+  }
+  function renderPages() {
+    const n = cert.pages.length;
+    $('ct-pick').textContent = n ? (cert.id ? 'Enviar o documento novo' : 'Trocar o arquivo') : 'Escolher PDF ou foto'; $('ct-many').hidden = n < 2;
+    $('ct-pages').hidden = !n;
+    $('ct-pages').innerHTML = cert.pages.map((p, i) => `<button type="button" class="${p.on ? 'on' : ''}" data-i="${i}" aria-pressed="${p.on}" aria-label="Página ${i + 1}"><img src="${p.url}" alt="">${n > 1 ? `<small>Página ${i + 1}</small>` : ''}</button>`).join('');
+  }
+  function renderCerts() {
+    const list = [...data.certificates].sort((a, b) => (a.expires || '9').localeCompare(b.expires || '9') || a.name.localeCompare(b.name)), n = list.length;
+    $('ct-count').textContent = n ? `${n} documento${n > 1 ? 's' : ''}` : ''; $('ct-now').hidden = !n;
+    $('certs').innerHTML = !n ? `<div class="empty"><div class="ic">${I.cal}</div><b>Nenhum documento ainda</b><span>Envie o PDF ou a foto do primeiro certificado ao lado.</span></div>`
+      : list.map((c) => {
+        const d = certDays(c), late = d <= CERT_WARN;
+        const pill = d < 0 ? '<span class="pill off">Vencido, fora da TV</span>' : c.show ? '<span class="pill live">Na TV</span>' : '<span class="pill off">Só controle</span>';
+        return `<div class="ct${late ? ' alert' : ''}${c.id === cert.id ? ' on' : ''}" data-id="${esc(c.id)}"><a class="ph" href="/uploads/${esc(c.files[0])}" target="_blank" title="Abrir"><img src="/uploads/${esc(c.files[0])}" alt="Ver ${esc(c.name)}" loading="lazy"></a>
+          <div><b>${esc(c.name)}</b><small>${c.expires ? (late ? `<span class="late">${certWhen(d).replace(/^v/, 'V')}, ${br(c.expires)}</span>` : `Válido até ${br(c.expires)}`) : 'Sem data de validade'}</small>${pill}</div>
+          <div class="acts"><button class="btn${late ? '' : ' ghost'} sm" type="button" data-act="edit">${late ? 'Renovar' : 'Ajustar'}</button><button class="icon-btn danger" type="button" data-act="del" title="Excluir" aria-label="Excluir ${esc(c.name)}">${I.del}</button></div></div>`;
+      }).join('');
+    renderCertBar();
+  }
+  // faixa fixa no topo de todas as abas, número no menu e título piscando na aba do navegador
+  function renderCertBar() {
+    const late = certLate(), n = late.length, nav = document.querySelector('[data-tab="certificados"]');
+    nav.querySelector('.n')?.remove(); if (n) nav.insertAdjacentHTML('beforeend', `<span class="n" title="Precisam de renovação">${n}</span>`);
+    $('certbar').hidden = !n; if (!n) { if ($('cert-alert').open) $('cert-alert').close(); document.title = tabTitle || document.title; return; }
+    const first = `<b>${esc(late[0].name)}</b> ${certWhen(certDays(late[0]))}`;
+    const text = n === 1 ? `${first}. Renove o documento para tirar este aviso.` : `<b>${n} documentos precisam de renovação.</b> O mais urgente: ${first}.`;
+    if ($('certbar-text').innerHTML !== text) $('certbar-text').innerHTML = text;
+  }
+  setInterval(() => {
+    const n = data && !$('app').hidden ? certLate().length : 0; if (!n) return;
+    document.title = document.title === tabTitle ? `(${n}) DOCUMENTO VENCENDO` : tabTitle;
+  }, 1500);
+  let certAsked = 0;
+  function certPopup() {
+    const late = certLate(); certAsked = Date.now(); if (!late.length) return;
+    $('ca-title').textContent = late.length > 1 ? `${late.length} documentos precisam de renovação` : certDays(late[0]) < 0 ? 'Documento vencido' : 'Documento perto de vencer';
+    $('ca-list').innerHTML = late.map((c) => `<div class="it" data-id="${esc(c.id)}"><div><b>${esc(c.name)}</b><span class="late">${certWhen(certDays(c)).replace(/^v/, 'V')}, ${br(c.expires)}</span></div><button class="btn sm" type="button">Renovar</button></div>`).join('');
+    if (!$('cert-alert').open) $('cert-alert').showModal();
+  }
+  setInterval(async () => {
+    if (!data || $('app').hidden) return;
+    renderCertBar();
+    // não atrapalha quem já está resolvendo, nem abre por cima de outra janela
+    if (Date.now() - certAsked < CERT_AGAIN || !certLate().length || document.hidden || tab === 'certificados' || document.querySelector('dialog[open]')) return;
+    try { data.certificates = await api('GET', '/api/admin/certificados'); renderCerts(); certPopup(); } catch {} // outra pessoa pode já ter resolvido
+  }, 15000);
+  function renewCert(id) {
+    const c = data.certificates.find((x) => x.id === id); if ($('cert-alert').open) $('cert-alert').close();
+    if (tab !== 'certificados') openTab('certificados');
+    if (c) pickCert(c); scrollTo({ top: 0 }); if (c) { $('ct-form').scrollIntoView({ block: 'nearest' }); $('ct-date').focus({ preventScroll: true }); $('ct-date').select(); }
+  }
+  $('ca-no').onclick = () => $('cert-alert').close();
+  $('ca-list').onclick = (e) => { if (e.target.closest('.btn')) renewCert(e.target.closest('.it').dataset.id); };
+  $('certbar-go').onclick = () => renewCert(certLate()[0]?.id);
+
+  // o PDF é aberto aqui mesmo no navegador, e cada página vira um JPG
+  const toJpg = (c) => new Promise((ok) => c.toBlob(ok, 'image/jpeg', 0.92));
+  const sheet = (w, h) => { const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(w)); c.height = Math.max(1, Math.round(h)); const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.imageSmoothingQuality = 'high'; return [c, g]; };
+  const DOC_SIDE = 2200, DOC_PAGES = 10;
+  async function readDoc(f) {
+    if (!/\.pdf$/i.test(f.name) && f.type !== 'application/pdf') {
+      const src = URL.createObjectURL(f), img = new Image(); img.src = src;
+      try { await img.decode(); } catch { throw new Error('Não deu para abrir este arquivo. Envie um PDF, JPG ou PNG.'); } finally { URL.revokeObjectURL(src); }
+      const k = Math.min(1, DOC_SIDE / Math.max(img.naturalWidth, img.naturalHeight)), [c, g] = sheet(img.naturalWidth * k, img.naturalHeight * k);
+      g.drawImage(img, 0, 0, c.width, c.height); return [await toJpg(c)];
+    }
+    const pdfjs = await import('/assets/pdf/pdf.min.mjs'); pdfjs.GlobalWorkerOptions.workerSrc = '/assets/pdf/pdf.worker.min.mjs';
+    const task = pdfjs.getDocument({ data: await f.arrayBuffer(), isEvalSupported: false }), out = [];
+    try {
+      const doc = await task.promise;
+      for (let i = 1; i <= Math.min(DOC_PAGES, doc.numPages); i++) {
+        const p = await doc.getPage(i), one = p.getViewport({ scale: 1 }), viewport = p.getViewport({ scale: DOC_SIDE / Math.max(one.width, one.height) }), [c, g] = sheet(viewport.width, viewport.height);
+        await p.render({ canvasContext: g, viewport }).promise; out.push(await toJpg(c));
+      }
+      if (doc.numPages > DOC_PAGES) toast(`Este PDF tem ${doc.numPages} páginas. Abri as ${DOC_PAGES} primeiras.`);
+      return out;
+    } catch (err) { throw new Error(err?.name === 'PasswordException' ? 'Este PDF tem senha. Salve uma cópia sem senha e envie de novo.' : 'Não deu para abrir este PDF. Tente enviar uma foto dele.'); } finally { task.destroy(); }
+  }
+  $('ct-pick').onclick = () => $('ct-file').click();
+  $('ct-file').onchange = async (e) => {
+    const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+    const mine = cert; $('ct-pick').disabled = $('ct-save').disabled = true; $('ct-pick').textContent = 'Abrindo…';
+    try {
+      const blobs = await readDoc(f); if (mine !== cert) return; // trocou de documento enquanto abria
+      cert.pages.forEach((p) => p.blob && URL.revokeObjectURL(p.url));
+      cert.pages = blobs.map((blob, i) => ({ blob, url: URL.createObjectURL(blob), on: !i }));
+      if (!$('ct-name').value.trim()) $('ct-name').value = f.name.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ').slice(0, 70);
+    } catch (err) { toast(err.message, true); } finally { $('ct-pick').disabled = $('ct-save').disabled = false; renderPages(); }
+  };
+  $('ct-pages').onclick = (e) => { const b = e.target.closest('button'); if (!b || cert.pages.length < 2) return; const p = cert.pages[b.dataset.i]; p.on = !p.on; renderPages(); $('ct-pages').children[b.dataset.i].focus(); };
+  $('ct-never').onchange = (e) => { $('ct-date').disabled = e.target.checked; if (e.target.checked) $('ct-date').value = ''; else $('ct-date').focus(); };
+  $('ct-cancel').onclick = () => pickCert();
+  $('ct-form').onsubmit = async (e) => {
+    e.preventDefault();
+    const pages = cert.pages.filter((p) => p.on), expires = $('ct-never').checked ? '' : readDate($('ct-date').value), name = $('ct-name').value.trim();
+    if (!pages.length) return toast(cert.pages.length ? 'Escolha pelo menos uma página' : 'Escolha o arquivo do documento', true);
+    if (!name) { $('ct-name').focus(); return toast('Escreva o nome do documento', true); }
+    if (expires === null) return badDate();
+    if (!expires && !$('ct-never').checked) { $('ct-date').focus(); return toast('Preencha quando vence ou marque “Não tem data de validade”', true); }
+    $('ct-save').disabled = true;
+    try {
+      for (const p of pages) if (!p.file) {
+        const r = await fetch('/api/admin/certificados/pagina', { method: 'POST', headers: { 'Content-Type': 'image/jpeg' }, body: p.blob });
+        if (r.status === 401) { showLogin(); throw new Error('Sessão expirada'); }
+        const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || 'Não deu para enviar o arquivo'); p.file = j.file;
+      }
+      const c = await api('POST', '/api/admin/certificados', { id: cert.id, name, expires, show: $('ct-show').checked, files: pages.map((p) => p.file) }), d = certDays(c);
+      data.certificates = cert.id ? data.certificates.map((x) => (x.id === c.id ? c : x)) : [...data.certificates, c];
+      pickCert(); renderPin(); toast(d <= CERT_WARN ? `Salvo, mas ${certWhen(d)}. O aviso continua.` : c.show ? 'Salvo! Entra na TV com as outras páginas' : 'Salvo no controle de validade', d <= CERT_WARN);
+    } catch (err) { toast(err.message, true); } finally { $('ct-save').disabled = false; }
+  };
+  $('certs').onclick = async (e) => {
+    const act = e.target.closest('[data-act]')?.dataset.act; if (!act) return;
+    const c = data.certificates.find((x) => x.id === e.target.closest('.ct').dataset.id);
+    if (act === 'edit') return renewCert(c.id);
+    if (!confirm(`Excluir "${c.name}"?`)) return;
+    try { await api('DELETE', '/api/admin/certificados/' + c.id); data.certificates = data.certificates.filter((x) => x !== c); if (cert.id === c.id) pickCert(); else renderCerts(); renderPin(); toast('Documento excluído'); } catch (err) { toast(err.message, true); }
+  };
+  $('ct-now').onclick = showNow('certificates');
+
   // ------------------------------------------------ dicas conforme o clima
   let tips = [], tipId = Dicas.list[0].id, tipNow = null; // tipNow: as que valem com o clima deste momento
   function renderTips() {
@@ -1926,7 +2127,7 @@
   function pinOptions() {
     const month = data.birthdays.length && data.config.birthdaysOn, agenda = data.config.agendaOn && data.events.length;
     return [
-      ['Páginas', [...(month ? [['birthdays', 'Aniversariantes do mês']] : []), ...(data.team.length ? [['team', 'Boas-vindas']] : []), ...(agenda ? [['agenda', 'Agenda cultural']] : []),
+      ['Páginas', [...(month ? [['birthdays', 'Aniversariantes do mês']] : []), ...(data.team.length ? [['team', 'Boas-vindas']] : []), ...(agenda ? [['agenda', 'Agenda cultural']] : []), ...(data.certificates.some((c) => c.show && !(certDays(c) < 0)) ? [['certificates', 'Certificados']] : []),
         ...data.countdowns.filter((c) => c.date >= data.today).map((c) => ['countdown:' + c.id, 'Contagem: ' + c.title])]],
       ['Vídeos e fotos', data.videos.filter((v) => v.type !== 'text' && (!v.status || v.status === 'ready')).map((v) => ['video:' + v.id, v.title])],
       ['Comunicados', data.videos.filter((v) => v.type === 'text').map((v) => ['video:' + v.id, v.title])],

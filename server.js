@@ -82,6 +82,7 @@ const DEFAULT_DB = {
   events: [],
   birthdays: [],            // { id, name, day: 'MM-DD', sector } (nunca o ano)
   team: [],                 // { id, name, start: 'YYYY-MM-DD', sector, photo }: boas-vindas a quem entrou
+  certificates: [],         // certificados e documentos: { id, name, files: [jpg], expires: 'YYYY-MM-DD' ou '', show }
   countdowns: [],           // { id, title, date, from, link }
   ticker: [],               // recados no rodapé: { id, text, start, end } (datas opcionais)
   ribbons: [],              // fitas ao lado do logo: { id, model, color, title, start, end }
@@ -388,6 +389,9 @@ const countdownsNow = (today) => db.countdowns
   .map(({ title, date, from, link, side, model, art, arte }) => ({ title, date, link, side, model, art, arte, from, days: daysTo(date, today) }))
   .filter((c) => c.days >= 0 && c.days <= c.from).sort((a, b) => a.days - b.days);
 
+// certificados que podem aparecer: vencido sai da TV sozinho
+const certsNow = (today) => db.certificates.filter((c) => c.show && (!c.expires || c.expires >= today)).map(({ name, files, expires }) => ({ name, files, expires }));
+
 // fixado: o que a TV mostra sozinho entre as datas escolhidas
 function pinNow(today) {
   const p = db.pin;
@@ -598,6 +602,7 @@ app.get('/api/state', (req, res) => {
     events: db.config.agendaOn ? currentEvents(today) : [],
     birthdays: db.config.birthdaysOn ? birthdaysNow(today) : { today: [], month: [] },
     team: teamNow(today),
+    certificates: certsNow(today),
     countdowns: countdownsNow(today),
     ticker: upcoming(db.ticker, today),
     ribbons: upcoming(db.ribbons, today),
@@ -677,6 +682,7 @@ app.get('/api/admin/data', requireAdmin, (req, res) => {
     events: sortEvents(db.events, today),
     birthdays: [...db.birthdays].sort((a, b) => a.day.localeCompare(b.day) || a.name.localeCompare(b.name)),
     team: [...db.team].sort((a, b) => b.start.localeCompare(a.start) || a.name.localeCompare(b.name)),
+    certificates: db.certificates,
     countdowns: db.countdowns,
     ticker: db.ticker,
     ribbons: db.ribbons,
@@ -825,6 +831,7 @@ app.post('/api/admin/play-now', requireAdmin, (req, res) => {
       agenda: !db.config.agendaOn ? 'A agenda está desligada. Ligue e salve primeiro.' : !currentEvents(today).length && 'Nenhum evento em cartaz',
       birthdays: !db.config.birthdaysOn ? 'Os aniversários estão desligados.' : !b.month.length && 'Ninguém da lista faz aniversário este mês',
       team: !teamNow(today).hello.some((p) => p.date <= today) && 'Ninguém entrou há pouco tempo',
+      certificates: !certsNow(today).length && 'Nenhum certificado válido para mostrar',
       countdown: !countdownsNow(today).length && 'Nenhuma contagem para mostrar hoje',
     }[page];
     if (why !== false) return res.status(400).json({ error: why || 'Página desconhecida' });
@@ -992,6 +999,41 @@ app.delete('/api/admin/equipe/:id', requireAdmin, (req, res) => {
   res.json({ ok: true });
 });
 
+// certificados: o painel transforma cada página do PDF em JPG e envia uma por uma. Só valem depois de salvar
+app.post('/api/admin/certificados/pagina', requireAdmin, express.raw({ type: () => true, limit: '12mb' }), (req, res) => {
+  const jpg = Buffer.isBuffer(req.body) ? req.body : Buffer.alloc(0);
+  if (jpg.subarray(0, 3).toString('hex') !== 'ffd8ff') return res.status(400).json({ error: 'Este arquivo não é uma imagem' });
+  const file = `certificado-${newId()}.jpg`;
+  fs.writeFileSync(path.join(UPLOAD_DIR, file), jpg);
+  res.json({ file });
+});
+app.post('/api/admin/certificados', requireAdmin, (req, res) => {
+  const b = req.body || {}, old = db.certificates.find((c) => c.id === b.id);
+  const name = String(b.name || '').replace(/\s+/g, ' ').trim().slice(0, 70), files = (Array.isArray(b.files) ? b.files : []).slice(0, 10);
+  if (b.id && !old) return res.status(404).json({ error: 'Este documento foi excluído' });
+  if (!old && db.certificates.length >= 100) return res.status(400).json({ error: 'A lista aceita até 100 documentos' });
+  if (!name) return res.status(400).json({ error: 'Escreva o nome do documento' });
+  if (!files.length || !files.every((f) => /^certificado-[0-9a-f]+\.jpg$/.test(f) && fs.existsSync(path.join(UPLOAD_DIR, f)))) return res.status(400).json({ error: 'Envie o arquivo do documento' });
+  if (b.expires && !isDate(b.expires)) return res.status(400).json({ error: 'Confira a data de validade' });
+  const item = { id: old?.id || newId(), name, files, expires: b.expires || '', show: b.show !== false };
+  db.certificates = old ? db.certificates.map((c) => (c === old ? item : c)) : [...db.certificates, item];
+  saveDb();
+  dropPages(old);
+  res.json(item);
+});
+app.delete('/api/admin/certificados/:id', requireAdmin, (req, res) => {
+  const old = db.certificates.find((c) => c.id === req.params.id);
+  if (!old) return res.status(404).json({ error: 'Documento não encontrado' });
+  db.certificates = db.certificates.filter((c) => c !== old);
+  saveDb();
+  dropPages(old);
+  res.json({ ok: true });
+});
+app.get('/api/admin/certificados', requireAdmin, (req, res) => res.json(db.certificates));
+function dropPages(old) {
+  for (const f of old?.files || []) if (!db.certificates.some((c) => c.files.includes(f))) fs.rm(path.join(UPLOAD_DIR, f), { force: true }, () => {});
+}
+
 app.put('/api/admin/contagens', requireAdmin, (req, res) => {
   const out = [];
   for (const c of (Array.isArray(req.body) ? req.body : []).slice(0, 20)) {
@@ -1090,6 +1132,7 @@ app.put('/api/admin/fixar', requireAdmin, (req, res) => {
     countdown: !db.countdowns.some((c) => c.id === id && c.date >= first) && 'Esta contagem já terá acabado',
     agenda: !db.config.agendaOn ? 'A agenda está desligada' : !db.events.some((e) => e.end >= first) && 'Nenhum evento em cartaz nesses dias',
     birthdays: !db.config.birthdaysOn ? 'Os aniversários estão desligados' : !db.birthdays.some((p) => p.day.startsWith(first.slice(5, 7))) && 'Ninguém da lista faz aniversário nesse mês',
+    certificates: !certsNow(first).length && 'Nenhum certificado válido nesses dias',
     team: !teamNow(first).hello.length && 'Ninguém para mostrar nesses dias',
   }[what];
   if (why !== false) return res.status(400).json({ error: why || 'Escolha o que fixar' });
@@ -1314,7 +1357,7 @@ function maintenance() {
 
 // apaga arquivos que não pertencem a nenhum vídeo (envio ou conversão interrompidos)
 function cleanOrphans(minAgeMs) {
-  const keep = new Set([...db.videos.flatMap((v) => [v.file, v.source, v.original]), ...db.countdowns.map((c) => c.art), ...db.icons.map((i) => i.file), ...db.team.map((p) => p.photo)].filter(Boolean));
+  const keep = new Set([...db.videos.flatMap((v) => [v.file, v.source, v.original]), ...db.countdowns.map((c) => c.art), ...db.icons.map((i) => i.file), ...db.team.map((p) => p.photo), ...db.certificates.flatMap((c) => c.files)].filter(Boolean));
   photosInProgress.forEach((f) => keep.add(f));
   if (current) keep.add(current.out); // arquivo sendo convertido agora
   for (const dir of [UPLOAD_DIR, INCOMING_DIR, ORIGINALS_DIR]) {

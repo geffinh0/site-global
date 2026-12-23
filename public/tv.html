@@ -199,6 +199,14 @@
   .solo .person span { font-size: 48px; margin-top: 26px; }
   .cake { position: absolute; left: 50%; top: -76px; width: 152px; height: 152px; margin-left: -76px; padding: 25px; border-radius: 50%; background: var(--red-dark); border: 9px solid #fff; }
   .solo .cake { top: -112px; width: 240px; height: 240px; margin-left: -120px; padding: 42px; border-width: 12px; }
+  /* certificado: a folha inteira, com o nome em cima e a validade embaixo */
+  .agenda.cert { padding: 56px 56px 76px; }
+  .cert h2 { font-size: 58px; text-align: center; text-wrap: balance; position: relative; z-index: 1; }
+  .cert h2.long { font-size: 46px; }
+  .cert .evs { margin-top: 34px; gap: 26px; align-items: center; justify-content: center; }
+  .cert .evs img { flex: none; box-sizing: content-box; background: #fff; border: 12px solid #fff; border-radius: 8px; box-shadow: 0 18px 50px rgba(46,16,16,.34); }
+  .cert .note { display: none; }
+  .cert .vale { flex: none; font-size: 34px; line-height: 40px; font-weight: 500; }
   /* boas-vindas com foto: círculo grande para uma pessoa; com 2 ou 3, a foto ao lado do nome */
   .face { flex: none; display: grid; place-items: center; width: var(--f); height: var(--f); border-radius: 50%; background: var(--red-dark); object-fit: cover; }
   .face svg { width: 44%; height: 44%; }
@@ -557,15 +565,20 @@
     tip: () => (state?.config?.tipsOn === false ? [] : Dicas.active(info?.weather, state?.config?.tips, Date.now() + (state?.skew || 0)).map((t) => ({ tip: t }))),
     countdown: () => (state?.countdowns || []).map((c) => ({ count: c })),
     agenda: () => chunk(state?.events || [], PER_PAGE).map((list) => ({ events: list })),
+    certificates: () => {
+      if (!state?.certificates) return [];
+      const { today } = clock();
+      return state.certificates.filter((c) => !c.expires || c.expires >= today).flatMap((c) => c.files.map((file, i) => ({ cert: { ...c, file, page: c.files.length > 1 ? `Página ${i + 1} de ${c.files.length}` : '' } })));
+    },
   };
   const KINDS = Object.keys(PAGES); // as que entram no rodízio
-  const pageAt = { birthdays: 0, team: 0, tip: 0, countdown: 0, agenda: 0, pin: 0 };
+  const pageAt = { birthdays: 0, team: 0, tip: 0, countdown: 0, agenda: 0, certificates: 0, pin: 0 };
   // fixado: a TV mostra só isto entre as datas escolhidas
   const pin = () => { const p = state?.pin, t = p && clock().today; return p && p.start <= t && p.until >= t ? p : null; };
   PAGES.pin = () => {
     const p = pin();
     const pages = !p ? [] : p.what === 'birthdays' ? chunk(state.birthdays?.month || [], 30).map((list) => ({ month: list }))
-      : p.what === 'agenda' ? PAGES.agenda() : p.what === 'team' ? PAGES.team() : p.what === 'tip' ? [{ tip: p.item }]
+      : p.what === 'agenda' ? PAGES.agenda() : p.what === 'team' ? PAGES.team() : p.what === 'certificates' ? PAGES.certificates() : p.what === 'tip' ? [{ tip: p.item }]
         : p.what === 'countdown' ? (p.item.days >= 0 ? [{ count: p.item }] : []) : [];
     return pages.map((x) => ({ ...x, pin: true }));
   };
@@ -794,22 +807,28 @@
     return `<div class="emblem dica${emblema(t.title, t.text)}">${Dicas.svg(t.id, 270)}</div><div class="big${letra(t.title)}">${noBreak(t.title)}</div><div class="msg${t.text.length > 130 ? ' xlong' : ''}">${noBreak(t.text)}</div>` +
       (w ? `<div class="now-is">Agora: ${fmt(w.temp)} °C · umidade ${fmt(w.humidity)}%${w.isDay && w.uv >= 3 ? ` · UV ${fmt(w.uv)}` : ''}</div>` : '');
   };
-  const arts = {}; // artes de contagem já abertas
+  const certHtml = (c, src) => {
+    const note = [c.expires && `Válido até ${c.expires.split('-').reverse().join('/')}`, c.page].filter(Boolean).join(' · ');
+    return `<img src="${esc(src)}" alt="">` + (note ? `<div class="vale">${note}</div>` : '');
+  };
+  const arts = {}; // artes de contagem e certificados já abertos
   function playPage(v) {
     const list = PAGES[v.kind]();
     if (!list.length) { advance(); return; }
-    const i = pageAt[v.kind] % list.length, pg = list[i], art = pg.count?.art && `/uploads/${pg.count.art}`;
+    const i = pageAt[v.kind] % list.length, pg = list[i], file = pg.count?.art || pg.cert?.file, art = file && `/uploads/${file}`;
     if (art && !(art in arts)) { // o item anterior fica na tela até a arte abrir; se não abrir, vai o fundo vermelho
       const t = turn, im = new Image(); im.src = art;
-      im.decode().then(() => true, () => false).then((ok) => { arts[art] = ok; if (t === turn) playPage(v); });
+      im.decode().then(() => ({ w: im.naturalWidth, h: im.naturalHeight }), () => false).then((ok) => { arts[art] = ok; if (t === turn) playPage(v); });
       return;
     }
-    const foto = art && arts[art]; if (art && !foto) delete arts[art];
+    const opened = art && arts[art], foto = pg.count && opened; if (art && !opened) delete arts[art];
     sincePage = 0;
     pageAt[v.kind] = i + 1;
-    $('agenda').className = 'agenda' + (pg.party ? ' party' + (pg.title ? ' work' : '') : pg.month ? ' soon' : pg.count ? ' count' + (pg.count.model === 'titulo' ? ' titulo' : '') + (qrSvg(pg.count.link) ? ' qr-on' + (['direita', 'esquerda'].includes(pg.count.side) ? ' lado ' + pg.count.side : '') : '') : pg.tip ? ' greet' : '') + (pg.pin ? ' pin' : '');
+    if (pg.cert && !opened) { const t = turn; setTimeout(() => { if (t === turn) advance(); }, 1000); return; } // a folha não abriu: segue para o próximo
+    $('agenda').className = 'agenda' + (pg.party ? ' party' + (pg.title ? ' work' : '') : pg.month ? ' soon' : pg.count ? ' count' + (pg.count.model === 'titulo' ? ' titulo' : '') + (qrSvg(pg.count.link) ? ' qr-on' + (['direita', 'esquerda'].includes(pg.count.side) ? ' lado ' + pg.count.side : '') : '') : pg.cert ? ' cert' : pg.tip ? ' greet' : '') + (pg.pin ? ' pin' : '');
     if (foto) $('agenda').className = 'agenda foto';
-    $('page-title').textContent = pg.title || (pg.party ? 'Feliz\naniversário!' : pg.month ? `Aniversariantes de ${monthName()}` : 'Agenda cultural');
+    $('page-title').className = pg.cert?.name.length > 40 ? 'long' : '';
+    $('page-title').textContent = pg.title || pg.cert?.name || (pg.party ? 'Feliz\naniversário!' : pg.month ? `Aniversariantes de ${monthName()}` : 'Agenda cultural');
     $('evs').classList.toggle('solo', pg.party?.length === 1);
     $('evs').classList.toggle('fotos', withPhoto(pg)); $('evs').classList.toggle('tres', pg.party?.length === 3);
     const month = pg.month && monthLayout(pg);
@@ -817,7 +836,11 @@
     $('evs').innerHTML = pg.party ? partyHtml(pg)
       : month ? month.cards.map((c) => personCard(c)).join('')
         : foto ? `<img src="${esc(art)}" alt=""><div class="arte on">${Arte.html(pg.count.arte, { qr: qrSvg(pg.count.link), days: pg.count.days })}</div>`
-        : pg.count ? countHtml(pg.count) : pg.tip ? tipHtml(pg.tip) : pg.events.map(eventCard).join('');
+        : pg.cert ? certHtml(pg.cert, art) : pg.count ? countHtml(pg.count) : pg.tip ? tipHtml(pg.tip) : pg.events.map(eventCard).join('');
+    if (pg.cert) { // a maior folha que couber, sem distorcer
+      const im = $('evs').querySelector('img'), k = Math.min(944 / opened.w, ($('evs').clientHeight - ($('evs').querySelector('.vale') ? 90 : 24)) / opened.h);
+      im.style.width = Math.floor(opened.w * k) + 'px'; im.style.height = Math.floor(opened.h * k) + 'px';
+    }
     for (const im of $('evs').querySelectorAll('img.face')) im.onerror = () => { im.outerHTML = face({}); };
     if (pg.party || pg.month) { const t = turn; fitNames(pg); document.fonts?.ready.then(() => { if (t === turn) fitNames(pg); }); }
     $('agenda-note').textContent = pg.events ? state?.config?.agendaNote || '' : '';
@@ -884,6 +907,7 @@
       const box = await caches.open('midia-v1');
       const want = [...state.videos, ...(state.soon || []), ...(state.pin?.what === 'video' ? [state.pin.item] : []),
         ...[...(state.countdowns || []), state.pin?.item].filter((c) => c?.art).map((c) => ({ url: `/uploads/${c.art}` })),
+        ...(state.certificates || []).flatMap((c) => c.files).map((f) => ({ url: `/uploads/${f}` })),
         ...(state.team?.hello || []).filter((p) => p.photo).map((p) => ({ url: `/uploads/${p.photo}` })),
         ...(state.ribbons || []).filter((f) => Fitas.file(f.model)).map((f) => ({ url: `/uploads/${Fitas.file(f.model)}` }))].filter((v, i, all) => !isText(v) && all.findIndex((x) => x.url === v.url) === i), urls = new Set(want.map((v) => v.url));
       const have = new Set();
