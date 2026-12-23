@@ -33,7 +33,8 @@ Precisa de HTTPS e de um navegador atualizado, com espaço para os arquivos.
   evento sai do ar depois da data final.
 - **Aniversários:** planilha CSV com nome, dia e setor. A TV dá os parabéns no dia e mostra todos do mês.
 - **Boas-vindas:** recebe quem acabou de entrar, nos primeiros dias. As pessoas entram uma a uma pelo painel ou por
-  planilha CSV com nome, data de entrada e setor.
+  planilha CSV com nome, data de entrada e setor. A foto é opcional: o rosto é enquadrado no próprio painel. Ela é
+  apagada com a pessoa ou algum tempo depois das boas-vindas (o mesmo prazo da limpeza automática).
 - **Contagem regressiva:** "Faltam 5 dias para…", com a data que você escolher e o número ou o nome do evento em destaque.
   O fundo pode ser o vermelho da marca ou uma arte enviada ali mesmo, com os lugares da contagem e do QR code.
 - **QR code:** vídeos, fotos, comunicados, eventos e contagens aceitam um link, que vira QR code na tela. Em vídeos e

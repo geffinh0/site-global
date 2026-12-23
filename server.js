@@ -81,7 +81,7 @@ const DEFAULT_DB = {
   },
   events: [],
   birthdays: [],            // { id, name, day: 'MM-DD', sector } (nunca o ano)
-  team: [],                 // { id, name, start: 'YYYY-MM-DD', sector }: boas-vindas a quem entrou
+  team: [],                 // { id, name, start: 'YYYY-MM-DD', sector, photo }: boas-vindas a quem entrou
   countdowns: [],           // { id, title, date, from, link }
   ticker: [],               // recados no rodapé: { id, text, start, end } (datas opcionais)
   ribbons: [],              // fitas ao lado do logo: { id, model, color, title, start, end }
@@ -379,7 +379,7 @@ function parseTeam(buf, today) {
 function teamNow(today) {
   const { welcomeOn, welcomeDays } = db.config;
   const hello = !welcomeOn ? [] : db.team.filter((p) => p.start <= addDays(today, 3) && addDays(p.start, welcomeDays) > today)
-    .map((p) => ({ name: p.name, sector: p.sector, date: p.start, until: addDays(p.start, welcomeDays - 1) }));
+    .map((p) => ({ name: p.name, sector: p.sector, photo: p.photo, date: p.start, until: addDays(p.start, welcomeDays - 1) }));
   // years: vazio, só para a TV que ainda estiver aberta na versão anterior
   return { hello: hello.sort((a, b) => a.date.localeCompare(b.date) || a.name.localeCompare(b.name)), years: [] };
 }
@@ -952,9 +952,28 @@ app.post('/api/admin/equipe', requireAdmin, express.raw({ type: () => true, limi
   catch (err) { return res.status(400).json({ error: err.message }); }
   if (!out.people.length) return res.status(400).json({ error: 'Nenhuma pessoa válida na planilha. A lista atual não mudou.', problems: out.problems });
   if (out.people.length > 3000) return res.status(400).json({ error: 'A lista aceita até 3000 pessoas.' });
+  const old = db.team, who = (p) => plain(p.name) + p.start;
+  for (const p of out.people) { const same = old.find((o) => o.photo && who(o) === who(p)); if (same) p.photo = same.photo; } // quem continua na lista mantém a foto
   db.team = out.people;
   saveDb();
+  dropPhotos(old);
   res.json({ added: out.people.length, problems: out.problems });
+});
+// apaga as fotos que ninguém mais usa
+function dropPhotos(people) {
+  for (const { photo } of people) if (photo && !db.team.some((p) => p.photo === photo)) fs.rm(path.join(UPLOAD_DIR, photo), { force: true }, () => {});
+}
+// foto opcional: o painel já manda o JPG quadrado, enquadrado no rosto. Sem corpo, tira a foto
+app.post('/api/admin/equipe/:id/foto', requireAdmin, express.raw({ type: () => true, limit: '2mb' }), (req, res) => {
+  const i = db.team.findIndex((p) => p.id === req.params.id), jpg = Buffer.isBuffer(req.body) ? req.body : Buffer.alloc(0);
+  if (i < 0) return res.status(404).json({ error: 'Pessoa não encontrada' });
+  if (jpg.length && jpg.subarray(0, 3).toString('hex') !== 'ffd8ff') return res.status(400).json({ error: 'Este arquivo não é uma foto' });
+  const old = db.team[i], photo = jpg.length ? `foto-${newId()}.jpg` : undefined;
+  if (photo) fs.writeFileSync(path.join(UPLOAD_DIR, photo), jpg);
+  db.team[i] = { ...old, photo };
+  saveDb();
+  dropPhotos([old]);
+  res.json(db.team[i]);
 });
 app.post('/api/admin/equipe/pessoa', requireAdmin, (req, res) => {
   const { person, why } = teamPerson(req.body?.name, req.body?.start, req.body?.sector, todayIn(db.config.timezone));
@@ -965,10 +984,11 @@ app.post('/api/admin/equipe/pessoa', requireAdmin, (req, res) => {
   res.json(person);
 });
 app.delete('/api/admin/equipe/:id', requireAdmin, (req, res) => {
-  const all = req.params.id === 'todos', n = db.team.length;
+  const all = req.params.id === 'todos', old = db.team, n = old.length;
   db.team = all ? [] : db.team.filter((p) => p.id !== req.params.id);
   if (!all && db.team.length === n) return res.status(404).json({ error: 'Pessoa não encontrada' });
   saveDb();
+  dropPhotos(old);
   res.json({ ok: true });
 });
 
@@ -1284,6 +1304,8 @@ function maintenance() {
     if (db.countdowns.some((c) => c.date < cut)) { db.countdowns = db.countdowns.filter((c) => c.date >= cut); saveDb(); }
     if (db.ticker.some((r) => r.end && r.end < cut)) { db.ticker = db.ticker.filter((r) => !r.end || r.end >= cut); saveDb(); }
     if (db.ribbons.some((f) => f.end < cut)) { db.ribbons = db.ribbons.filter((f) => f.end >= cut); saveDb(); }
+    const past = db.team.filter((p) => p.photo && addDays(p.start, db.config.welcomeDays) < cut); // boas-vindas encerradas: a foto não fica guardada
+    if (past.length) { db.team = db.team.map((p) => (past.includes(p) ? { ...p, photo: undefined } : p)); saveDb(); dropPhotos(past); }
     if (db.events.some((e) => e.end < cut)) { db.events = db.events.filter((e) => e.end >= cut); saveDb(); }
   }
 
@@ -1292,7 +1314,7 @@ function maintenance() {
 
 // apaga arquivos que não pertencem a nenhum vídeo (envio ou conversão interrompidos)
 function cleanOrphans(minAgeMs) {
-  const keep = new Set([...db.videos.flatMap((v) => [v.file, v.source, v.original]), ...db.countdowns.map((c) => c.art), ...db.icons.map((i) => i.file)].filter(Boolean));
+  const keep = new Set([...db.videos.flatMap((v) => [v.file, v.source, v.original]), ...db.countdowns.map((c) => c.art), ...db.icons.map((i) => i.file), ...db.team.map((p) => p.photo)].filter(Boolean));
   photosInProgress.forEach((f) => keep.add(f));
   if (current) keep.add(current.out); // arquivo sendo convertido agora
   for (const dir of [UPLOAD_DIR, INCOMING_DIR, ORIGINALS_DIR]) {

@@ -199,6 +199,15 @@
   .solo .person span { font-size: 48px; margin-top: 26px; }
   .cake { position: absolute; left: 50%; top: -76px; width: 152px; height: 152px; margin-left: -76px; padding: 25px; border-radius: 50%; background: var(--red-dark); border: 9px solid #fff; }
   .solo .cake { top: -112px; width: 240px; height: 240px; margin-left: -120px; padding: 42px; border-width: 12px; }
+  /* boas-vindas com foto: círculo grande para uma pessoa; com 2 ou 3, a foto ao lado do nome */
+  .face { flex: none; display: grid; place-items: center; width: var(--f); height: var(--f); border-radius: 50%; background: var(--red-dark); object-fit: cover; }
+  .face svg { width: 44%; height: 44%; }
+  .fotos .person { --f: 300px; display: flex; align-items: center; gap: 44px; text-align: left; padding: 28px 48px 28px 28px; border-radius: calc(var(--f) / 2 + 28px); }
+  .fotos .person > div:last-child { flex: 1; min-width: 0; }
+  .party .evs.fotos.tres { padding-top: 40px; --nm: 56px; } .fotos.tres .person { --f: 220px; gap: 36px; padding-block: 24px; }
+  .party .evs.fotos.solo { padding-top: 290px; }
+  .fotos.solo .person { --f: 520px; display: block; text-align: center; padding: 286px 56px 72px; border-radius: 40px; }
+  .fotos.solo .face { position: absolute; left: 50%; top: calc(var(--f) / -2); margin-left: calc(var(--f) / -2); border: 14px solid #fff; box-shadow: 0 10px 34px rgba(46,16,16,.2); }
   .wish { flex: none; text-align: center; font-size: 42px; line-height: 1.35; font-weight: 500; margin-top: 8px; }
   .solo .wish { margin-top: 22px; }
   /* mês: as medidas (--cols, --row, --nm, --num) vêm do monthLayout */
@@ -775,7 +784,10 @@
     return `<i style="left:${i % 2 ? (i * 37) % 15 : 84 + (i * 37) % 15}%;width:${size}px;height:${i % 4 ? size * 1.6 : size}px;${i % 4 ? 'border-radius:3px;' : 'border-radius:50%;'}background:${['#fff', 'var(--p1)', 'var(--p3)'][i % 3]};animation-duration:${time}s;animation-delay:-${(i * 3.7) % time}s"></i>`;
   }).join('') + balloons('bl') + balloons('br', true);
   const HI = '<svg class="cake" viewBox="0 0 100 100" aria-hidden="true"><path d="M50 84C16 60 12 38 20 27c8-12 24-10 30 3 6-13 22-15 30-3 8 11 4 33-30 57z" fill="#fff"/></svg>';
-  const partyHtml = (pg) => pg.party.map((p, i) => `<div class="person${i ? '' : ' top'}">${i ? '' : pg.title ? HI : CAKE}<div><b>${esc(p.name)}</b>${p.sector ? `<span>${esc(p.sector)}</span>` : ''}</div></div>`).join('') +
+  // a foto que não abrir dá lugar ao coração
+  const face = (p) => (p.photo ? `<img class="face" src="/uploads/${esc(p.photo)}" alt="">` : `<div class="face">${HI.replace(' class="cake"', '')}</div>`);
+  const withPhoto = (pg) => !!pg.party?.some((p) => p.photo);
+  const partyHtml = (pg) => (withPhoto(pg) ? pg.party.map((p) => `<div class="person">${face(p)}<div><b>${esc(p.name)}</b>${p.sector ? `<span>${esc(p.sector)}</span>` : ''}</div></div>`) : pg.party.map((p, i) => `<div class="person${i ? '' : ' top'}">${i ? '' : pg.title ? HI : CAKE}<div><b>${esc(p.name)}</b>${p.sector ? `<span>${esc(p.sector)}</span>` : ''}</div></div>`)).join('') +
     `<div class="wish">${pg.wish || 'Toda a equipe Global Care<br>deseja um dia muito especial!'}</div>`;
   const tipHtml = (t) => {
     const w = info?.weather;
@@ -799,12 +811,14 @@
     if (foto) $('agenda').className = 'agenda foto';
     $('page-title').textContent = pg.title || (pg.party ? 'Feliz\naniversário!' : pg.month ? `Aniversariantes de ${monthName()}` : 'Agenda cultural');
     $('evs').classList.toggle('solo', pg.party?.length === 1);
+    $('evs').classList.toggle('fotos', withPhoto(pg)); $('evs').classList.toggle('tres', pg.party?.length === 3);
     const month = pg.month && monthLayout(pg);
     $('evs').style.cssText = month ? month.css : '';
     $('evs').innerHTML = pg.party ? partyHtml(pg)
       : month ? month.cards.map((c) => personCard(c)).join('')
         : foto ? `<img src="${esc(art)}" alt=""><div class="arte on">${Arte.html(pg.count.arte, { qr: qrSvg(pg.count.link), days: pg.count.days })}</div>`
         : pg.count ? countHtml(pg.count) : pg.tip ? tipHtml(pg.tip) : pg.events.map(eventCard).join('');
+    for (const im of $('evs').querySelectorAll('img.face')) im.onerror = () => { im.outerHTML = face({}); };
     if (pg.party || pg.month) { const t = turn; fitNames(pg); document.fonts?.ready.then(() => { if (t === turn) fitNames(pg); }); }
     $('agenda-note').textContent = pg.events ? state?.config?.agendaNote || '' : '';
     setPager(list.length, i);
@@ -870,6 +884,7 @@
       const box = await caches.open('midia-v1');
       const want = [...state.videos, ...(state.soon || []), ...(state.pin?.what === 'video' ? [state.pin.item] : []),
         ...[...(state.countdowns || []), state.pin?.item].filter((c) => c?.art).map((c) => ({ url: `/uploads/${c.art}` })),
+        ...(state.team?.hello || []).filter((p) => p.photo).map((p) => ({ url: `/uploads/${p.photo}` })),
         ...(state.ribbons || []).filter((f) => Fitas.file(f.model)).map((f) => ({ url: `/uploads/${Fitas.file(f.model)}` }))].filter((v, i, all) => !isText(v) && all.findIndex((x) => x.url === v.url) === i), urls = new Set(want.map((v) => v.url));
       const have = new Set();
       for (const req of await box.keys()) {

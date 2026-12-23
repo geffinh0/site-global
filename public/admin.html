@@ -273,7 +273,18 @@
   .event b { display: block; line-height: 1.35; }
   .event span.d { font-size: 13px; color: var(--gray-dark); }
   .event.p { grid-template-columns: 70px minmax(0, 1fr) auto 38px; }
-  #team .event.p { grid-template-columns: 104px minmax(0, 1fr) auto 38px; }
+  #team .event.p { grid-template-columns: 52px 88px minmax(0, 1fr) auto 38px; }
+  .face { display: grid; place-items: center; width: 52px; height: 52px; padding: 0; border: 1px dashed #B9C0C5; border-radius: 50%; background: #fff; color: var(--gray-dark); cursor: pointer; overflow: hidden; }
+  .face:hover { border-color: var(--red); color: var(--red-dark); } .face img { width: 100%; height: 100%; object-fit: cover; }
+  .face:has(img) { border-style: solid; border-color: var(--line); } .face svg { width: 20px; height: 20px; }
+  .facerow { display: flex; align-items: center; gap: 14px; } .facerow .hint { margin: 0; font-weight: 400; } .facerow .face { flex: none; width: 64px; height: 64px; }
+  #crop { width: min(400px, calc(100vw - 32px)); padding: 24px; border: 0; border-radius: 20px; box-shadow: 0 24px 60px rgba(0,0,0,.3); color: var(--ink); }
+  #crop::backdrop { background: rgba(27,30,32,.6); }
+  #crop h3 { margin: 0 0 4px; overflow-wrap: anywhere; } #crop canvas { display: block; width: 280px; height: 280px; margin: 18px auto; border-radius: 50%; background: #EEF0F1; cursor: grab; touch-action: none; }
+  #crop canvas:focus-visible { outline: 3px solid rgba(239,41,42,.45); outline-offset: 3px; }
+  #crop input[type=range] { width: 100%; padding: 0; accent-color: var(--red); } #crop .hint { margin: 0; }
+  #crop .acts { display: flex; gap: 10px; margin-top: 18px; } #crop .acts .btn { flex: 1; }
+  #crop .more { display: flex; justify-content: center; gap: 22px; margin-top: 14px; } #crop .more button { padding: 6px 0; border: 0; background: none; font-weight: 600; font-size: 14px; color: var(--gray-dark); text-decoration: underline; cursor: pointer; }
   .cd { display: grid; grid-template-columns: minmax(0, 2fr) 150px 150px minmax(0, 1.5fr) 38px; gap: 14px; align-items: end; background: #fff; border: 1px solid var(--line); border-radius: 16px; box-shadow: var(--shadow); padding: 16px; }
   .cd .icon-btn { margin-bottom: 3px; }
   #countdowns { display: grid; gap: 12px; }
@@ -400,6 +411,7 @@
     .cd, .cd.note { grid-template-columns: minmax(0, 1fr); }
 
     .event, .event.p, #team .event.p { grid-template-columns: minmax(0, 1fr) auto; gap: 6px 12px; }
+    #team .event.p { grid-template-columns: 52px minmax(0, 1fr) auto; } #team .face { grid-row: 1 / 4; align-self: start; } #team .event.p > :not(.face):not(.icon-btn) { grid-column: 2; } #team .icon-btn { grid-column: 3; }
     .event .when { grid-column: 1; } .event .pill { grid-column: 1; justify-self: start; } .event .icon-btn { grid-column: 2; grid-row: 1 / 3; }
   }
   /* ---------- abas: padrão comum (menos Vídeos e fotos) */
@@ -713,6 +725,7 @@
             <label class="f">Nome<input type="text" id="tm-name" maxlength="60" required></label>
             <div class="f"><label for="tm-start">Data de entrada</label><span id="tm-start-box"></span></div>
             <label class="f">Setor (opcional)<input type="text" id="tm-sector" maxlength="50"></label>
+            <div class="f"><span>Foto (opcional)</span><div class="facerow"><button class="face" id="tm-face" type="button" aria-label="Escolher a foto"></button><p class="hint">Aparece em um círculo grande na TV. Use só com autorização da pessoa.</p></div></div>
             <button class="btn" type="submit">Adicionar</button>
           </form>
           <details class="panel fold" data-fold open>
@@ -883,6 +896,16 @@
   </div>
 </section>
 
+<dialog id="crop" aria-labelledby="crop-name">
+  <h3 id="crop-name"></h3>
+  <p class="hint">Arraste e aproxime até o rosto encher o círculo.</p>
+  <canvas id="crop-view" width="560" height="560" tabindex="0" role="img" aria-label="Enquadramento da foto. Use as setas para mover."></canvas>
+  <input type="range" id="crop-zoom" min="1" max="5" step="0.01" aria-label="Aproximar">
+  <p class="hint" id="crop-small" hidden>Esta parte da foto é pequena e pode ficar borrada na TV.</p>
+  <div class="acts"><button class="btn ghost" id="crop-no" type="button">Cancelar</button><button class="btn" id="crop-ok" type="button">Usar foto</button></div>
+  <div class="more"><button id="crop-other" type="button">Escolher outra</button><button id="crop-del" type="button">Tirar a foto</button></div>
+  <input type="file" id="crop-file" accept="image/*" hidden>
+</dialog>
 <div id="toast" role="status"></div>
 
 <script src="/assets/fitas.js"></script>
@@ -1563,6 +1586,48 @@
 
   // ------------------------------------------------ boas-vindas
   $('tm-start-box').outerHTML = dateField('', 'id="tm-start"');
+  // foto: a pessoa enquadra o rosto e o painel manda um JPG quadrado, já pequeno
+  const CAM = '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.500"/></svg>';
+  let crop = null; // { img, x, y, zoom, done }: x e y são o centro do recorte, na foto original
+  const cropSide = () => Math.min(crop.img.naturalWidth, crop.img.naturalHeight) / crop.zoom;
+  function drawCrop() {
+    const { img } = crop, s = cropSide(), g = $('crop-view').getContext('2d'), keep = (v, max) => Math.min(max - s / 2, Math.max(s / 2, v));
+    crop.x = keep(crop.x, img.naturalWidth); crop.y = keep(crop.y, img.naturalHeight);
+    paintCrop(g, 560); $('crop-small').hidden = s >= 360;
+  }
+  function paintCrop(g, size) {
+    const s = cropSide(); g.fillStyle = '#fff'; g.fillRect(0, 0, size, size); g.imageSmoothingQuality = 'high';
+    g.drawImage(crop.img, crop.x - s / 2, crop.y - s / 2, s, s, 0, 0, size, size);
+  }
+  async function loadCrop(src) {
+    const img = new Image(); img.src = src;
+    try { await img.decode(); } catch { return toast('Não deu para abrir esta foto. Envie em JPG ou PNG.', true); }
+    Object.assign(crop, { img, zoom: 1, x: img.naturalWidth / 2, y: img.naturalHeight * (img.naturalHeight > img.naturalWidth ? 0.4 : 0.5) }); // em pé, o rosto costuma ficar mais para cima
+    $('crop-zoom').value = 1; if (!$('crop').open) $('crop').showModal(); drawCrop();
+  }
+  // done recebe o JPG, ou null para tirar a foto
+  function editFace(name, now, done) {
+    crop = { done }; $('crop-name').textContent = name ? `Foto de ${name}` : 'Foto'; $('crop-del').hidden = !now;
+    if (now) loadCrop(now); else $('crop-file').click();
+  }
+  $('crop-file').onchange = async (e) => { const f = e.target.files[0]; e.target.value = ''; if (!f) return; const u = URL.createObjectURL(f); await loadCrop(u); URL.revokeObjectURL(u); };
+  $('crop-zoom').oninput = (e) => { crop.zoom = Number(e.target.value); drawCrop(); };
+  $('crop-view').onpointerdown = (e) => e.target.setPointerCapture(e.pointerId);
+  $('crop-view').onpointermove = (e) => { if (!e.target.hasPointerCapture(e.pointerId)) return; const k = cropSide() / e.target.clientWidth; crop.x -= e.movementX * k; crop.y -= e.movementY * k; drawCrop(); };
+  $('crop-view').onkeydown = (e) => { const d = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key]; if (!d) return; e.preventDefault(); const k = cropSide() / 20; crop.x += d[0] * k; crop.y += d[1] * k; drawCrop(); };
+  $('crop-other').onclick = () => $('crop-file').click();
+  $('crop-no').onclick = () => $('crop').close();
+  $('crop-del').onclick = () => { $('crop').close(); crop.done(null); };
+  $('crop-ok').onclick = () => { const c = document.createElement('canvas'); c.width = c.height = 640; paintCrop(c.getContext('2d'), 640); $('crop').close(); const { done } = crop; c.toBlob(done, 'image/jpeg', 0.9); };
+  async function sendFace(id, jpg) {
+    const r = await fetch(`/api/admin/equipe/${id}/foto`, { method: 'POST', headers: { 'Content-Type': 'image/jpeg' }, body: jpg });
+    if (r.status === 401) { showLogin(); throw new Error('Sessão expirada'); }
+    if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || 'Não deu para salvar a foto');
+  }
+  let newFace = null, newFaceUrl = ''; // foto de quem está sendo adicionado
+  function setNewFace(jpg) { URL.revokeObjectURL(newFaceUrl); newFace = jpg; newFaceUrl = jpg ? URL.createObjectURL(jpg) : ''; $('tm-face').innerHTML = jpg ? `<img src="${newFaceUrl}" alt="">` : CAM; }
+  setNewFace(null);
+  $('tm-face').onclick = () => editFace($('tm-name').value.trim(), newFaceUrl, setNewFace);
   function renderTeam() {
     const list = data.team, n = list.length, c = data.config, t = data.today;
     $('tm-welcome').checked = c.welcomeOn; $('tm-days').value = c.welcomeDays;
@@ -1575,7 +1640,7 @@
       return ['', '<span class="pill off">Encerrado</span>'];
     };
     $('team').innerHTML = !n ? `<div class="empty"><div class="ic">${I.cal}</div><b>Nenhuma pessoa ainda</b><span>Preencha “Adicionar uma pessoa” ou envie a planilha com todas.</span></div>`
-      : `<div class="events">${list.map((p) => { const [txt, pill] = info(p); return `<div class="event p" data-id="${esc(p.id)}"><div class="when">${br(p.start)}</div>
+      : `<div class="events">${list.map((p) => { const [txt, pill] = info(p); return `<div class="event p" data-id="${esc(p.id)}"><button class="face" type="button" title="${p.photo ? 'Mudar a foto' : 'Adicionar foto'}" aria-label="${p.photo ? 'Mudar' : 'Adicionar'} a foto de ${esc(p.name)}">${p.photo ? `<img src="/uploads/${esc(p.photo)}" alt="">` : CAM}</button><div class="when">${br(p.start)}</div>
           <div><b>${esc(p.name)}</b><span class="d">${esc([p.sector, txt].filter(Boolean).join(' · '))}</span></div>${pill}
           <button class="icon-btn danger" title="Excluir" aria-label="Excluir ${esc(p.name)}">${I.del}</button></div>`; }).join('')}</div>`;
   }
@@ -1584,9 +1649,10 @@
   $('tm-form').onsubmit = async (e) => {
     e.preventDefault();
     try {
-      await api('POST', '/api/admin/equipe/pessoa', { name: $('tm-name').value, start: br(readDate($('tm-start').value) || ''), sector: $('tm-sector').value });
-      $('tm-name').value = $('tm-start').value = $('tm-sector').value = ''; $('tm-name').focus();
-      await reloadTeam(); toast('Pessoa adicionada');
+      const p = await api('POST', '/api/admin/equipe/pessoa', { name: $('tm-name').value, start: br(readDate($('tm-start').value) || ''), sector: $('tm-sector').value });
+      const jpg = newFace; $('tm-name').value = $('tm-start').value = $('tm-sector').value = ''; setNewFace(null); $('tm-name').focus();
+      try { if (jpg) await sendFace(p.id, jpg); } finally { await reloadTeam(); }
+      toast('Pessoa adicionada');
     } catch (err) { toast(err.message, true); }
   };
   for (const [id, k] of [['tm-welcome', 'welcomeOn'], ['tm-days', 'welcomeDays']]) $(id).onchange = async (e) => {
@@ -1598,6 +1664,10 @@
     try { await api('DELETE', '/api/admin/equipe/todos'); await reloadTeam(); toast('Lista apagada'); } catch (err) { toast(err.message, true); }
   };
   $('team').onclick = async (e) => {
+    const who = e.target.closest('.face') && data.team.find((p) => p.id === e.target.closest('.event').dataset.id);
+    if (who) return editFace(who.name, who.photo && '/uploads/' + who.photo, async (jpg) => {
+      try { await sendFace(who.id, jpg); await reloadTeam(); toast(jpg ? 'Foto salva' : 'Foto retirada'); } catch (err) { toast(err.message, true); }
+    });
     const b = e.target.closest('.icon-btn'); if (!b) return;
     if (!confirm(`Excluir "${b.closest('.event').querySelector('b').textContent}"?`)) return;
     try { await api('DELETE', '/api/admin/equipe/' + b.closest('.event').dataset.id); await reloadTeam(); toast('Pessoa excluída'); } catch (err) { toast(err.message, true); }
