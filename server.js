@@ -61,7 +61,8 @@ const DEFAULT_DB = {
     latitude: -23.5475,
     longitude: -46.6361,
     timezone: 'America/Sao_Paulo',
-    slideSeconds: 12,       // tempo de cada cartão de texto (quando não há vídeo no ar)
+    slideSeconds: 12,       // tempo de cada página (aniversários, equipe, contagem, dicas)
+    comNote: 'BeCare é o boletim informativo mensal destinado aos colaboradores da Global Care, Global Kids e Global DN. | Textos, projeto gráfico, diagramação e revisão produzidos pela equipe interna de Marketing do Grupo Global Care. | Edição: {edição} | Todos os direitos reservados.', // rodapé dos comunicados
     retentionDays: 30,      // apaga vídeos vencidos há mais de X dias (0 = nunca apaga)
     showRates: true,
     newsSources: ['g1'],    // ids de NEWS_SOURCES
@@ -85,12 +86,7 @@ const DEFAULT_DB = {
   ticker: [],               // recados no rodapé: { id, text, start, end } (datas opcionais)
   ribbons: [],              // fitas ao lado do logo: { id, model, color, title, start, end }
   pin: null,                // fixado: a TV mostra só isto. { what, id, start, until }
-  videos: [],
-  notices: [
-    { id: 'n1', kind: 'saude', title: 'Hidrate-se', text: 'Beba água ao longo do dia. O ideal é cerca de 35 ml por quilo de peso.' },
-    { id: 'n2', kind: 'saude', title: 'Pausa ativa', text: 'A cada hora sentado, levante e alongue por 5 minutos. Seu corpo agradece.' },
-    { id: 'n3', kind: 'aviso', title: 'Bem-vindo à Global Care', text: 'Cuidar de você é o que nos move. Fique à vontade e conte com a nossa equipe.' },
-  ],
+  videos: [],               // vídeos, fotos e comunicados, na ordem em que passam
 };
 
 // Fontes prontas de notícias
@@ -112,6 +108,8 @@ function migrateNews(c) {
   return { ...rest, newsSources: known ? [known] : [], newsCustom: newsUrl && !known ? [{ label: newsLabel || 'RSS', url: newsUrl }] : [] };
 }
 
+const TEXT_SECONDS = 15;
+const TEXT_MAX = 1500;
 function loadDb() {
   try {
     const db = JSON.parse(fs.readFileSync(DB_FILE, 'utf8'));
@@ -120,6 +118,13 @@ function loadDb() {
     delete db.themes; if (db.pin?.what === 'theme') db.pin = null;
     // a festa do mês era uma opção à parte
     if (birthdaysPin && !db.pin) db.pin = { what: 'birthdays', id: '', start: '2000-01-01', until: birthdaysPin };
+    // os avisos viraram comunicados, na mesma sequência dos vídeos. Entram pausados se já houver programação
+    if (db.notices) {
+      const active = !db.videos?.length;
+      db.videos = [...(db.videos || []), ...db.notices.map((n) => ({ id: n.id, type: 'text', title: n.title || 'Comunicado', text: n.text || '', seconds: TEXT_SECONDS, status: 'ready', start: '', end: '', permanent: true, active, createdAt: new Date().toISOString() }))];
+      if (db.pin?.what === 'card') db.pin.what = 'video';
+      delete db.notices;
+    }
     return { ...DEFAULT_DB, ...db, config: { ...DEFAULT_DB.config, ...config } };
   } catch {
     return structuredClone(DEFAULT_DB);
@@ -142,13 +147,17 @@ function todayIn(tz) {
 }
 // fotos entram na mesma sequência dos vídeos, cada uma com o seu tempo na tela
 const isPhoto = (v) => v.type === 'image';
+const isText = (v) => v.type === 'text'; // comunicado: só título e texto, sem arquivo
 const PHOTO_SECONDS = 10;
 const PHOTO_MAX_MB = 50;
 const photoSeconds = (x) => (Number(x) > 0 ? Math.round(Math.min(120, Math.max(3, Number(x)))) : PHOTO_SECONDS);
+// dia em que o comunicado foi feito, no fuso configurado (é o que aparece em Edição)
+const madeOn = (v) => new Intl.DateTimeFormat('en-CA', { timeZone: db.config.timezone, year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(v.createdAt || Date.now()));
 const forTv = (v) => ({
-  id: v.id, title: v.title, url: `/uploads/${v.file}`,
-  type: isPhoto(v) ? 'image' : 'video',
-  ...(isPhoto(v) ? { seconds: photoSeconds(v.seconds) } : {}),
+  id: v.id, title: v.title, url: isText(v) ? `text:${v.id}` : `/uploads/${v.file}`,
+  type: isText(v) ? 'text' : isPhoto(v) ? 'image' : 'video',
+  ...(isText(v) ? { text: v.text, made: madeOn(v) } : {}),
+  ...(isPhoto(v) || isText(v) ? { seconds: photoSeconds(v.seconds) } : {}),
   ...(v.link ? { link: v.link } : {}),
   size: v.size, start: v.permanent ? '' : v.start || '', end: v.permanent ? '' : v.end || '',
   days: v.days || [], from: v.from || '', to: v.to || '',
@@ -384,9 +393,8 @@ function pinNow(today) {
   const find = (list) => list.find((x) => x.id === p.id);
   let item = null;
   if (p.what === 'video') { const v = find(db.videos.filter(isReady)); item = v && forTv(v); }
-  if (p.what === 'card') item = find(db.notices);
   if (p.what === 'countdown') { const c = find(db.countdowns); item = c && c.date >= today && { title: c.title, date: c.date, link: c.link, days: daysTo(c.date, today) }; }
-  if (['video', 'card', 'countdown'].includes(p.what) && !item) return null; // foi excluído
+  if (['video', 'countdown'].includes(p.what) && !item) return null; // foi excluído
   return { ...p, item };
 }
 // recados e fitas que valem agora ou começam nos próximos 3 dias
@@ -579,7 +587,6 @@ app.get('/api/state', (req, res) => {
     version: db.version,
     today,
     config: db.config,
-    notices: db.notices,
     now: Date.now(),
     // a TV escolhe pelo horário o que passa agora, para funcionar também sem internet
     videos: db.videos.filter((v) => isLive(v, today)).map(forTv),
@@ -664,7 +671,6 @@ app.get('/api/admin/data', requireAdmin, (req, res) => {
   res.json({
     today,
     config: db.config,
-    notices: db.notices,
     events: sortEvents(db.events, today),
     birthdays: [...db.birthdays].sort((a, b) => a.day.localeCompare(b.day) || a.name.localeCompare(b.name)),
     team: [...db.team].sort((a, b) => b.start.localeCompare(a.start) || a.name.localeCompare(b.name)),
@@ -678,10 +684,11 @@ app.get('/api/admin/data', requireAdmin, (req, res) => {
     disk: diskInfo(),
     videos: db.videos.map((v) => ({
       ...v,
+      ...(isText(v) ? { made: madeOn(v) } : {}),
       url: v.file ? `/uploads/${v.file}` : null,
       live: isLive(v, today),
       onNow: isLive(v, today) && Horario.fits(v, clock),
-      progress: v.status === 'processing' ? (progress.get(v.id) || 0) : undefined,
+      progress: v.status === 'processing' ? progress.get(v.id) || {} : undefined,
     })),
   });
 });
@@ -740,27 +747,44 @@ app.get('/api/admin/videos/:id/original', requireAdmin, (req, res) => {
   res.download(path.join(ORIGINALS_DIR, v.original), name);
 });
 
-app.patch('/api/admin/videos/:id', requireAdmin, (req, res) => {
-  const v = db.videos.find((x) => x.id === req.params.id);
-  if (!v) return res.status(404).json({ error: 'Item não encontrado' });
-  const b = req.body || {};
-  for (const k of ['start', 'end']) {
-    if (typeof b[k] !== 'string') continue;
-    if (b[k] && !isDate(b[k])) return res.status(400).json({ error: 'Data inválida' });
-  }
+// aplica no item o que veio do painel; devolve o erro, se houver, sem mudar nada
+function editItem(v, b) {
+  for (const k of ['start', 'end']) if (typeof b[k] === 'string' && b[k] && !isDate(b[k])) return 'Data inválida';
   const from = b.from ?? v.from ?? '', to = b.to ?? v.to ?? '';
-  if ((from && !isTime(from)) || (to && !isTime(to))) return res.status(400).json({ error: 'Horário inválido' });
-  if (from && from === to) return res.status(400).json({ error: 'O horário de início e de fim são iguais' });
+  if ((from && !isTime(from)) || (to && !isTime(to))) return 'Horário inválido';
+  if (from && from === to) return 'O horário de início e de fim são iguais';
   const link = b.link === undefined ? v.link || '' : cleanLink(b.link);
-  if (link === null) return res.status(400).json({ error: 'Link inválido' });
+  if (link === null) return 'Link inválido';
   const start = b.start ?? v.start, end = b.end ?? v.end;
-  if (start && end && start > end) return res.status(400).json({ error: 'A data final é antes da inicial' });
-  if (typeof b.title === 'string') v.title = b.title.slice(0, 120);
-  v.start = start; v.end = end; v.link = link; v.from = from; v.to = to;
+  if (start && end && start > end) return 'A data final é antes da inicial';
+  const title = typeof b.title === 'string' ? b.title.trim().slice(0, isText(v) ? 80 : 120) : v.title;
+  const text = typeof b.text === 'string' ? b.text.replace(/\r/g, '').trim() : v.text;
+  if (isText(v) && !title) return 'Escreva o título do comunicado';
+  if (isText(v) && !text) return 'Escreva o texto do comunicado';
+  if (isText(v) && text.length > TEXT_MAX) return `O texto passou de ${TEXT_MAX} letras`;
+  Object.assign(v, { title, start, end, link, from, to });
+  if (isText(v)) v.text = text;
   if (Array.isArray(b.days)) v.days = cleanDays(b.days);
   if (typeof b.permanent === 'boolean') v.permanent = b.permanent;
   if (typeof b.active === 'boolean') v.active = b.active;
-  if (isPhoto(v) && b.seconds !== undefined) v.seconds = photoSeconds(b.seconds);
+  if ((isPhoto(v) || isText(v)) && b.seconds !== undefined) v.seconds = photoSeconds(b.seconds);
+  return '';
+}
+
+app.patch('/api/admin/videos/:id', requireAdmin, (req, res) => {
+  const v = db.videos.find((x) => x.id === req.params.id);
+  if (!v) return res.status(404).json({ error: 'Item não encontrado' });
+  const error = editItem(v, req.body || {});
+  if (error) return res.status(400).json({ error });
+  saveDb();
+  res.json(v);
+});
+
+app.post('/api/admin/comunicados', requireAdmin, (req, res) => {
+  const v = { id: newId(), type: 'text', title: '', text: '', seconds: TEXT_SECONDS, status: 'ready', start: '', end: '', permanent: false, days: [], active: true, createdAt: new Date().toISOString() };
+  const error = editItem(v, req.body || {});
+  if (error) return res.status(400).json({ error });
+  db.videos.push(v);
   saveDb();
   res.json(v);
 });
@@ -779,7 +803,7 @@ app.delete('/api/admin/videos/:id', requireAdmin, (req, res) => {
   const i = db.videos.findIndex((x) => x.id === req.params.id);
   if (i < 0) return res.status(404).json({ error: 'Item não encontrado' });
   const [v] = db.videos.splice(i, 1);
-  if (current && current.id === v.id) current.proc.kill();
+  if (current && current.id === v.id) current.proc?.kill();
   removeFiles(v);
   saveDb();
   res.json({ ok: true });
@@ -837,6 +861,7 @@ app.put('/api/admin/config', requireAdmin, (req, res) => {
   if (typeof b.agendaOn === 'boolean') c.agendaOn = b.agendaOn;
   if (b.agendaEvery !== undefined) c.agendaEvery = Math.round(num(b.agendaEvery, 1, 50, c.agendaEvery));
   if (b.agendaSeconds !== undefined) c.agendaSeconds = Math.round(num(b.agendaSeconds, 5, 120, c.agendaSeconds));
+  if (typeof b.comNote === 'string') c.comNote = b.comNote.replace(/\s+/g, ' ').trim().slice(0, 500) || DEFAULT_DB.config.comNote;
   if (typeof b.agendaNote === 'string') c.agendaNote = b.agendaNote.trim().slice(0, 90);
   saveDb();
   res.json(c);
@@ -1000,7 +1025,6 @@ app.put('/api/admin/fixar', requireAdmin, (req, res) => {
   const first = start > today ? start : today;
   const why = {
     video: !has(db.videos.filter(isReady)) && 'Este item ainda não está pronto ou foi excluído',
-    card: !has(db.notices) && 'Este cartão foi excluído',
     countdown: !db.countdowns.some((c) => c.id === id && c.date >= first) && 'Esta contagem já terá acabado',
     agenda: !db.config.agendaOn ? 'A agenda está desligada' : !db.events.some((e) => e.end >= first) && 'Nenhum evento em cartaz nesses dias',
     birthdays: !db.config.birthdaysOn ? 'Os aniversários estão desligados' : !db.birthdays.some((p) => p.day.startsWith(first.slice(5, 7))) && 'Ninguém da lista faz aniversário nesse mês',
@@ -1010,18 +1034,6 @@ app.put('/api/admin/fixar', requireAdmin, (req, res) => {
   db.pin = { what, id: String(id), start, until };
   saveDb();
   res.json(db.pin);
-});
-
-app.put('/api/admin/notices', requireAdmin, (req, res) => {
-  const list = Array.isArray(req.body) ? req.body : [];
-  db.notices = list.slice(0, 50).map((n) => ({
-    id: n.id || newId(),
-    kind: ['saude', 'aviso', 'aniversario'].includes(n.kind) ? n.kind : 'aviso',
-    title: String(n.title || '').slice(0, 80),
-    text: String(n.text || '').slice(0, 400),
-  })).filter((n) => n.title || n.text);
-  saveDb();
-  res.json(db.notices);
 });
 
 app.get('/api/admin/geocode', requireAdmin, async (req, res) => {
@@ -1046,7 +1058,8 @@ app.get('/api/admin/geocode', requireAdmin, async (req, res) => {
 // Converte cada vídeo enviado para um MP4 leve que qualquer TV roda:
 // cabe em 1080x1350 (Full HD) sem nunca aumentar vídeo menor, H.264, até 30 quadros/s,
 // som AAC, pronto para começar a tocar rápido. O original fica guardado em data/originais.
-const progress = new Map(); // id -> 0..100 (só em memória, para não mexer na TV a cada %)
+const progress = new Map(); // id -> { pct, secs } (só em memória; sem pct quando o arquivo não diz a duração)
+const STUCK_MS = Number(process.env.CONVERT_STUCK_MIN || 10) * 60000; // conversor sem dar sinal por esse tempo: desiste e avisa
 const queue = [];
 let current = null;         // { id, proc }
 
@@ -1129,42 +1142,62 @@ function runQueue() {
     return finish(true);
   }
 
-  const args = [
-    '-hide_banner', '-nostdin', '-y', '-i', input,
-    '-map', '0:v:0', '-map', '0:a:0?',
+  const convert = () => run([
     // reduz para caber em 1080x1350, mas nunca aumenta um vídeo menor que isso
     '-vf', "scale='min(1080,iw)':'min(1350,ih)':force_original_aspect_ratio=decrease:force_divisible_by=2",
     '-fpsmax', '30',
     '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '21', '-maxrate', '8M', '-bufsize', '16M',
     '-profile:v', 'high', '-level', '4.1', '-pix_fmt', 'yuv420p',
     '-c:a', 'aac', '-b:a', '128k', '-ac', '2',
-    '-movflags', '+faststart',
-    output,
-  ];
-  const proc = spawn(FFMPEG, args, { stdio: ['ignore', 'ignore', 'pipe'] });
-  current = { id: v.id, proc, out: outName };
-  // prioridade baixa para o servidor não ficar lento durante a conversão
-  try { os.setPriority(proc.pid, os.constants.priority.PRIORITY_BELOW_NORMAL); } catch {}
-  let duration = 0, tail = '';
-  proc.stderr.on('data', (buf) => {
-    const txt = buf.toString();
-    tail = (tail + txt).slice(-4000);
-    if (!duration) { const d = tail.match(/Duration: (\d+:\d+:\d+\.\d+)/); if (d) duration = toSec(d[1]); }
-    const t = [...txt.matchAll(/time=(\d+:\d+:\d+\.\d+)/g)].pop();
-    if (t && duration) progress.set(v.id, Math.min(99, Math.round(toSec(t[1]) / duration * 100)));
+  ], finish);
+  current = { id: v.id };
+  // já está no formato da TV: só copia, sem perder qualidade nem tempo
+  execFile(FFMPEG, ['-hide_banner', '-nostdin', '-i', input], { timeout: 30000 }, (err, out, info) => {
+    if (fitsTv(String(info))) run(['-c', 'copy'], (ok) => (ok || !db.videos.includes(v) ? finish(ok) : convert()));
+    else convert();
   });
-  proc.on('error', (e) => finish(false, e.message));
-  proc.on('close', (code) => {
-    if (code === 0) return finish(true);
-    console.warn(`[conversão] falhou (${v.title}):`, tail.split('\n').slice(-4).join(' | '));
-    finish(false, /Invalid data|could not find codec|does not contain any stream/i.test(tail)
-      ? 'Arquivo de vídeo inválido ou corrompido.'
-      : 'Não foi possível converter este vídeo.');
-  });
+
+  function run(how, done) {
+    if (!db.videos.includes(v)) return done(false); // excluído enquanto esperava
+    const proc = spawn(FFMPEG, ['-hide_banner', '-nostdin', '-y', '-i', input, '-map', '0:v:0', '-map', '0:a:0?', ...how, '-movflags', '+faststart', output], { stdio: ['ignore', 'ignore', 'pipe'] });
+    current = { id: v.id, proc, out: outName };
+    // prioridade baixa para o servidor não ficar lento durante a conversão
+    try { os.setPriority(proc.pid, os.constants.priority.PRIORITY_BELOW_NORMAL); } catch {}
+    let duration = 0, tail = '', stuck = false, failed = '';
+    const giveUp = () => { stuck = true; proc.kill('SIGKILL'); };
+    let watch = setTimeout(giveUp, STUCK_MS);
+    proc.stderr.on('data', (buf) => {
+      tail = (tail + buf).slice(-4000);
+      clearTimeout(watch); watch = setTimeout(giveUp, STUCK_MS);
+      if (!duration) { const d = tail.match(/Duration: (\d+:\d+:\d+\.\d+)/); if (d) duration = toSec(d[1]); }
+      const step = [...tail.matchAll(/(?:frame=\s*\d+|size=\s*\d+).*?time=(\S+)/g)].pop();
+      if (!step) return;
+      const secs = /^\d+:\d+:\d+/.test(step[1]) ? toSec(step[1]) : 0;
+      progress.set(v.id, { secs: Math.round(secs), ...(duration ? { pct: Math.min(99, Math.round(secs / duration * 100)) } : {}) });
+    });
+    proc.on('error', (e) => { failed = e.message; });
+    proc.on('close', (code) => {
+      clearTimeout(watch);
+      if (code === 0) return done(true);
+      console.warn(`[conversão] ${stuck ? 'parou de avançar' : 'falhou'} (${v.title}):`, failed || tail.split('\n').slice(-4).join(' | '));
+      done(false, stuck ? 'A conversão parou no meio. Envie de novo ou use outro arquivo.'
+        : /Invalid data|could not find codec|does not contain any stream/i.test(tail) ? 'Arquivo de vídeo inválido ou corrompido.'
+          : 'Não foi possível converter este vídeo.');
+    });
+  }
+}
+
+// o vídeo já roda em qualquer TV? (H.264 comum, até 1080x1350, 30 quadros/s e 10 Mb/s, som AAC ou sem som)
+function fitsTv(info) {
+  const video = info.match(/Stream #.*Video: .*/)?.[0] || '', audio = info.match(/Stream #.*Audio: .*/)?.[0];
+  const size = video.match(/, (\d{2,5})x(\d{2,5})/), fps = video.match(/([\d.]+) fps/), rate = info.match(/bitrate: (\d+) kb\/s/);
+  return /Video: h264 \((Constrained Baseline|Baseline|Main|High)\)/.test(video) && /yuv420p\b/.test(video) && !/bt2020|top first|bottom first/.test(video)
+    && !/rotation of/.test(info) && !!size && size[1] <= 1080 && size[2] <= 1350 && !!fps && fps[1] <= 30 && !!rate && rate[1] <= 10000
+    && (!audio || /Audio: aac/.test(audio));
 }
 
 // se o servidor for desligado, encerra a conversão junto (ela recomeça quando ligar de novo)
-const stopConversion = () => { try { current?.proc.kill('SIGKILL'); } catch {} };
+const stopConversion = () => { try { current?.proc?.kill('SIGKILL'); } catch {} };
 process.on('exit', stopConversion);
 for (const sig of ['SIGINT', 'SIGTERM', 'SIGHUP', 'SIGBREAK']) {
   try { process.on(sig, () => { stopConversion(); process.exit(0); }); } catch {}

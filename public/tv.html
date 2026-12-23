@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Global Care · TV</title>
 <link rel="stylesheet" href="/assets/fonts.css">
+<link rel="stylesheet" href="/assets/comunicado.css">
 <style>
   :root {
     --red: #EF292A;
@@ -87,33 +88,23 @@
   .feature video.on, .feature img.photo.on { opacity: 1; z-index: 1; transition: opacity .8s ease; }
   .feature .progress { position: absolute; left: 0; right: 0; bottom: 0; height: 6px; background: rgba(0,0,0,.2); z-index: 3; }
   .feature .progress i { display: block; height: 100%; background: #fff; transform: scaleX(0); transform-origin: 0 50%; }
-  .notices:not(.hide) ~ .progress { opacity: 0; }
+  .vazio:not(.hide) ~ .progress { opacity: 0; }
   .feature .pager { position: absolute; left: 0; right: 0; bottom: 34px; display: flex; justify-content: center; gap: 12px; z-index: 3; }
   .feature .pager i { width: 10px; height: 10px; border-radius: 5px; background: rgba(255,255,255,.55); box-shadow: 0 0 8px rgba(0,0,0,.3); }
   .feature .pager i.on { background: #fff; width: 36px; }
 
-  /* Cartões de texto: aparecem quando não há vídeo no ar */
-  .notices {
-    position: absolute; inset: 0; z-index: 2; transition: opacity .8s ease;
-    background:
-      linear-gradient(165deg, var(--g1), var(--g2) 45%, var(--g3));
-  }
-  .notices::after { content: ''; position: absolute; right: -260px; bottom: -260px; width: 980px; height: 980px; background: url(/assets/simbolo.png) no-repeat center / contain; filter: brightness(0) invert(1); opacity: .06; }
-  .notices.hide { opacity: 0; z-index: 0; transition: opacity 0s .8s; pointer-events: none; }
-  .notices.empty::after { right: auto; bottom: auto; left: 50%; top: 50%; width: 460px; height: 460px; transform: translate(-50%,-50%); opacity: .95; }
-  .notice {
-    position: absolute; inset: 0; padding: 120px 96px 160px; display: flex; flex-direction: column; justify-content: center;
-    color: #fff; opacity: 0; transform: translateY(24px); transition: opacity .4s ease, transform 0s .4s;
-  }
-  .notice.show { opacity: 1; transform: none; transition: opacity .8s ease .35s, transform .8s ease .35s; }
-  .notice .kind { display: inline-flex; align-items: center; gap: 14px; font-size: 34px; font-weight: 600; border: 2px solid currentColor; padding: 13px 32px 13px 22px; border-radius: 40px; align-self: flex-start; }
-  .notice .kind svg { width: 40px; height: 40px; }
-  .agenda.card .evs { position: static; }
-  .agenda .notice h2, .notice h2 { font-family: var(--serif); font-weight: 700; font-size: 112px; line-height: 1.1; margin-top: 52px; letter-spacing: -2px; overflow-wrap: anywhere; text-wrap: balance; }
-  .agenda .notice h2.long, .notice h2.long { font-size: 90px; } .agenda .notice h2.xlong, .notice h2.xlong { font-size: 72px; }
-  .notice p { font-size: 54px; line-height: 1.38; margin-top: 40px; font-weight: 500; text-wrap: pretty; }
-  .notice p.long { font-size: 44px; } .notice p.xlong { font-size: 38px; }
-  .notice .kind + p { font-size: 68px; line-height: 1.3; } .notice .kind + p.long { font-size: 54px; } .notice .kind + p.xlong { font-size: 46px; }
+  /* nada no ar: só o símbolo da marca */
+  .vazio { position: absolute; inset: 0; z-index: 2; transition: opacity .8s ease; background: linear-gradient(165deg, var(--g1), var(--g2) 45%, var(--g3)); }
+  .vazio::after { content: ''; position: absolute; left: 50%; top: 50%; width: 460px; height: 460px; transform: translate(-50%, -50%); background: url(/assets/simbolo.png) no-repeat center / contain; filter: brightness(0) invert(1); opacity: .95; }
+  .vazio.hide { opacity: 0; z-index: 0; transition: opacity 0s .8s; pointer-events: none; }
+
+  /* Comunicado: o modelo do boletim ocupa o destaque inteiro (assets/comunicado.css) */
+  .agenda.text { padding: 0; background: #D9D9D9; }
+  .agenda.text::after, .agenda.text > h2, .agenda.text > .note, .agenda.text > .fest { display: none; }
+  .agenda.text .evs { position: static; display: block; margin: 0; }
+  .agenda.text.on .evs > .com { animation: surge .8s ease both; }
+  .agenda.text.on ~ .pager { opacity: 0; }
+  @keyframes surge { from { opacity: 0; } }
 
   /* Agenda cultural: uma página com até 3 eventos, no meio da sequência */
   .agenda {
@@ -244,7 +235,7 @@
   .count.qr-on .what { font-size: 68px; margin-top: 24px; } .count.qr-on .what.xlong { font-size: 52px; }
   .count .scan { color: inherit; font-size: 32px; }
 
-  .greet h2, .card h2#page-title { display: none; }
+  .greet h2 { display: none; }
   .greet .evs { align-items: center; justify-content: center; text-align: center; gap: 0; margin-top: 0; }
   /* aro em volta, como no símbolo da marca; textos em 840px para os enfeites caírem só nas laterais */
   .greet .emblem { flex: none; width: 420px; height: 420px; border-radius: 50%; background: #fff; display: grid; place-items: center; position: relative; box-shadow: var(--sombra); }
@@ -298,7 +289,7 @@
     background: rgba(0,0,0,.72); color: #fff; padding: 14px 28px; border-radius: 40px; font-size: 22px; display: none;
   }
   .hint.on { display: block; }
-  @media (prefers-reduced-motion: reduce) { .clock .colon, .agenda.on .evs > *, .fest i, .fest svg { animation: none; } .notice { transform: none; } }
+  @media (prefers-reduced-motion: reduce) { .clock .colon, .agenda.on .evs > *, .fest i, .fest svg { animation: none; } }
 </style>
 </head>
 <body>
@@ -330,7 +321,7 @@
     <img id="pA" class="photo" alt=""><img id="pB" class="photo" alt="">
     <div class="agenda" id="agenda"><div class="fest" id="fest" aria-hidden="true"></div><h2 id="page-title">Agenda cultural</h2><div class="evs" id="evs"></div><div class="note" id="agenda-note"></div></div>
     <div class="ad-qr" id="ad-qr"><div class="qr" id="ad-qr-code"></div><div class="scan">Aponte a câmera do celular</div></div>
-    <div class="notices" id="notices"></div>
+    <div class="vazio" id="vazio"></div>
     <div class="pager" id="pager"></div>
     <div class="progress"><i id="bar"></i></div>
   </section>
@@ -347,6 +338,7 @@
 <script src="/assets/horario.js"></script>
 <script src="/assets/fitas.js"></script>
 <script src="/assets/dicas.js"></script>
+<script src="/assets/comunicado.js"></script>
 <script>
 (() => {
   const $ = (id) => document.getElementById(id);
@@ -494,45 +486,16 @@
   // a letra da marca chegou depois: mede de novo
   document.fonts?.addEventListener?.('loadingdone', () => tickerMove && moveTicker(tickerMove.html));
 
-  // ---------------------------------------------------------- cartões de texto (só quando não há vídeo)
-  const KIND = {
-    saude: { label: 'Dica de saúde', svg: '<path d="M17 30S3 21 3 11.5A7.5 7.5 0 0 1 17 7a7.5 7.5 0 0 1 14 4.5C31 21 17 30 17 30z" fill="currentColor"/>' },
-    aviso: { label: 'Comunicado', svg: '<circle cx="17" cy="17" r="14" fill="currentColor"/><rect x="15" y="8" width="4" height="12" rx="2" fill="var(--g2)"/><circle cx="17" cy="25" r="2.4" fill="var(--g2)"/>' },
-    aniversario: { label: 'Aniversariantes', svg: '<rect x="5" y="15" width="24" height="16" rx="3" fill="currentColor"/><rect x="15" y="6" width="4" height="9" fill="currentColor"/><circle cx="17" cy="5" r="3" fill="currentColor"/>' },
-  };
   // tamanho da letra conforme o texto: curto fica grande, longo cabe inteiro
   const letra = (t, a = 24, b = 40) => { const w = Math.max(...t.split(/\s+/).map((x) => x.length)); return t.length > b || w > 15 ? ' xlong' : t.length > a || w > 10 ? ' long' : ''; };
   const letraTexto = (t) => (t.length > 260 ? ' xlong' : t.length > 130 ? ' long' : '');
   const emblema = (title, text) => (letra(title) === ' xlong' || (text || '').length > 130 ? ' menor' : '');
-  function cardHtml(n, cls = ' show') {
-    const k = KIND[n.kind] || KIND.aviso;
-    return `<div class="notice${cls}"><div class="kind"><svg viewBox="0 0 34 34">${k.svg}</svg>${k.label}</div>` +
-      (n.title ? `<h2 class="${letra(n.title, 28, 48)}">${esc(n.title)}</h2>` : '') + (n.text ? `<p class="${letraTexto(n.text)}">${esc(n.text)}</p>` : '') + '</div>';
+  // sem vídeo, foto nem comunicado no ar: passam só as páginas; sem nada, o símbolo da marca
+  function idle() {
+    if (hasPages()) { play(nextPage()); return; }
+    $('vazio').classList.remove('hide'); setPager(0, 0);
   }
-  let noticeIdx = -1, noticeTimer = null, noticeKey = '';
-  function renderNotices() {
-    const list = state?.notices || [];
-    const key = JSON.stringify(list);
-    if (key === noticeKey) return;
-    noticeKey = key;
-    $('notices').classList.toggle('empty', !list.length);
-    $('notices').innerHTML = list.map((n) => cardHtml(n, '')).join('');
-    noticeIdx = -1;
-    if (!playing) startNotices();
-  }
-  function startNotices() {
-    clearTimeout(noticeTimer);
-    $('notices').classList.remove('hide');
-    const els = [...$('notices').children];
-    // sem vídeo no ar, uma página entra depois de cada volta dos cartões
-    if (hasPages() && noticeIdx + 1 >= els.length) { noticeIdx = -1; play(nextPage()); return; }
-    if (!els.length) { setPager(0, 0); return; }
-    noticeIdx = (noticeIdx + 1) % els.length;
-    els.forEach((el, i) => el.classList.toggle('show', i === noticeIdx));
-    setPager(els.length, noticeIdx);
-    noticeTimer = setTimeout(startNotices, (state?.config?.slideSeconds || 12) * 1000);
-  }
-  function stopNotices() { clearTimeout(noticeTimer); $('notices').classList.add('hide'); }
+  const hideIdle = () => $('vazio').classList.add('hide');
   function setPager(n, i) {
     $('pager').innerHTML = n > 1 ? [...Array(n)].map((_, j) => `<i class="${j === i ? 'on' : ''}"></i>`).join('') : '';
   }
@@ -555,6 +518,7 @@
   };
   const vids = () => { const c = state && clock(); return todayList().filter((v) => Horario.fits(v, c)); };
   const isPhoto = (v) => v?.type === 'image';
+  const isText = (v) => v?.type === 'text';
 
   // páginas do painel (agenda, aniversários, contagem): entra uma a cada X itens, em rodízio
   const PER_PAGE = 3;
@@ -585,7 +549,7 @@
     const p = pin();
     const pages = !p ? [] : p.what === 'birthdays' ? chunk(state.birthdays?.month || [], 30).map((list) => ({ month: list }))
       : p.what === 'agenda' ? PAGES.agenda() : p.what === 'team' ? PAGES.team() : p.what === 'tip' ? [{ tip: p.item }]
-        : p.what === 'countdown' ? (p.item.days >= 0 ? [{ count: p.item }] : []) : p.what === 'card' ? [{ card: p.item }] : [];
+        : p.what === 'countdown' ? (p.item.days >= 0 ? [{ count: p.item }] : []) : [];
     return pages.map((x) => ({ ...x, pin: true }));
   };
   const pinned = () => { const p = pin(); return !!p && (p.what === 'video' || PAGES.pin().length > 0); };
@@ -628,6 +592,7 @@
     if (pinned()) return;
     const list = vids(); if (list.length < 2) return;
     const v = list[idx % list.length];
+    if (isText(v)) return;
     if (isPhoto(v)) { if (photoNxt.dataset.url !== v.url) { photoNxt.dataset.url = v.url; photoNxt.src = v.url; } }
     else if (nxt.dataset.url !== v.url && !(now?.type !== 'video' && cur.dataset.url === v.url)) { nxt.dataset.url = v.url; nxt.src = v.url; nxt.load(); }
   }
@@ -645,16 +610,16 @@
     $('ad-qr').classList.toggle('on', !!code);
   }
   function play(v) {
-    turn++; now = v; clearTimeout(photoTimer); clearTimeout(noticeTimer); setBar(0);
+    turn++; now = v; clearTimeout(photoTimer); setBar(0);
     if (!v) {
       playing = false; $('ad-qr').classList.remove('on'); cur.classList.remove('on'); cur.pause(); photo.classList.remove('on'); $('agenda').classList.remove('on');
-      startNotices(); return;
+      idle(); return;
     }
     playing = true;
     if (isPage(v)) { showQr(null); playPage(v); return; }
     const list = vids();
     setPager(v.pin ? 0 : list.length, list.findIndex((x) => x.url === v.url));
-    if (isPhoto(v)) playPhoto(v); else playVideo(v);
+    if (isText(v)) playText(v); else if (isPhoto(v)) playPhoto(v); else playVideo(v);
   }
   function playVideo(v) {
     const t = turn;
@@ -668,7 +633,7 @@
     // o item anterior fica na tela até o vídeo ter imagem (ou 3 s): não passa pelo escuro
     const show = () => {
       if (t !== turn) return;
-      stopNotices(); showQr(v); cur.classList.add('on');
+      hideIdle(); showQr(v); cur.classList.add('on');
       for (const el of [nxt, photo, $('agenda')]) el.classList.remove('on');
     };
     if (cur.classList.contains('on')) show(); else { cur.addEventListener('playing', show, { once: true }); setTimeout(show, 3000); }
@@ -689,15 +654,35 @@
     }
     if (t !== turn) return;
     if (el !== photo) { photo.classList.remove('on'); [photo, photoNxt] = [photoNxt, photo]; }
-    stopNotices(); showQr(v); photo.classList.add('on'); $('agenda').classList.remove('on');
+    hideIdle(); showQr(v); photo.classList.add('on'); $('agenda').classList.remove('on');
     cur.classList.remove('on'); cur.pause();
     runTimer(v);
     preloadSoon();
   }
-  function runTimer(v) { // foto e páginas: tempo fixo na tela, com a barra de progresso
+  let textPage = 0, textPages = 1; // texto longo passa em mais de uma página
+  function drawText(v) {
+    $('agenda').className = 'agenda text' + ($('agenda').classList.contains('on') ? ' on' : '');
+    $('evs').className = 'evs'; $('evs').style.cssText = '';
+    $('evs').innerHTML = Comunicado.html(v, { note: state.config.comNote, today: clock().today, qr: qrSvg(v.link) });
+    const t = turn, page = textPage, fit = () => { textPages = Comunicado.fit($('evs'), page); };
+    fit(); document.fonts?.ready.then(() => { if (t === turn && page === textPage && now === v) fit(); });
+  }
+  function playText(v) {
+    textPage = 0; drawText(v); showQr(null); hideIdle(); $('agenda').classList.add('on');
+    photo.classList.remove('on'); cur.classList.remove('on'); cur.pause();
+    textTimer(v); preloadSoon();
+  }
+  function textTimer(v) { // o tempo escolhido vale para cada página
+    setBar(0);
+    runTimer(v, () => {
+      if (textPage + 1 >= textPages) { advance(); return; }
+      textPage++; drawText(now); textTimer(now);
+    });
+  }
+  function runTimer(v, done = advance) { // foto e páginas: tempo fixo na tela, com a barra de progresso
     const ms = (v.seconds || 10) * 1000;
     setBar(1, ms);
-    photoTimer = setTimeout(advance, ms);
+    photoTimer = setTimeout(done, ms);
   }
   const MES = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
   function dayBox(e) {
@@ -788,18 +773,18 @@
     if (!list.length) { advance(); return; }
     const i = pageAt[v.kind] % list.length, pg = list[i];
     pageAt[v.kind] = i + 1;
-    $('agenda').className = 'agenda' + (pg.party ? ' party' + (pg.title ? ' work' : '') : pg.month ? ' soon' : pg.count ? ' count' + (qrSvg(pg.count.link) ? ' qr-on' : '') : pg.tip ? ' greet' : pg.card ? ' card' : '') + (pg.pin ? ' pin' : '');
+    $('agenda').className = 'agenda' + (pg.party ? ' party' + (pg.title ? ' work' : '') : pg.month ? ' soon' : pg.count ? ' count' + (qrSvg(pg.count.link) ? ' qr-on' : '') : pg.tip ? ' greet' : '') + (pg.pin ? ' pin' : '');
     $('page-title').textContent = pg.title || (pg.party ? 'Feliz\naniversário!' : pg.month ? `Aniversariantes de ${monthName()}` : 'Agenda cultural');
     $('evs').classList.toggle('solo', pg.party?.length === 1);
     const month = pg.month && monthLayout(pg);
     $('evs').style.cssText = month ? month.css : '';
     $('evs').innerHTML = pg.party ? partyHtml(pg)
       : month ? month.cards.map((c) => personCard(c, pg)).join('')
-        : pg.count ? countHtml(pg.count) : pg.tip ? tipHtml(pg.tip) : pg.card ? cardHtml(pg.card) : pg.events.map(eventCard).join('');
+        : pg.count ? countHtml(pg.count) : pg.tip ? tipHtml(pg.tip) : pg.events.map(eventCard).join('');
     if (pg.party || pg.month) { const t = turn; fitNames(pg); document.fonts?.ready.then(() => { if (t === turn) fitNames(pg); }); }
     $('agenda-note').textContent = pg.events ? state?.config?.agendaNote || '' : '';
     setPager(list.length, i);
-    stopNotices(); $('agenda').classList.add('on');
+    hideIdle(); $('agenda').classList.add('on');
     photo.classList.remove('on'); cur.classList.remove('on'); cur.pause();
     runTimer(v); preloadSoon();
   }
@@ -821,13 +806,14 @@
     const list = todayList(); // o fim do horário não corta o item no meio
     if (!playing) {
       if (vids().length) advance();
-      else if (hasPages() && !(state.notices || []).length) startNotices();
+      else if (hasPages()) idle();
       return;
     }
     if (isPage(now)) { if (!PAGES[now.kind]().length) advance(); return; }
     // o link da campanha pode ter mudado no painel
     const v = list.find((x) => x.url === now.url);
-    if (v) showQr(v);
+    if (isText(v)) { if (v.title + v.text + v.link !== now.title + now.text + now.link) { now = { ...v, forced: now.forced }; drawText(v); } }
+    else if (v) showQr(v);
     // o item atual saiu do ar (pausado, excluído ou venceu): pula para o próximo
     if (!list.some((v) => v.url === now.url)) advance();
   }
@@ -859,7 +845,7 @@
     keeping = true;
     try {
       const box = await caches.open('midia-v1');
-      const want = [...state.videos, ...(state.soon || []), ...(state.pin?.what === 'video' ? [state.pin.item] : [])].filter((v, i, all) => all.findIndex((x) => x.url === v.url) === i), urls = new Set(want.map((v) => v.url));
+      const want = [...state.videos, ...(state.soon || []), ...(state.pin?.what === 'video' ? [state.pin.item] : [])].filter((v, i, all) => !isText(v) && all.findIndex((x) => x.url === v.url) === i), urls = new Set(want.map((v) => v.url));
       const have = new Set();
       for (const req of await box.keys()) {
         const path = new URL(req.url).pathname;
@@ -916,7 +902,7 @@
       $('offline').classList.remove('on');
       if (s.version !== lastVersion) {
         lastVersion = s.version;
-        renderNotices(); renderInfo(); syncPlaylist();
+        renderInfo(); syncPlaylist();
         if (!first) loadInfo(); // a cidade ou as fontes de notícias podem ter mudado
       } else if (!playing || (now?.pin || '') !== pinKey()) syncPlaylist(); // começou o horário de algum item
       decorate();
@@ -933,7 +919,7 @@
       $('offline').classList.add('on'); offline = true;
       if (!state) {
         const saved = localStorage.getItem('gc_state');
-        if (saved) { state = JSON.parse(saved); newDay(); renderNotices(); renderInfo(); syncPlaylist(); decorate(); }
+        if (saved) { state = JSON.parse(saved); newDay(); renderInfo(); syncPlaylist(); decorate(); }
       } else { newDay(); decorate(); if (!playing || (now?.pin || '') !== pinKey()) syncPlaylist(); }
     }
   }

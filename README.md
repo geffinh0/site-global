@@ -35,14 +35,16 @@ Precisa de HTTPS e de um navegador atualizado, com espaço para os arquivos.
 - **Equipe:** boas-vindas a quem entrou (nos primeiros dias) e tempo de casa, no dia e na lista do mês. As pessoas entram
   uma a uma pelo painel ou por planilha CSV com nome, data de entrada e setor.
 - **Contagem regressiva:** "Faltam 5 dias para…", com a data que você escolher.
-- **QR code:** vídeos, fotos, eventos e contagens aceitam um link, que vira QR code na tela.
-- **Avisos e dicas:** textos que aparecem quando não há vídeo nem foto no ar.
+- **QR code:** vídeos, fotos, comunicados, eventos e contagens aceitam um link, que vira QR code na tela.
+- **Comunicados:** título e texto no modelo do boletim da empresa. Passam na mesma sequência dos vídeos e das fotos, com
+  datas, dias e horários, tempo na tela, opção permanente e QR code. Texto longo
+  passa em mais de uma página.
 - **Dicas conforme o clima:** tempestade, chuva, ar seco, calor, sol forte e frio. Entram sozinhas quando o tempo pede, e os
   textos podem ser trocados. Sem medição recente, não aparecem.
 - **Rodapé:** recados curtos que correm junto com as notícias, com datas opcionais, e a velocidade da faixa.
 - **Fitas:** uma fita pequena com o nome da campanha ("Dezembro Vermelho", por exemplo), ao lado do logo. São 8 modelos,
   cor livre e título à sua escolha, com data para entrar e sair. Cabem duas por vez.
-- **Fixar na TV:** deixa uma coisa só no destaque entre duas datas (vídeo, foto, aviso, contagem, agenda
+- **Fixar na TV:** deixa uma coisa só no destaque entre duas datas (vídeo, foto, comunicado, contagem, agenda
   ou a lista de aniversariantes, para a festa do mês) e depois volta ao normal.
 - **Configurações:** cidade do clima, fontes de notícias (várias ao mesmo tempo), cotações, tempo de cada página
   e limpeza automática.
@@ -122,6 +124,7 @@ cd /opt/painel-tv && git pull && docker compose up -d --build
 | `PORT` | Porta do servidor | `3000` |
 | `DATA_DIR` | Pasta dos dados | `./data` |
 | `MAX_UPLOAD_MB` | Tamanho máximo do vídeo, em MB | `2560` |
+| `CONVERT_STUCK_MIN` | Minutos sem resposta para desistir de uma conversão travada | `10` |
 | `TRUST_PROXY` | Quantos proxies ficam na frente do painel | |
 
 O `docker-compose.yml` já define o que o Docker precisa, menos a senha.
@@ -132,7 +135,7 @@ Tudo fica na pasta `data`. Inclua essa pasta no backup do servidor.
 
 | Caminho | O que guarda |
 | --- | --- |
-| `data/db.json` | Configurações, lista de vídeos e fotos, planilhas e avisos |
+| `data/db.json` | Configurações, lista de vídeos, fotos e comunicados, planilhas |
 | `data/uploads/` | Vídeos e fotos prontos para a TV |
 | `data/originais/` | Arquivos como foram enviados |
 | `data/incoming/` | Envios esperando conversão |
@@ -152,6 +155,7 @@ Tudo fica na pasta `data`. Inclua essa pasta no backup do servidor.
 | `public/admin.html` | Painel do marketing |
 | `public/sw.js` | Faz a TV funcionar sem internet |
 | `public/assets/fitas.js` | Fitas: os modelos da galeria |
+| `public/assets/comunicado.js`, `comunicado.css` | Comunicados: o modelo da empresa, usado na TV e no painel |
 | `public/assets/dicas.js` | Dicas do clima: quando aparecem e o texto padrão |
 | `public/assets/` | Logos, fontes, regras de horário e gerador de QR code |
 | `Dockerfile`, `docker-compose.yml` | Como o projeto roda no servidor |

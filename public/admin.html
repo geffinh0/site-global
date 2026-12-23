@@ -6,6 +6,7 @@
 <meta name="robots" content="noindex">
 <title>Global Care · Painel da TV</title>
 <link rel="stylesheet" href="/assets/fonts.css">
+<link rel="stylesheet" href="/assets/comunicado.css">
 <style>
   :root {
     color-scheme: light;
@@ -167,7 +168,7 @@
 
   .list-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 4px 0 14px; }
   .list-head .count { font-size: 13px; color: var(--gray-dark); font-weight: 600; }
-  #videos { display: grid; gap: 12px; }
+  #videos, #coms { display: grid; gap: 12px; }
   .vid-head { display: flex; align-items: baseline; justify-content: space-between; gap: 4px 12px; flex-wrap: wrap; padding: 4px 0 0; }
   * + .vid-head { margin-top: 20px; }
   .vid-head h3 { margin: 0; }
@@ -222,16 +223,15 @@
   .empty .ic { width: 52px; height: 52px; border-radius: 50%; background: #EEF0F1; display: grid; place-items: center; margin-bottom: 6px; }
   .empty b { color: var(--ink); }
 
-  /* ---------- avisos */
-  #notices { display: grid; gap: 12px; }
-  .notice-ed { display: grid; grid-template-columns: 132px minmax(0, 1fr) auto; gap: 20px; padding: 16px; background: #fff; border: 1px solid var(--line); border-radius: 16px; box-shadow: var(--shadow); align-items: start; }
-  .notice-ed .mini { width: 132px; height: 165px; border-radius: 10px; padding: 14px 12px; color: #fff; background: linear-gradient(165deg, #F2393A, #B81A1C); display: flex; flex-direction: column; justify-content: center; gap: 8px; overflow: hidden; }
-  .notice-ed .mini .k { align-self: flex-start; border: 1px solid currentColor; font-size: 9px; font-weight: 700; padding: 3px 8px; border-radius: 10px; }
-  .notice-ed .mini .h { font-family: var(--serif); font-weight: 700; font-size: 14px; line-height: 1.15; }
-  .notice-ed .mini .p { font-size: 9px; line-height: 1.35; display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
-  .notice-ed .fields { display: grid; gap: 10px; }
-  .notice-ed .fields select { max-width: 240px; }
-  .notice-ed .acts { display: grid; gap: 6px; }
+  /* ---------- comunicados: o mesmo desenho da TV, reduzido */
+  .comview { position: relative; width: 100%; aspect-ratio: 1080 / 1350; overflow: hidden; border-radius: 10px; border: 1px solid var(--line); }
+  .comview .com, .vid .thumb.tcom .com { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
+  .vid .thumb.tcom { display: block; position: relative; padding: 0; overflow: hidden; }
+  .vid .thumb.tcom b, .vid .thumb.tcom span { color: inherit; }
+  .videos-grid #cm-form { gap: 14px; position: static; }
+  .vid .thumb.tcom img { width: 330px; height: auto; border-radius: 0; background: none; }
+  #cm-form textarea, .vid textarea[data-f=text] { min-height: 130px; max-height: 300px; field-sizing: content; }
+  .cm-note { margin-top: 16px; } .cm-note textarea { min-height: 110px; }
 
   /* ---------- agenda */
   .side { display: grid; gap: 20px; }
@@ -367,9 +367,6 @@
 
     .event, .event.p, #team .event.p { grid-template-columns: minmax(0, 1fr) auto; gap: 6px 12px; }
     .event .when { grid-column: 1; } .event .pill { grid-column: 1; justify-self: start; } .event .icon-btn { grid-column: 2; grid-row: 1 / 3; }
-    .notice-ed { grid-template-columns: minmax(0, 1fr); }
-    .notice-ed .mini { display: none; }
-    .notice-ed .acts { display: flex; }
   }
   /* ---------- abas: padrão comum (menos Vídeos e fotos) */
   .savebar { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 10px 12px; margin: 12px -13px 0; padding: 12px; border: 1px solid transparent; border-radius: 14px; }
@@ -395,7 +392,7 @@
   .seg button[aria-pressed=true] { background: var(--red-soft); border-color: var(--red); color: var(--red-dark); }
   .seg button.dirty::after { content: ''; width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
   .seg button.dirty:not([aria-pressed=true])::after { background: var(--red); }
-  .notice-ed textarea, .tip textarea { field-sizing: content; }
+  .tip textarea { field-sizing: content; }
   .event b, .event span.d { overflow-wrap: anywhere; }
   .cd { grid-template-columns: minmax(0, 2fr) 150px 190px minmax(0, 1.5fr) 38px; }
   .cd .st { grid-column: 1 / -1; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; min-height: 26px; font-size: 13px; color: var(--gray-dark); }
@@ -459,7 +456,7 @@
       <button data-tab="videos" class="on"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M10 9l5 3-5 3z"/></svg>Vídeos e fotos</button>
       <button data-tab="agenda"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M8 3v4M16 3v4"/></svg>Agenda cultural</button>
       <button data-tab="contagem"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M9 2h6"/></svg>Contagem</button>
-      <button data-tab="avisos"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/><path d="M8 9h8M8 12h5"/></svg>Avisos e dicas</button>
+      <button data-tab="comunicados"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/><path d="M8 9h8M8 12h5"/></svg>Comunicados</button>
       <button data-tab="rodape"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 15h18M7 17.5h7"/></svg>Rodapé</button>
       </div><div role="group" aria-labelledby="g-pes"><span class="grp" id="g-pes">Pessoas</span>
       <button data-tab="niver"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h16M5 20v-8h14v8M5 15c2 0 2 1.5 3.5 1.5S10 15 12 15s2 1.5 3.500 1.500S17 15 19 15M12 12V8M12 5v.5"/></svg>Aniversários</button>
@@ -482,7 +479,7 @@
     <div data-pane="videos">
       <div class="head">
         <h2>Vídeos e fotos da semana</h2>
-        <p class="sub">Vídeos e fotos passam em sequência, sem parar, no destaque da TV. Cada um sai do ar sozinho depois da data final, menos as campanhas permanentes.</p>
+        <p class="sub">Vídeos e fotos passam em sequência, sem parar, no destaque da TV. Os comunicados entram na mesma fila. Cada um sai do ar sozinho depois da data final, menos os permanentes.</p>
       </div>
       <div class="videos-grid">
         <form class="panel upload" id="up-form">
@@ -517,20 +514,44 @@
       </div>
     </div>
 
-    <!-- AVISOS -->
-    <div data-pane="avisos" hidden>
+    <!-- COMUNICADOS -->
+    <div data-pane="comunicados" hidden>
       <div class="head">
-        <h2>Avisos e dicas</h2>
+        <h2>Comunicados</h2>
         <p class="sub" id="av-sub"></p>
       </div>
       <div class="seg" id="av-seg" role="group" aria-label="O que editar">
-        <button type="button" data-seg="cards" aria-pressed="true">Cartões de texto</button>
+        <button type="button" data-seg="cards" aria-pressed="true">Comunicados</button>
         <button type="button" data-seg="tips" aria-pressed="false">Dicas do clima</button>
       </div>
-      <div id="av-cards">
-      <div id="notices"></div>
-      <div class="add-row"><button class="btn ghost" id="add-notice"><svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Adicionar cartão</button></div>
-      <div class="savebar"><button class="btn" id="save-notices" type="button">Salvar avisos</button></div>
+      <div class="videos-grid" id="av-cards">
+        <div>
+        <form class="panel upload" id="cm-form">
+          <h3>Novo comunicado</h3>
+          <div class="comview" id="cm-view" aria-hidden="true"></div>
+          <p class="hint" id="cm-pages" aria-live="polite" hidden></p>
+          <label class="f">Título (na tarja)<input type="text" id="cm-title" maxlength="80" placeholder="Ex.: Recesso de fim de ano"></label>
+          <label class="f">Comunicado<textarea id="cm-text" maxlength="1500" placeholder="Escreva aqui. Pode pular linha."></textarea></label>
+          <div class="dates2" id="cm-dates">
+            <div class="f"><label for="cm-start">Começa em</label><span id="cm-start-box"></span></div>
+            <div class="f"><label for="cm-end">Termina em</label><span id="cm-end-box"></span></div>
+          </div>
+          <label class="check"><input type="checkbox" id="cm-perm"> Permanente: passa todo dia, sem data para sair</label>
+          <label class="f">Tempo na tela (segundos)<input type="number" id="cm-secs" min="3" max="120"></label>
+          <div id="cm-sched"></div>
+          <details class="sched" id="cm-qr"><summary>QR code (opcional): <b>sem QR code</b></summary><label class="f" style="padding-top:8px">Link que o QR code abre<input type="text" id="cm-link" inputmode="url" placeholder="site.com.br/campanha"></label></details>
+          <button class="btn" type="submit">Publicar comunicado</button>
+        </form>
+        <details class="panel fold cm-note">
+          <summary><h3>Texto do rodapé</h3><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary>
+          <div class="in">
+            <p class="hint">Vale para todos os comunicados. Onde estiver <b>{edição}</b>, a TV escreve o mês e o ano em que cada comunicado foi feito.</p>
+            <textarea id="cm-note" maxlength="500" aria-label="Texto do rodapé"></textarea>
+            <button class="btn ghost" id="cm-note-save" type="button">Salvar rodapé</button>
+          </div>
+        </details>
+        </div>
+        <div id="coms"></div>
       </div>
 
       <div class="side-grid" id="av-tips" hidden>
@@ -716,8 +737,8 @@
         <div class="panel">
           <h3>Páginas no meio dos vídeos</h3>
           <p class="hint">Agenda, aniversários, equipe, contagem e dicas do clima se revezam: entra uma por vez.</p>
-          <label class="f">Mostrar uma página a cada quantos vídeos ou fotos<input type="number" id="c-every" min="1" max="50"></label>
-          <label class="f">Tempo de cada página e aviso, menos a agenda (segundos)<input type="number" id="c-slide" min="4" max="120"></label>
+          <label class="f">Mostrar uma página a cada quantos vídeos, fotos ou comunicados<input type="number" id="c-every" min="1" max="50"></label>
+          <label class="f">Tempo de cada página, menos a agenda (segundos)<input type="number" id="c-slide" min="4" max="120"></label>
         </div>
 
         <div class="panel">
@@ -781,7 +802,7 @@
             <div class="f"><label for="pin-start">Começa em</label><span id="pin-start-box"></span></div>
             <div class="f"><label for="pin-until">Último dia</label><span id="pin-until-box"></span></div>
           </div>
-          <p class="hint" style="margin:0">Um vídeo ou foto fixado passa nesses dias mesmo que esteja pausado, vencido ou fora do horário.</p>
+          <p class="hint" style="margin:0">Um vídeo, foto ou comunicado fixado passa nesses dias mesmo que esteja pausado, vencido ou fora do horário.</p>
           <button class="btn" type="submit">Fixar na TV</button>
         </form>
         <div class="side"><div class="tvframe"><div class="preview"><iframe data-tv title="Prévia do que será fixado"></iframe></div></div></div>
@@ -798,7 +819,7 @@
         <div class="tvframe"><div class="preview"><iframe data-tv title="Prévia da TV"></iframe></div></div>
         <div class="legend">
           <div><i style="background:#2E3438"></i><p style="margin:0"><b>Relógio, clima e cotações</b><span>Atualizam sozinhos pela internet. Sem conexão, a TV mostra os últimos dados.</span></p></div>
-          <div><i style="background:var(--red)"></i><p style="margin:0"><b>Destaque (1080×1350)</b><span>Os vídeos e as fotos no ar, um depois do outro, com a agenda, os aniversários e a contagem no meio. Sem vídeo nem foto, passam os avisos e dicas.</span></p></div>
+          <div><i style="background:var(--red)"></i><p style="margin:0"><b>Destaque (1080×1350)</b><span>Os vídeos, as fotos e os comunicados no ar, um depois do outro, com a agenda, os aniversários e a contagem no meio.</span></p></div>
           <div><i style="background:var(--gray)"></i><p style="margin:0"><b>Notícias</b><span>As fontes são escolhidas em Configurações.</span></p></div>
           <p class="hint" style="margin:0">Para colocar um item na frente, use “Passar agora” na aba Vídeos e fotos. A TV troca em até 15 segundos.</p>
         </div>
@@ -810,6 +831,8 @@
 <div id="toast" role="status"></div>
 
 <script src="/assets/fitas.js"></script>
+<script src="/assets/comunicado.js"></script>
+<script src="/assets/qrcode.js"></script>
 <script src="/assets/dicas.js"></script>
 <script>
 (() => {
@@ -895,7 +918,7 @@
   async function boot() {
     try { data = await api('GET', '/api/admin/data'); } catch { return; }
     $('login').hidden = true; $('app').hidden = false;
-    renderVideos(); renderNotices(); renderConfig(); renderAgenda(); renderAgendaConfig(); renderPeople(); renderCountdowns();
+    renderVideos(); clearCom(); renderConfig(); renderAgenda(); renderAgendaConfig(); renderPeople(); renderCountdowns();
     renderNotes(); pickRibbon(); renderPin(); renderTeam(); renderTips();
     openTab(tabInUrl());
   }
@@ -920,7 +943,7 @@
       else if (!tv.getAttribute('src')) { tv.onload = () => { lastDraft = ''; showDraft(); }; tv.src = '/tv'; }
     });
     if (name === 'fixar') renderPin();
-    if (name === 'avisos') loadTipNow();
+    if (name === 'comunicados') loadTipNow();
     fitPreview();
   }
   function tabInUrl() { const n = location.hash.slice(1); return [...document.querySelectorAll('nav button')].some((b) => b.dataset.tab === n) ? n : 'videos'; }
@@ -930,9 +953,12 @@
   $('menu-btn').onclick = () => toggleMenu(!$('menu').classList.contains('open'));
   document.addEventListener('click', (e) => { if (!e.target.closest('.top')) toggleMenu(false); });
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && $('menu').classList.contains('open')) { toggleMenu(false); $('menu-btn').focus(); } });
-  function fitPreview() { document.querySelectorAll('.preview').forEach((p) => { if (p.clientWidth) p.firstElementChild.style.transform = `scale(${p.clientWidth / (p.closest('.topview') && innerWidth <= 760 ? 680 : 1080)})`; }); }
+  function fitPreview() { document.querySelectorAll('.preview').forEach((p) => { if (p.clientWidth) p.firstElementChild.style.transform = `scale(${p.clientWidth / (p.closest('.topview') && innerWidth <= 760 ? 680 : 1080)})`; }); fitComs(); }
+  // comunicados: ajusta a letra e reduz para o tamanho do quadro
+  function fitComs() { Comunicado.fit(document); document.querySelectorAll('.comview, .tcom').forEach((b) => { if (b.clientWidth) b.firstElementChild.style.transform = `scale(${b.clientWidth / 1080})`; }); }
+  document.fonts?.ready.then(() => data && fitComs());
   // manda para a prévia o que está sendo montado, antes de salvar
-  const drafts = { rodape: () => ({ ticker: noteDraft(), speed: document.querySelector('[name=speed]:checked')?.value }), avisos: () => tipDraft(), fitas: () => ribbonDraft(), fixar: () => pinDraft() };
+  const drafts = { rodape: () => ({ ticker: noteDraft(), speed: document.querySelector('[name=speed]:checked')?.value }), comunicados: () => tipDraft(), fitas: () => ribbonDraft(), fixar: () => pinDraft() };
   let draftTimer = null, lastDraft = '';
   function showDraft() {
     clearTimeout(draftTimer);
@@ -956,9 +982,8 @@
   const schedIn = (v) => `<div class="in"><div class="days" role="group" aria-label="Dias da semana">${WEEK.map((n) => `<label><input type="checkbox" data-day="${n}" ${v.days?.includes(n) ? 'checked' : ''}><span>${DAYS[n]}</span></label>`).join('')}</div>
     <div class="hours">das <input type="time" data-f="from" value="${esc(v.from)}" aria-label="Passa a partir das"> às <input type="time" data-f="to" value="${esc(v.to)}" aria-label="Passa até as"></div></div>`;
   const readSched = (box) => ({ days: [...box.querySelectorAll('[data-day]:checked')].map((x) => Number(x.dataset.day)), from: box.querySelector('[data-f=from]').value, to: box.querySelector('[data-f=to]').value });
-  function resetSched() {
-    $('up-sched').innerHTML = `<details class="sched"><summary>Dias e horário (opcional): <b>todo dia, o dia inteiro</b></summary>${schedIn({})}<p class="hint" style="margin:6px 0 0">Sem nada marcado, passa sempre.</p></details>`;
-  }
+  const schedBox = () => `<details class="sched"><summary>Dias e horário (opcional): <b>todo dia, o dia inteiro</b></summary>${schedIn({})}<p class="hint" style="margin:6px 0 0">Sem nada marcado, passa sempre.</p></details>`;
+  function resetSched() { $('up-sched').innerHTML = schedBox(); }
   resetSched();
   $('up-sched').onchange = () => { $('up-sched').querySelector('summary b').textContent = schedText(readSched($('up-sched'))); };
   const openSched = new Set();
@@ -1071,13 +1096,27 @@
     clearTimeout(pollTimer);
     if (!data.videos.some((v) => v.status === 'processing')) return;
     pollTimer = setTimeout(async () => {
-      if ($('videos').contains(document.activeElement) && ['INPUT', 'BUTTON'].includes(document.activeElement.tagName) && document.activeElement.closest('.adj, .line1')) return schedulePoll();
-      try { await refresh(); } catch {}
+      try {
+        const el = document.activeElement, editing = el.closest('#videos, #coms') && ['INPUT', 'TEXTAREA', 'BUTTON'].includes(el.tagName) && el.closest('.adj, .line1');
+        if (!editing) return await refresh();
+        // tem alguém digitando: mexe só na porcentagem, sem redesenhar a lista
+        const now = await api('GET', '/api/admin/data');
+        for (const v of now.videos) if (v.status === 'processing') document.querySelectorAll(`[data-prog="${v.id}"]`).forEach((x) => { x.textContent = progText(v); });
+      } catch {}
+      schedulePoll(); // falhou ou não redesenhou: continua tentando
     }, 3000);
   }
+  // sem duração no arquivo não dá para calcular a porcentagem: mostra quanto já foi convertido
+  const progText = ({ progress: p = {} }) => (p.pct ? p.pct + '%' : p.secs ? `${Math.floor(p.secs / 60)}:${String(p.secs % 60).padStart(2, '0')}` : '…');
+  function qrSvg(link) { // o mesmo QR code da TV
+    if (!link) return '';
+    try { const q = qrcode(0, 'M'); q.addData(/^[a-z][a-z0-9+.-]*:/i.test(link) ? link : 'https://' + link); q.make(); return q.createSvgTag({ cellSize: 4, margin: 8, scalable: true }); } catch { return ''; }
+  }
+  const comHtml = (v) => Comunicado.html(v, { note: data.config.comNote, today: data.today, qr: qrSvg(v.link) });
   function thumb(v) {
-    if (v.status === 'processing') return `<div class="thumb"><span>Convertendo</span><b>${v.progress || 0}%</b><div class="pbar"><i style="width:${v.progress || 0}%"></i></div></div>`;
+    if (v.status === 'processing') return `<div class="thumb"><span>Convertendo</span><b data-prog="${v.id}">${progText(v)}</b><div class="pbar"><i style="width:${v.progress?.pct || 0}%"></i></div></div>`;
     if (v.status === 'error') return '<div class="thumb bad">Falhou</div>';
+    if (v.type === 'text') return `<div class="thumb tcom" aria-hidden="true">${comHtml(v)}</div>`;
     if (v.type === 'image') return `<img src="${esc(v.url)}" alt="" loading="lazy">`;
     return `<video src="${esc(v.url)}#t=1" preload="metadata" muted></video>`;
   }
@@ -1088,7 +1127,7 @@
     return fmtBytes(v.size);
   }
   function status(v) {
-    if (v.status === 'processing') return `<span class="pill proc">Convertendo ${v.progress || 0}%</span>`;
+    if (v.status === 'processing') return `<span class="pill proc">Convertendo <span data-prog="${v.id}">${progText(v)}</span></span>`;
     if (v.status === 'error') return '<span class="pill err">Erro</span>';
     if (!v.active) return '<span class="pill off">Pausado</span>';
     if (v.onNow) return '<span class="pill live">No ar</span>';
@@ -1103,17 +1142,22 @@
   // resumo do item: quando passa e por quanto tempo
   function whenText(v) {
     const short = (d) => br(d).slice(0, 5), dates = v.permanent ? 'Permanente' : v.start && v.end ? `${short(v.start)} a ${short(v.end)}` : v.end ? `Até ${short(v.end)}` : v.start ? `A partir de ${short(v.start)}` : 'Sem data para sair';
-    return [dates, (v.days?.length || v.from || v.to) && schedText(v), v.type === 'image' && `${v.seconds} segundos`, v.link && 'com QR code'].filter(Boolean).join(' · ');
+    return [dates, (v.days?.length || v.from || v.to) && schedText(v), (v.type === 'image' || v.type === 'text') && `${v.seconds} segundos`, v.link && 'com QR code'].filter(Boolean).join(' · ');
   }
   function renderVideos() {
     renderDisk(); schedulePoll();
-    const box = $('videos');
-    if (!data.videos.length) { box.innerHTML = `<div class="empty"><div class="ic">${I.film}</div><b>Nenhum vídeo ou foto ainda</b><span>Escolha o primeiro no quadro “Enviar vídeo ou foto”.</span></div>`; return; }
+    renderList($('videos'), data.videos, `<div class="empty"><div class="ic">${I.film}</div><b>Nada na programação ainda</b><span>Escolha um arquivo em “Enviar vídeo ou foto” ou escreva um comunicado.</span></div>`, 'Nada no ar agora.');
+    renderList($('coms'), data.videos.filter((v) => v.type === 'text'), `<div class="empty"><div class="ic">${ICO_MSG}</div><b>Nenhum comunicado ainda</b><span>Escreva o primeiro em “Novo comunicado”.</span></div>`, 'Nenhum comunicado no ar agora.');
+    fitComs();
+  }
+  function renderList(box, items, empty, none) {
+    const all = box.id === 'videos'; // só a lista completa tem a ordem
+    if (!items.length) { box.innerHTML = empty; return; }
     box.innerHTML = GROUPS.map(([g, name]) => {
-      const list = data.videos.filter((v) => groupOf(v) === g);
+      const list = items.filter((v) => groupOf(v) === g);
       if (!list.length && g !== 'ar') return '';
-      return `<div class="vid-head"><h3>${name}</h3>${g === 'ar' && list.length ? `<span id="v-count">${onAirText()}</span>` : ''}</div>` +
-        (list.length ? list.map((v, i) => vidCard(v, g, i, list.length)).join('') : '<div class="vid-none">Nenhum vídeo ou foto no ar agora.</div>');
+      return `<div class="vid-head"><h3>${name}</h3>${g !== 'ar' || !list.length ? '' : all ? `<span id="v-count">${onAirText()}</span>` : '<span>A ordem se muda em Vídeos e fotos</span>'}</div>` +
+        (list.length ? list.map((v, i) => vidCard(v, all ? g : '', i, list.length)).join('') : `<div class="vid-none">${none}</div>`);
     }).join('');
   }
   function vidCard(v, g, i, n) {
@@ -1129,12 +1173,13 @@
         <div class="info">
           <div class="line1"><textarea class="title" rows="1" aria-label="Nome do anúncio">${esc(v.title)}</textarea> ${status(v)}</div>
           ${v.status === 'error' ? `<div class="verr">${esc(v.error)}</div>` : `<details class="adj" ${openSched.has(v.id) ? 'open' : ''}><summary><b>${esc(whenText(v))}</b> <i>Ajustar</i></summary><div class="box">
+          ${v.type === 'text' ? `<label class="f">Comunicado<textarea data-f="text" maxlength="1500">${esc(v.text)}</textarea></label>` : ''}
           <div class="dates">${v.permanent ? '' : `<div class="f">Começa em ${dateField(v.start, 'data-f="start" aria-label="Começa em"')}</div><div class="f">Termina em ${dateField(v.end, 'data-f="end" aria-label="Termina em"')}</div>`}
             <label class="check"><input type="checkbox" data-f="permanent" ${v.permanent ? 'checked' : ''}> Permanente, sem data para sair</label></div>
           <div class="sched f"><span>Dias e horário (sem nada marcado, passa sempre)</span>${schedIn(v)}</div>
-          ${v.type === 'image' ? `<div class="dates"><label class="f">Segundos na tela<input type="number" data-f="seconds" min="3" max="120" value="${esc(v.seconds)}"></label></div>` : ''}
+          ${v.type === 'image' || v.type === 'text' ? `<div class="dates"><label class="f">Segundos na tela<input type="number" data-f="seconds" min="3" max="120" value="${esc(v.seconds)}"></label></div>` : ''}
           <label class="f">Link do QR code (opcional)<input type="text" data-f="link" inputmode="url" placeholder="site.com.br/campanha" value="${esc(v.link)}"></label>
-          <div class="meta">${sizeText(v)}</div>
+          ${v.type === 'text' ? '' : `<div class="meta">${sizeText(v)}</div>`}
           </div></details>`}
           <div class="line3">
             ${ready ? `<button class="btn ghost sm go" data-act="play" title="Passar este item na TV agora">${I.play}Passar agora</button>
@@ -1145,54 +1190,58 @@
         </div>
       </div>`;
   }
-  // Enter no nome salva, sem quebrar linha
-  $('videos').addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.classList.contains('title')) { e.preventDefault(); e.target.blur(); } });
-  $('videos').addEventListener('toggle', (e) => { const row = e.target.closest('.vid'); if (row) openSched[e.target.open ? 'add' : 'delete'](row.dataset.id); }, true);
-  $('videos').addEventListener('click', async (e) => {
-    const b = e.target.closest('[data-act]'); if (!b) return;
-    const id = b.closest('.vid').dataset.id;
-    const v = data.videos.find((x) => x.id === id);
-    const i = data.videos.indexOf(v);
-    try {
-      if (b.dataset.act === 'del') {
-        if (!confirm(`Excluir "${v.title}"? O arquivo será apagado.`)) return;
-        await api('DELETE', `/api/admin/videos/${id}`); toast('Excluído');
-      } else if (b.dataset.act === 'toggle') {
-        await api('PATCH', `/api/admin/videos/${id}`, { active: !v.active }); toast(v.active ? 'Pausado' : 'Ativado');
-      } else if (b.dataset.act === 'play') {
-        await api('POST', '/api/admin/play-now', { id }); toast('A TV passa este item em instantes');
-        return;
-      } else {
-        // troca de lugar com o vizinho que aparece na programação
-        const ids = data.videos.map((x) => x.id), list = data.videos.filter((x) => groupOf(x) === groupOf(v));
-        const j = data.videos.indexOf(list[list.indexOf(v) + (b.dataset.act === 'up' ? -1 : 1)]);
-        if (j < 0) return;
-        [ids[i], ids[j]] = [ids[j], ids[i]];
-        await api('POST', '/api/admin/videos/reorder', { ids });
-      }
-      refresh();
-    } catch (err) { toast(err.message, true); }
-  });
-  $('videos').addEventListener('change', async (e) => {
-    const row = e.target.closest('.vid'); if (!row) return;
-    const id = row.dataset.id;
-    const el = e.target, f = el.dataset.f;
-    const box = el.closest('.sched');
-    const body = box ? readSched(box) : el.classList.contains('title') ? { title: el.value.replace(/\s+/g, ' ').trim() } : { [f]: f === 'permanent' ? el.checked : el.classList.contains('dtx') ? readDate(el.value) : el.value };
-    try {
-      const saved = await api('PATCH', `/api/admin/videos/${id}`, body); toast('Salvo');
-      // redesenhar a lista tiraria o cursor de quem já passou para o próximo campo
-      Object.assign(data.videos.find((x) => x.id === id), saved);
-      if (f === 'permanent' || !$('videos').contains(document.activeElement)) refresh();
-      else {
-        data = await api('GET', '/api/admin/data');
-        const nv = data.videos.find((x) => x.id === id), pill = row.querySelector('.line1 .pill');
-        if (nv && pill) pill.outerHTML = status(nv);
-        if (nv) row.querySelector('.adj summary b').textContent = whenText(nv);
-        if ($('v-count')) $('v-count').textContent = onAirText(); renderPin();
-      }
-    } catch (err) { toast(err.message, true); if (el.classList.contains('dtx')) el.classList.add('bad'); if (box) refresh(); if (f === 'link') el.value = data.videos.find((x) => x.id === id)?.link || ''; }
-  });
+  // as duas listas (a programação inteira e só os comunicados) funcionam igual
+  for (const box of [$('videos'), $('coms')]) {
+    // Enter no nome salva, sem quebrar linha
+    box.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.classList.contains('title')) { e.preventDefault(); e.target.blur(); } });
+    box.addEventListener('toggle', (e) => { const row = e.target.closest('.vid'); if (row) openSched[e.target.open ? 'add' : 'delete'](row.dataset.id); }, true);
+    box.addEventListener('click', async (e) => {
+      const b = e.target.closest('[data-act]'); if (!b) return;
+      const id = b.closest('.vid').dataset.id;
+      const v = data.videos.find((x) => x.id === id);
+      const i = data.videos.indexOf(v);
+      try {
+        if (b.dataset.act === 'del') {
+          if (!confirm(`Excluir "${v.title}"?${v.type === 'text' ? '' : ' O arquivo será apagado.'}`)) return;
+          await api('DELETE', `/api/admin/videos/${id}`); toast('Excluído');
+        } else if (b.dataset.act === 'toggle') {
+          await api('PATCH', `/api/admin/videos/${id}`, { active: !v.active }); toast(v.active ? 'Pausado' : 'Ativado');
+        } else if (b.dataset.act === 'play') {
+          await api('POST', '/api/admin/play-now', { id }); toast('A TV passa este item em instantes');
+          return;
+        } else {
+          // troca de lugar com o vizinho que aparece na programação
+          const ids = data.videos.map((x) => x.id), list = data.videos.filter((x) => groupOf(x) === groupOf(v));
+          const j = data.videos.indexOf(list[list.indexOf(v) + (b.dataset.act === 'up' ? -1 : 1)]);
+          if (j < 0) return;
+          [ids[i], ids[j]] = [ids[j], ids[i]];
+          await api('POST', '/api/admin/videos/reorder', { ids });
+        }
+        refresh();
+      } catch (err) { toast(err.message, true); }
+    });
+    box.addEventListener('change', async (e) => {
+      const row = e.target.closest('.vid'); if (!row) return;
+      const id = row.dataset.id;
+      const el = e.target, f = el.dataset.f;
+      const sched = el.closest('.sched');
+      const body = sched ? readSched(sched) : el.classList.contains('title') ? { title: el.value.replace(/\s+/g, ' ').trim() } : { [f]: f === 'permanent' ? el.checked : el.classList.contains('dtx') ? readDate(el.value) : el.value };
+      try {
+        const saved = await api('PATCH', `/api/admin/videos/${id}`, body); toast('Salvo');
+        // redesenhar a lista tiraria o cursor de quem já passou para o próximo campo
+        Object.assign(data.videos.find((x) => x.id === id), saved);
+        if (f === 'permanent' || !box.contains(document.activeElement)) refresh();
+        else {
+          data = await api('GET', '/api/admin/data');
+          const nv = data.videos.find((x) => x.id === id), pill = row.querySelector('.line1 .pill');
+          if (nv && pill) pill.outerHTML = status(nv);
+          if (nv) row.querySelector('.adj summary b').textContent = whenText(nv);
+          if (nv?.type === 'text') { row.querySelector('.thumb').outerHTML = thumb(nv); fitComs(); }
+          if ($('v-count')) $('v-count').textContent = onAirText(); renderPin();
+        }
+      } catch (err) { toast(err.message, true); if (el.classList.contains('dtx')) el.classList.add('bad'); if (sched) refresh(); if (f === 'link') el.value = data.videos.find((x) => x.id === id)?.link || ''; }
+    });
+  }
 
   // ------------------------------------------------ alterações não salvas (mesmo aviso em todas as abas com botão Salvar)
   const edits = {};
@@ -1212,7 +1261,6 @@
       const shown = e.read(); e.bar.hidden = !e.dirty && Array.isArray(shown) && !shown.length; // lista vazia: nada para salvar
       e.bar.classList.toggle('dirty', e.dirty); e.btn.disabled = !e.dirty; e.off.hidden = !e.dirty;
     }
-    document.querySelector('[data-seg=cards]').classList.toggle('dirty', edits['save-notices'].dirty);
     document.querySelector('[data-seg=tips]').classList.toggle('dirty', edits['save-tips'].dirty);
   }
   for (const ev of ['input', 'change', 'click']) document.addEventListener(ev, () => { if (data) checkEdits(); });
@@ -1225,8 +1273,8 @@
   // no celular, as instruções da planilha começam recolhidas quando já existe lista
   const foldSheet = (pane, n) => { const d = document.querySelector(`[data-pane="${pane}"] [data-fold]`); if (!n) d.open = true; else if (!d.dataset.ok && innerWidth <= 960) d.open = false; d.dataset.ok = 1; };
 
-  // ------------------------------------------------ avisos
-  const SEGS = { cards: 'Cartões de texto que aparecem no destaque da TV quando não há nenhum vídeo ou foto no ar.', tips: 'Entram sozinhas no meio dos vídeos quando o tempo na sua cidade pede, e saem quando muda. Você pode trocar os textos.' };
+  // ------------------------------------------------ comunicados
+  const SEGS = { cards: 'Escreva o título e o texto: a TV monta no modelo da empresa e passa junto com os vídeos e as fotos.', tips: 'Entram sozinhas no meio dos vídeos quando o tempo na sua cidade pede, e saem quando muda. Você pode trocar os textos.' };
   function openSeg(name) {
     $('av-sub').textContent = SEGS[name];
     for (const k in SEGS) { $('av-' + k).hidden = k !== name; document.querySelector(`[data-seg=${k}]`).setAttribute('aria-pressed', k === name); }
@@ -1234,54 +1282,36 @@
   }
   $('av-seg').onclick = (e) => { const b = e.target.closest('[data-seg]'); if (b) openSeg(b.dataset.seg); };
   openSeg('cards');
-  watchEdits('save-notices', () => notices, () => renderNotices());
   const ICO_MSG = svg('<path d="M4 5h16v11H9l-5 4z"/><path d="M8 9h8M8 12h5"/>');
-  let notices = [];
-  const KINDS = [['saude', 'Dica de saúde'], ['aviso', 'Comunicado'], ['aniversario', 'Aniversariantes']];
-  function renderNotices(fromData = true) {
-    if (fromData) { notices = data.notices.map((n) => ({ ...n })); markSaved('save-notices'); }
-    const box = $('notices');
-    if (!notices.length) { box.innerHTML = `<div class="empty"><div class="ic">${ICO_MSG}</div><b>Nenhum cartão</b><span>Clique em “Adicionar cartão” para escrever um aviso ou uma dica de saúde.</span></div>`; return; }
-    box.innerHTML = notices.map((n, i) => `
-      <div class="notice-ed" data-i="${i}">
-        <div class="mini" aria-hidden="true"><span class="k"></span><span class="h"></span><span class="p"></span></div>
-        <div class="fields">
-          <select data-f="kind" aria-label="Tipo">${KINDS.map(([k, l]) => `<option value="${k}" ${n.kind === k ? 'selected' : ''}>${l}</option>`).join('')}</select>
-          <input type="text" data-f="title" placeholder="Título" value="${esc(n.title)}" maxlength="80" aria-label="Título">
-          <textarea data-f="text" placeholder="Texto" maxlength="400" aria-label="Texto">${esc(n.text)}</textarea>
-        </div>
-        <div class="acts">
-          <button class="icon-btn" data-act="up" aria-label="Subir" ${i === 0 ? 'disabled' : ''}>${I.up}</button>
-          <button class="icon-btn" data-act="down" aria-label="Descer" ${i === notices.length - 1 ? 'disabled' : ''}>${I.down}</button>
-          <button class="icon-btn danger" data-act="del" aria-label="Excluir">${I.del}</button>
-        </div>
-      </div>`).join('');
-    [...box.children].forEach(mini);
+  for (const k of ['cm-start', 'cm-end']) $(k + '-box').outerHTML = dateField('', `id="${k}"`);
+  $('cm-perm').onchange = () => { $('cm-dates').hidden = $('cm-perm').checked; };
+  $('cm-sched').onchange = () => { $('cm-sched').querySelector('summary b').textContent = schedText(readSched($('cm-sched'))); };
+  function drawCom() {
+    $('cm-qr').querySelector('summary b').textContent = $('cm-link').value.trim() || 'sem QR code';
+    $('cm-view').innerHTML = comHtml({ title: $('cm-title').value || 'Título', text: $('cm-text').value || 'O texto do comunicado aparece aqui.', link: $('cm-link').value.trim() });
+    fitComs();
+    // texto longo: avisa quantas páginas e quanto tempo pede para ler
+    const n = $('cm-view').clientWidth ? Comunicado.fit($('cm-view')) : 1, need = Math.ceil($('cm-text').value.length / n / 18 / 5) * 5;
+    $('cm-pages').hidden = n < 2;
+    $('cm-pages').textContent = `Texto longo: passa em ${n} páginas, com o tempo escolhido em cada uma. Para dar tempo de ler, use uns ${need} segundos.`;
   }
-  // miniatura do cartão como aparece na TV
-  function mini(row) {
-    const n = notices[row.dataset.i], m = row.querySelector('.mini');
-    m.querySelector('.k').textContent = (KINDS.find(([k]) => k === n.kind) || KINDS[1])[1];
-    m.querySelector('.h').textContent = n.title || 'Título';
-    m.querySelector('.p').textContent = n.text || '';
+  function clearCom() {
+    for (const k of ['cm-title', 'cm-text', 'cm-link']) $(k).value = '';
+    $('cm-secs').value = 15; $('cm-perm').checked = false; $('cm-dates').hidden = false; $('cm-qr').open = false;
+    $('cm-start').value = br(data.today); $('cm-end').value = br(iso(new Date(Date.parse(data.today) + 6 * 86400000)));
+    $('cm-sched').innerHTML = schedBox(); $('cm-note').value = data.config.comNote; drawCom();
   }
-  $('notices').addEventListener('input', (e) => {
-    const row = e.target.closest('.notice-ed'); if (!row || !e.target.dataset.f) return;
-    notices[row.dataset.i][e.target.dataset.f] = e.target.value;
-    mini(row);
-  });
-  $('notices').addEventListener('change', (e) => { const row = e.target.closest('.notice-ed'); if (row && e.target.dataset.f === 'kind') { notices[row.dataset.i].kind = e.target.value; mini(row); } });
-  $('notices').addEventListener('click', (e) => {
-    const b = e.target.closest('[data-act]'); if (!b) return;
-    const i = Number(b.closest('.notice-ed').dataset.i);
-    if (b.dataset.act === 'del') notices.splice(i, 1);
-    else { const j = b.dataset.act === 'up' ? i - 1 : i + 1; [notices[i], notices[j]] = [notices[j], notices[i]]; }
-    renderNotices(false);
-  });
-  $('add-notice').onclick = () => { notices.push({ kind: 'aviso', title: '', text: '' }); renderNotices(false); $('notices').lastElementChild.querySelector('input[type=text]').focus(); };
-  $('save-notices').onclick = async () => {
-    try { data.notices = await api('PUT', '/api/admin/notices', notices); renderNotices(); toast('Avisos salvos'); } catch (err) { toast(err.message, true); }
+  $('cm-form').addEventListener('input', (e) => { if (['cm-title', 'cm-text', 'cm-link'].includes(e.target.id)) drawCom(); });
+  $('cm-form').onsubmit = async (e) => {
+    e.preventDefault();
+    const permanent = $('cm-perm').checked, start = permanent ? '' : readDate($('cm-start').value), end = permanent ? '' : readDate($('cm-end').value);
+    if (start === null || end === null) return badDate();
+    try {
+      await api('POST', '/api/admin/comunicados', { title: $('cm-title').value, text: $('cm-text').value, link: $('cm-link').value.trim(), seconds: $('cm-secs').value, permanent, start, end, ...readSched($('cm-sched')) });
+      clearCom(); toast('Comunicado publicado!'); await refresh();
+    } catch (err) { toast(err.message, true); }
   };
+  $('cm-note-save').onclick = async () => { const r = await put('config', { comNote: $('cm-note').value }); if (r) { data.config = r; $('cm-note').value = r.comNote; renderVideos(); drawCom(); toast('Rodapé salvo'); } };
 
   // ------------------------------------------------ agenda cultural
   function renderAgenda() {
@@ -1588,8 +1618,8 @@
     return [
       ['Páginas', [...(month ? [['birthdays', 'Aniversariantes do mês']] : []), ...(data.team.length ? [['team', 'Tempo de casa e boas-vindas']] : []), ...(agenda ? [['agenda', 'Agenda cultural']] : []),
         ...data.countdowns.filter((c) => c.date >= data.today).map((c) => ['countdown:' + c.id, 'Contagem: ' + c.title])]],
-      ['Vídeos e fotos', data.videos.filter((v) => !v.status || v.status === 'ready').map((v) => ['video:' + v.id, v.title])],
-      ['Avisos e dicas', data.notices.map((n) => ['card:' + n.id, n.title || n.text])],
+      ['Vídeos e fotos', data.videos.filter((v) => v.type !== 'text' && (!v.status || v.status === 'ready')).map((v) => ['video:' + v.id, v.title])],
+      ['Comunicados', data.videos.filter((v) => v.type === 'text').map((v) => ['video:' + v.id, v.title])],
     ].filter(([, list]) => list.length);
   }
   const pinName = (p) => pinOptions().flatMap(([, l]) => l).find(([k]) => k === p.what + (p.id ? ':' + p.id : ''))?.[1] || 'item excluído';
@@ -1603,14 +1633,14 @@
     // resumo no menu: o que está na TV
     const fixed = p && p.start <= data.today, n = data.videos.filter((v) => v.onNow).length;
     $('tv-now').className = 'tv-now' + (fixed ? ' pin' : n ? ' live' : '');
-    $('tv-now').firstElementChild.textContent = fixed ? 'Na TV: ' + pinName(p) : n ? `Na TV: ${n} ${n > 1 ? 'itens' : 'item'} no ar` : 'Nenhum vídeo ou foto no ar';
+    $('tv-now').firstElementChild.textContent = fixed ? 'Na TV: ' + pinName(p) : n ? `Na TV: ${n} ${n > 1 ? 'itens' : 'item'} no ar` : 'Nada no ar';
     showDraft();
   }
   function pinDraft() {
     const [what, id = ''] = $('pin-what').value.split(':'), day = data.today, find = (l) => l.find((x) => x.id === id);
     if (!what) return null;
     const c = what === 'countdown' && find(data.countdowns), v = what === 'video' && find(data.videos);
-    const item = v ? { ...v, type: v.type === 'image' ? 'image' : 'video' } : what === 'card' ? find(data.notices) : c ? { ...c, days: Math.round((Date.parse(c.date) - Date.parse(day)) / 86400000) } : null;
+    const item = v ? { ...v, url: v.url || `text:${v.id}`, type: v.type || 'video' } : c ? { ...c, days: Math.round((Date.parse(c.date) - Date.parse(day)) / 86400000) } : null;
     return { pin: { what, id, start: day, until: day, item } };
   }
   $('pin-what').onchange = showDraft;
