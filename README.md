@@ -32,8 +32,8 @@ Precisa de HTTPS e de um navegador atualizado, com espaço para os arquivos.
 - **Agenda cultural:** enviar uma planilha CSV com os eventos. O modelo é baixado no próprio painel, e cada
   evento sai do ar depois da data final.
 - **Aniversários:** planilha CSV com nome, dia e setor. A TV dá os parabéns no dia e mostra todos do mês.
-- **Equipe:** boas-vindas a quem entrou (nos primeiros dias) e tempo de casa, no dia e na lista do mês. As pessoas entram
-  uma a uma pelo painel ou por planilha CSV com nome, data de entrada e setor.
+- **Boas-vindas:** recebe quem acabou de entrar, nos primeiros dias. As pessoas entram uma a uma pelo painel ou por
+  planilha CSV com nome, data de entrada e setor.
 - **Contagem regressiva:** "Faltam 5 dias para…", com a data que você escolher e o número ou o nome do evento em destaque.
   O fundo pode ser o vermelho da marca ou uma arte enviada ali mesmo, com os lugares da contagem e do QR code.
 - **QR code:** vídeos, fotos, comunicados, eventos e contagens aceitam um link, que vira QR code na tela. Em vídeos e
@@ -48,8 +48,8 @@ Precisa de HTTPS e de um navegador atualizado, com espaço para os arquivos.
 - **Dicas conforme o clima:** tempestade, chuva, ar seco, calor, sol forte e frio. Entram sozinhas quando o tempo pede, e os
   textos podem ser trocados. Sem medição recente, não aparecem.
 - **Rodapé:** recados curtos que correm junto com as notícias, com datas opcionais, e a velocidade da faixa.
-- **Fitas:** uma fita pequena com o nome da campanha ("Dezembro Vermelho", por exemplo), ao lado do logo. São 8 modelos,
-  cor livre e título à sua escolha, com data para entrar e sair. Cabem duas por vez.
+- **Fitas:** uma fita pequena com o nome da campanha ("Dezembro Vermelho", por exemplo), ao lado do logo. São 8 modelos
+  de cor livre, ou um ícone próprio (PNG, SVG, WebP ou JPG), com título e data para entrar e sair. Cabem duas por vez.
 - **Fixar na TV:** deixa uma coisa só no destaque entre duas datas (vídeo, foto, comunicado, contagem, agenda
   ou a lista de aniversariantes, para a festa do mês) e depois volta ao normal.
 - **Configurações:** cidade do clima, fontes de notícias (várias ao mesmo tempo), cotações, tempo de cada página

@@ -62,7 +62,7 @@ const DEFAULT_DB = {
     latitude: -23.5475,
     longitude: -46.6361,
     timezone: 'America/Sao_Paulo',
-    slideSeconds: 12,       // tempo de cada página (aniversários, equipe, contagem, dicas)
+    slideSeconds: 12,       // tempo de cada página (aniversários, boas-vindas, contagem, dicas)
     comNote: 'BeCare é o boletim informativo mensal destinado aos colaboradores da Global Care, Global Kids e Global DN. | Textos, projeto gráfico, diagramação e revisão produzidos pela equipe interna de Marketing do Grupo Global Care. | Edição: {edição} | Todos os direitos reservados.', // rodapé dos comunicados
     retentionDays: 30,      // apaga vídeos vencidos há mais de X dias (0 = nunca apaga)
     showRates: true,
@@ -70,7 +70,6 @@ const DEFAULT_DB = {
     newsCustom: [],         // outras fontes: { label, url }
     agendaOn: true,         // página "Agenda cultural" no meio dos vídeos e fotos
     birthdaysOn: true,
-    yearsOn: true,          // tempo de casa
     welcomeOn: true,        // boas-vindas a quem entrou
     welcomeDays: 7,         // por quantos dias dar as boas-vindas
     tipsOn: true,           // dicas conforme o clima
@@ -82,10 +81,11 @@ const DEFAULT_DB = {
   },
   events: [],
   birthdays: [],            // { id, name, day: 'MM-DD', sector } (nunca o ano)
-  team: [],                 // { id, name, start: 'YYYY-MM-DD', sector }: tempo de casa e boas-vindas
+  team: [],                 // { id, name, start: 'YYYY-MM-DD', sector }: boas-vindas a quem entrou
   countdowns: [],           // { id, title, date, from, link }
   ticker: [],               // recados no rodapé: { id, text, start, end } (datas opcionais)
   ribbons: [],              // fitas ao lado do logo: { id, model, color, title, start, end }
+  icons: [],                // ícones próprios para as fitas: { file, name }
   pin: null,                // fixado: a TV mostra só isto. { what, id, start, until }
   videos: [],               // vídeos, fotos e comunicados, na ordem em que passam
 };
@@ -115,8 +115,8 @@ function loadDb() {
   try {
     const db = JSON.parse(fs.readFileSync(DB_FILE, 'utf8'));
     const { birthdaysPin, ...config } = migrateNews(db.config) || {};
-    // os temas de época saíram
-    delete db.themes; if (db.pin?.what === 'theme') db.pin = null;
+    // os temas de época e o tempo de casa saíram
+    delete db.themes; delete config.yearsOn; if (db.pin?.what === 'theme') db.pin = null;
     // a festa do mês era uma opção à parte
     if (birthdaysPin && !db.pin) db.pin = { what: 'birthdays', id: '', start: '2000-01-01', until: birthdaysPin };
     // os avisos viraram comunicados, na mesma sequência dos vídeos. Entram pausados se já houver programação
@@ -348,7 +348,7 @@ function birthdaysNow(today) {
   }).sort((a, b) => a.date.localeCompare(b.date) || a.name.localeCompare(b.name));
   return { today: list.filter((p) => p.date === today), month: list };
 }
-// equipe: a mesma planilha serve para o tempo de casa e para as boas-vindas
+// boas-vindas: quem entrou há pouco tempo
 const TEAM_COLS = [
   ['name', 'nome', ['colaborador', 'funcionario'], 60],
   ['start', 'entrada', ['data de entrada', 'admissao', 'data de admissao', 'inicio', 'data'], 0],
@@ -358,7 +358,7 @@ function teamPerson(name, rawStart, sector, today) { // devolve a pessoa ou { wh
   name = String(name || '').trim().slice(0, 60); rawStart = String(rawStart || '').trim();
   if (!name) return { why: 'sem nome' };
   if (!rawStart) return { why: 'sem a data de entrada' };
-  // o ano é obrigatório: sem ele não dá para contar o tempo de casa
+  // o ano é obrigatório: sem ele não dá para saber se a pessoa acabou de entrar
   const start = /\d.*\D(\d{4}|\d{2})\b.*$|^\d{4}\D/.test(rawStart) && plain(rawStart).split(' ').length >= 3 ? parseDate(rawStart, today) : null;
   if (!start) return { why: `data não entendida: "${rawStart.slice(0, 20)}" (use dia/mês/ano)` };
   if (start < '1950-01-01' || start > addDays(today, 366)) return { why: 'confira o ano da entrada' };
@@ -375,17 +375,13 @@ function parseTeam(buf, today) {
   }
   return { people, problems };
 }
-// só saem para a TV os recém-chegados e quem completa anos de casa neste mês
+// só saem para a TV os recém-chegados
 function teamNow(today) {
-  const { yearsOn, welcomeOn, welcomeDays } = db.config, [year, month] = today.split('-');
+  const { welcomeOn, welcomeDays } = db.config;
   const hello = !welcomeOn ? [] : db.team.filter((p) => p.start <= addDays(today, 3) && addDays(p.start, welcomeDays) > today)
     .map((p) => ({ name: p.name, sector: p.sector, date: p.start, until: addDays(p.start, welcomeDays - 1) }));
-  const years = !yearsOn ? [] : db.team.filter((p) => p.start.slice(5, 7) === month && p.start.slice(0, 4) < year).map((p) => {
-    const date = year + p.start.slice(4);
-    return { name: p.name, sector: p.sector, years: year - p.start.slice(0, 4), date: isDate(date) ? date : `${year}-02-28` };
-  });
-  const order = (a, b) => a.date.localeCompare(b.date) || a.name.localeCompare(b.name);
-  return { hello: hello.sort(order), years: years.sort(order) };
+  // years: vazio, só para a TV que ainda estiver aberta na versão anterior
+  return { hello: hello.sort((a, b) => a.date.localeCompare(b.date) || a.name.localeCompare(b.name)), years: [] };
 }
 const daysTo = (date, today) => Math.round((Date.parse(date) - Date.parse(today)) / 86400000);
 const countdownsNow = (today) => db.countdowns
@@ -684,6 +680,7 @@ app.get('/api/admin/data', requireAdmin, (req, res) => {
     countdowns: db.countdowns,
     ticker: db.ticker,
     ribbons: db.ribbons,
+    icons: db.icons,
     pin: db.pin && db.pin.until >= today ? db.pin : null,
     newsCatalog: NEWS_SOURCES.map(({ id, name }) => ({ id, name })),
     maxUploadMb: MAX_UPLOAD_MB,
@@ -827,7 +824,7 @@ app.post('/api/admin/play-now', requireAdmin, (req, res) => {
     const why = {
       agenda: !db.config.agendaOn ? 'A agenda está desligada. Ligue e salve primeiro.' : !currentEvents(today).length && 'Nenhum evento em cartaz',
       birthdays: !db.config.birthdaysOn ? 'Os aniversários estão desligados.' : !b.month.length && 'Ninguém da lista faz aniversário este mês',
-      team: !Object.values(teamNow(today)).some((l) => l.some((p) => p.years || p.date <= today)) && 'Ninguém para mostrar: nem recém-chegados, nem tempo de casa neste mês',
+      team: !teamNow(today).hello.some((p) => p.date <= today) && 'Ninguém entrou há pouco tempo',
       countdown: !countdownsNow(today).length && 'Nenhuma contagem para mostrar hoje',
     }[page];
     if (why !== false) return res.status(400).json({ error: why || 'Página desconhecida' });
@@ -859,7 +856,7 @@ app.put('/api/admin/config', requireAdmin, (req, res) => {
     c.newsCustom = b.newsCustom.slice(0, 10).map((n) => ({ url: cleanLink(n?.url), label: String(n?.label || '').trim().slice(0, 30) }))
       .filter((n) => n.url).map((n) => ({ ...n, label: n.label || new URL(n.url).hostname.replace(/^www\./, '') }));
   }
-  for (const k of ['birthdaysOn', 'yearsOn', 'welcomeOn', 'tipsOn']) if (typeof b[k] === 'boolean') c[k] = b[k];
+  for (const k of ['birthdaysOn', 'welcomeOn', 'tipsOn']) if (typeof b[k] === 'boolean') c[k] = b[k];
   if (b.welcomeDays !== undefined) c.welcomeDays = Math.round(num(b.welcomeDays, 1, 60, c.welcomeDays));
   if (['lenta', 'normal', 'rapida'].includes(b.tickerSpeed)) c.tickerSpeed = b.tickerSpeed;
   if (b.tips && typeof b.tips === 'object') {
@@ -941,14 +938,14 @@ app.delete('/api/admin/aniversarios/:id', requireAdmin, (req, res) => {
   res.json({ ok: true });
 });
 
-// equipe (tempo de casa e boas-vindas)
+// boas-vindas
 const TEAM_EXAMPLES = [
-  { name: 'Exemplo: Ana Souza', start: '15/03/2019', sector: 'Marketing' },
+  { name: 'Exemplo: Ana Souza', start: '14/12/2026', sector: 'Marketing' },
   { name: 'Exemplo: Bruno Lima', start: '05/01/2027', sector: 'Recursos Humanos' },
 ];
-app.get('/api/admin/equipe/modelo', requireAdmin, (req, res) => sendCsv(res, 'modelo-equipe.csv', TEAM_EXAMPLES, TEAM_COLS));
+app.get('/api/admin/equipe/modelo', requireAdmin, (req, res) => sendCsv(res, 'modelo-boas-vindas.csv', TEAM_EXAMPLES, TEAM_COLS));
 app.get('/api/admin/equipe/planilha', requireAdmin, (req, res) =>
-  sendCsv(res, 'equipe.csv', db.team.map((p) => ({ ...p, start: p.start.split('-').reverse().join('/') })), TEAM_COLS));
+  sendCsv(res, 'boas-vindas.csv', db.team.map((p) => ({ ...p, start: p.start.split('-').reverse().join('/') })), TEAM_COLS));
 app.post('/api/admin/equipe', requireAdmin, express.raw({ type: () => true, limit: '2mb' }), (req, res) => {
   let out;
   try { out = parseTeam(Buffer.isBuffer(req.body) ? req.body : Buffer.alloc(0), todayIn(db.config.timezone)); }
@@ -1025,7 +1022,8 @@ app.put('/api/admin/fitas', requireAdmin, (req, res) => {
   for (const f of (Array.isArray(req.body) ? req.body : []).slice(0, 60)) {
     const title = String(f.title || '').replace(/\s+/g, ' ').trim().slice(0, 36);
     if (!title) return res.status(400).json({ error: 'Escreva o título da fita' });
-    if (!Fitas.has(f.model)) return res.status(400).json({ error: `Escolha o modelo de "${title}"` });
+    const icon = Fitas.file(f.model);
+    if (icon ? !db.icons.some((i) => i.file === icon) : !Fitas.has(f.model)) return res.status(400).json({ error: `Escolha o modelo de "${title}"` });
     if (!Fitas.isColor(f.color)) return res.status(400).json({ error: `Escolha a cor de "${title}"` });
     const bad = !f.start || !f.end ? `Escolha as datas de "${title}"` : badPeriod(f, title);
     if (bad) return res.status(400).json({ error: bad });
@@ -1034,6 +1032,28 @@ app.put('/api/admin/fitas', requireAdmin, (req, res) => {
   db.ribbons = out.sort((a, b) => a.start.localeCompare(b.start));
   saveDb();
   res.json(db.ribbons);
+});
+
+// ícones próprios: o painel já manda o PNG recortado e no tamanho certo
+app.post('/api/admin/fitas/icone', requireAdmin, express.raw({ type: () => true, limit: '2mb' }), (req, res) => {
+  const png = Buffer.isBuffer(req.body) ? req.body : Buffer.alloc(0);
+  if (png.subarray(0, 8).toString('hex') !== '89504e470d0a1a0a') return res.status(400).json({ error: 'Este arquivo não é uma imagem' });
+  if (db.icons.length >= 40) return res.status(400).json({ error: 'A galeria aceita até 40 ícones próprios. Exclua algum que não usa mais.' });
+  const icon = { file: `icone-${newId()}.png`, name: String(req.query.nome || '').replace(/\s+/g, ' ').trim().slice(0, 24) || 'Ícone' };
+  fs.writeFileSync(path.join(UPLOAD_DIR, icon.file), png);
+  db.icons.push(icon);
+  saveDb();
+  res.json(icon);
+});
+app.delete('/api/admin/fitas/icone/:file', requireAdmin, (req, res) => {
+  const icon = db.icons.find((i) => i.file === req.params.file);
+  if (!icon) return res.status(404).json({ error: 'Ícone não encontrado' });
+  const used = db.ribbons.find((f) => Fitas.file(f.model) === icon.file);
+  if (used) return res.status(400).json({ error: `Este ícone está na fita "${used.title}". Troque ou exclua a fita primeiro.` });
+  db.icons = db.icons.filter((i) => i !== icon);
+  saveDb();
+  fs.rm(path.join(UPLOAD_DIR, icon.file), { force: true }, () => {});
+  res.json({ ok: true });
 });
 
 app.put('/api/admin/fixar', requireAdmin, (req, res) => {
@@ -1050,7 +1070,7 @@ app.put('/api/admin/fixar', requireAdmin, (req, res) => {
     countdown: !db.countdowns.some((c) => c.id === id && c.date >= first) && 'Esta contagem já terá acabado',
     agenda: !db.config.agendaOn ? 'A agenda está desligada' : !db.events.some((e) => e.end >= first) && 'Nenhum evento em cartaz nesses dias',
     birthdays: !db.config.birthdaysOn ? 'Os aniversários estão desligados' : !db.birthdays.some((p) => p.day.startsWith(first.slice(5, 7))) && 'Ninguém da lista faz aniversário nesse mês',
-    team: !Object.values(teamNow(first)).some((l) => l.length) && 'Ninguém para mostrar nesses dias',
+    team: !teamNow(first).hello.length && 'Ninguém para mostrar nesses dias',
   }[what];
   if (why !== false) return res.status(400).json({ error: why || 'Escolha o que fixar' });
   db.pin = { what, id: String(id), start, until };
@@ -1272,7 +1292,7 @@ function maintenance() {
 
 // apaga arquivos que não pertencem a nenhum vídeo (envio ou conversão interrompidos)
 function cleanOrphans(minAgeMs) {
-  const keep = new Set([...db.videos.flatMap((v) => [v.file, v.source, v.original]), ...db.countdowns.map((c) => c.art)].filter(Boolean));
+  const keep = new Set([...db.videos.flatMap((v) => [v.file, v.source, v.original]), ...db.countdowns.map((c) => c.art), ...db.icons.map((i) => i.file)].filter(Boolean));
   photosInProgress.forEach((f) => keep.add(f));
   if (current) keep.add(current.out); // arquivo sendo convertido agora
   for (const dir of [UPLOAD_DIR, INCOMING_DIR, ORIGINALS_DIR]) {

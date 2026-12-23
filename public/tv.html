@@ -38,9 +38,9 @@
   .fita:empty { visibility: hidden; }
   .fita div { display: flex; align-items: center; gap: 14px; min-width: 0; font-size: 24px; line-height: 1.2; font-weight: 500; color: var(--gray-dark); }
   .fita div.long { font-size: 21px; }
-  .fita svg { flex: none; width: 58px; height: 58px; } .fita span { min-width: 0; } .fita b { font-weight: 600; color: var(--ink); }
+  .fita svg { flex: none; width: 58px; height: 58px; } .fita img { flex: none; object-fit: contain; } .fita span { min-width: 0; } .fita b { font-weight: 600; color: var(--ink); }
   .fita span span { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .fita .par { font-size: 20px; gap: 10px; } .fita .par svg { width: 38px; height: 38px; }
+  .fita .par { font-size: 20px; gap: 10px; } .fita .par svg { width: 38px; height: 38px; } .fita .par img { max-height: 38px; max-width: 57px !important; }
 
   .now {
     position: absolute; left: 56px; right: 56px; top: 128px; height: 222px;
@@ -199,12 +199,8 @@
   .solo .person span { font-size: 48px; margin-top: 26px; }
   .cake { position: absolute; left: 50%; top: -76px; width: 152px; height: 152px; margin-left: -76px; padding: 25px; border-radius: 50%; background: var(--red-dark); border: 9px solid #fff; }
   .solo .cake { top: -112px; width: 240px; height: 240px; margin-left: -120px; padding: 42px; border-width: 12px; }
-  .solo .cake.yrs { padding: 0; font-size: 124px; }
   .wish { flex: none; text-align: center; font-size: 42px; line-height: 1.35; font-weight: 500; margin-top: 8px; }
   .solo .wish { margin-top: 22px; }
-  /* tempo de casa com 2 ou 3 pessoas: os anos ao lado de cada nome */
-  .evs:not(.solo) .row { display: grid; grid-template-columns: 140px minmax(0, 1fr); column-gap: 36px; align-items: center; text-align: left; padding: 28px 36px; }
-  .evs:not(.solo) .row .cake { position: static; width: 140px; height: 140px; margin: 0; border: 0; font-size: 72px; }
   /* mês: as medidas (--cols, --row, --nm, --num) vêm do monthLayout */
   .agenda.soon h2 { font-size: 62px; white-space: nowrap; }
   .soon .note { display: none; }
@@ -265,7 +261,6 @@
   .greet .nb { white-space: nowrap; }
   .greet .big.long { font-size: 96px; } .greet .big.xlong { font-size: 76px; letter-spacing: -1px; }
   .greet .now-is { font-size: 34px; font-weight: 600; margin-top: 44px; padding: 13px 32px; border-radius: 40px; border: 2px solid currentColor; }
-  .cake.yrs { display: grid; place-items: center; padding: 0; color: #fff; font-size: 84px; font-weight: 600; letter-spacing: -3px; }
   .greet .msg { font-size: 50px; line-height: 1.4; font-weight: 500; margin-top: 40px; max-width: 820px; text-wrap: balance; }
   .greet .msg.xlong { font-size: 44px; line-height: 1.34; }
 
@@ -352,7 +347,7 @@
 
 <script src="/assets/qrcode.js"></script>
 <script src="/assets/horario.js"></script>
-<script src="/assets/fitas.js"></script>
+<script src="/assets/fitas.js?2"></script>
 <script src="/assets/dicas.js"></script>
 <script src="/assets/arte.js"></script>
 <script src="/assets/comunicado.js?2"></script>
@@ -547,12 +542,8 @@
     ],
     team: () => {
       if (!state?.team) return [];
-      const { today } = clock(), { hello, years } = state.team;
-      return [
-        ...chunk(hello.filter((p) => p.date <= today && p.until >= today), 3).map((list) => ({ party: list, title: 'Boas-vindas!', wish: `Que bom ter você${list.length > 1 ? 's' : ''} com a gente!` })),
-        ...chunk(years.filter((p) => p.date === today), 3).map((list) => ({ party: list, title: 'Parabéns pela\njornada!', wish: 'Obrigado por construir<br>a Global Care com a gente!' })),
-        ...chunk(years, 12).map((list) => ({ month: list, title: `Tempo de casa · ${monthName()}` })),
-      ];
+      const { today } = clock();
+      return chunk(state.team.hello.filter((p) => p.date <= today && p.until >= today), 3).map((list) => ({ party: list, title: 'Boas-vindas!', wish: `Que bom ter você${list.length > 1 ? 's' : ''} com a gente!` }));
     },
     tip: () => (state?.config?.tipsOn === false ? [] : Dicas.active(info?.weather, state?.config?.tips, Date.now() + (state?.skew || 0)).map((t) => ({ tip: t }))),
     countdown: () => (state?.countdowns || []).map((c) => ({ count: c })),
@@ -743,7 +734,7 @@
   // mede a página do mês: colunas e altura das linhas conforme a quantidade, sem buraco na última linha.
   // Quem faz aniversário hoje vai para o topo, na largura toda sempre que couber
   function monthLayout(pg) {
-    const all = pg.pin ? pg.month.length : Math.min(12, (pg.title ? state.team.years : state.birthdays.month).length);
+    const all = pg.pin ? pg.month.length : Math.min(12, state.birthdays.month.length);
     const cols = all > 20 ? 3 : all > 4 ? 2 : 1, gap = all > 12 ? 12 : all > 4 ? 18 : 26, most = all > 12 ? 10 : 7;
     const now = pg.month.filter((p) => p.date === state.today), rest = pg.month.filter((p) => p.date !== state.today), n = pg.month.length;
     const top = now.length + Math.ceil(rest.length / cols) <= most, rows = top ? now.length + Math.ceil(rest.length / cols) : Math.ceil(n / cols);
@@ -770,11 +761,10 @@
       }
     }
   }
-  const sub = (p) => [p.years && `${p.years} ano${p.years > 1 ? 's' : ''}`, p.sector].filter(Boolean).join(' · ');
-  function personCard({ p, size }, pg) {
+  function personCard({ p, size }) {
     const [y, m, d] = p.date.split('-').map(Number), hoje = p.date === state.today;
     const week = hoje ? 'Hoje' : new Date(y, m - 1, d).toLocaleDateString('pt-BR', { weekday: 'short' }).replace('.', '');
-    return `<div class="ev${hoje ? ' is-today' : ''}${size}"><div class="day${hoje ? ' hoje' : ''}"><b>${d}</b><small>${week}</small></div><div class="body"><h3>${esc(p.name)}</h3>${sub(p) ? `<p>${esc(sub(p))}</p>` : ''}</div>${hoje && size === ' wide' ? (pg.title ? HI : CAKE) : ''}</div>`;
+    return `<div class="ev${hoje ? ' is-today' : ''}${size}"><div class="day${hoje ? ' hoje' : ''}"><b>${d}</b><small>${week}</small></div><div class="body"><h3>${esc(p.name)}</h3>${p.sector ? `<p>${esc(p.sector)}</p>` : ''}</div>${hoje && size === ' wide' ? CAKE : ''}</div>`;
   }
   // página de parabéns: balões e confete nas cores da marca
   const CAKE = `<svg class="cake" viewBox="0 0 100 100" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 88h72M20 88V60a8 8 0 0 1 8-8h44a8 8 0 0 1 8 8v28M20 70c7 0 7 6 15 6s8-6 15-6 8 6 15 6 8-6 15-6M34 52V38M50 52V38M66 52V38"/><path d="M34 27c-4-5 0-8 0-12 0 4 4 7 0 12zM50 27c-4-5 0-8 0-12 0 4 4 7 0 12zM66 27c-4-5 0-8 0-12 0 4 4 7 0 12z" fill="#fff" stroke-width="3"/></svg>`;
@@ -785,8 +775,7 @@
     return `<i style="left:${i % 2 ? (i * 37) % 15 : 84 + (i * 37) % 15}%;width:${size}px;height:${i % 4 ? size * 1.6 : size}px;${i % 4 ? 'border-radius:3px;' : 'border-radius:50%;'}background:${['#fff', 'var(--p1)', 'var(--p3)'][i % 3]};animation-duration:${time}s;animation-delay:-${(i * 3.7) % time}s"></i>`;
   }).join('') + balloons('bl') + balloons('br', true);
   const HI = '<svg class="cake" viewBox="0 0 100 100" aria-hidden="true"><path d="M50 84C16 60 12 38 20 27c8-12 24-10 30 3 6-13 22-15 30-3 8 11 4 33-30 57z" fill="#fff"/></svg>';
-  const badge = (p, pg) => (p.years ? `<div class="cake yrs">${p.years}</div>` : pg.title ? HI : CAKE);
-  const partyHtml = (pg) => pg.party.map((p, i) => `<div class="person${p.years ? ' row' : i ? '' : ' top'}">${p.years || !i ? badge(p, pg) : ''}<div><b>${esc(p.name)}</b>${sub(p) ? `<span>${esc(sub(p))}</span>` : ''}</div></div>`).join('') +
+  const partyHtml = (pg) => pg.party.map((p, i) => `<div class="person${i ? '' : ' top'}">${i ? '' : pg.title ? HI : CAKE}<div><b>${esc(p.name)}</b>${p.sector ? `<span>${esc(p.sector)}</span>` : ''}</div></div>`).join('') +
     `<div class="wish">${pg.wish || 'Toda a equipe Global Care<br>deseja um dia muito especial!'}</div>`;
   const tipHtml = (t) => {
     const w = info?.weather;
@@ -813,7 +802,7 @@
     const month = pg.month && monthLayout(pg);
     $('evs').style.cssText = month ? month.css : '';
     $('evs').innerHTML = pg.party ? partyHtml(pg)
-      : month ? month.cards.map((c) => personCard(c, pg)).join('')
+      : month ? month.cards.map((c) => personCard(c)).join('')
         : foto ? `<img src="${esc(art)}" alt=""><div class="arte on">${Arte.html(pg.count.arte, { qr: qrSvg(pg.count.link), days: pg.count.days })}</div>`
         : pg.count ? countHtml(pg.count) : pg.tip ? tipHtml(pg.tip) : pg.events.map(eventCard).join('');
     if (pg.party || pg.month) { const t = turn; fitNames(pg); document.fonts?.ready.then(() => { if (t === turn) fitNames(pg); }); }
@@ -864,7 +853,6 @@
     const b = state.birthdays;
     b.month = (b.month || []).filter((p) => p.date.slice(0, 7) === today.slice(0, 7));
     b.today = b.month.filter((p) => p.date === today);
-    if (state.team) state.team.years = state.team.years.filter((p) => p.date.slice(0, 7) === today.slice(0, 7));
     const left = (c) => ({ ...c, days: Math.round((Date.parse(c.date) - Date.parse(today)) / 86400000) });
     state.countdowns = state.countdowns.map(left).filter((c) => c.days >= 0);
     if (state.pin?.what === 'countdown') state.pin.item = left(state.pin.item);
@@ -881,7 +869,8 @@
     try {
       const box = await caches.open('midia-v1');
       const want = [...state.videos, ...(state.soon || []), ...(state.pin?.what === 'video' ? [state.pin.item] : []),
-        ...[...(state.countdowns || []), state.pin?.item].filter((c) => c?.art).map((c) => ({ url: `/uploads/${c.art}` }))].filter((v, i, all) => !isText(v) && all.findIndex((x) => x.url === v.url) === i), urls = new Set(want.map((v) => v.url));
+        ...[...(state.countdowns || []), state.pin?.item].filter((c) => c?.art).map((c) => ({ url: `/uploads/${c.art}` })),
+        ...(state.ribbons || []).filter((f) => Fitas.file(f.model)).map((f) => ({ url: `/uploads/${Fitas.file(f.model)}` }))].filter((v, i, all) => !isText(v) && all.findIndex((x) => x.url === v.url) === i), urls = new Set(want.map((v) => v.url));
       const have = new Set();
       for (const req of await box.keys()) {
         const path = new URL(req.url).pathname;
@@ -916,8 +905,18 @@
   function decorate() {
     renderInfo();
     const html = state ? Fitas.active(state.ribbons, clock().today).map(fitaHtml).join('') : '';
-    if (html !== fitaKey) $('fita').innerHTML = fitaKey = html;
+    if (html !== fitaKey) { $('fita').innerHTML = fitaKey = html; fitFitas(); }
   }
+  // título comprido não é cortado: diminui a letra até caber (mede de novo quando o ícone e as fontes carregam)
+  function fitFitas() {
+    for (const f of $('fita').children) {
+      f.style.fontSize = '';
+      const lines = [...f.querySelectorAll('span')], over = () => lines.some((x) => x.scrollWidth > x.clientWidth + 1);
+      for (let s = parseFloat(getComputedStyle(f).fontSize); s > 15 && over();) f.style.fontSize = --s + 'px';
+    }
+  }
+  $('fita').addEventListener('load', fitFitas, true);
+  document.fonts.ready.then(fitFitas);
   // a prévia do painel manda o que a pessoa está montando, antes de salvar
   let previa = null;
   if (window.top !== window) addEventListener('message', (e) => {

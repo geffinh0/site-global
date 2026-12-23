@@ -337,6 +337,14 @@
   .ft-models button { display: grid; justify-items: center; gap: 10px; padding: 16px 8px 12px; border: 1px solid var(--line); border-radius: 14px; background: #fff; color: var(--gray-dark); font-weight: 500; font-size: 13px; cursor: pointer; }
   .ft-models button:hover { border-color: var(--gray); }
   .ft-models button.on { border-color: var(--red); background: var(--red-soft); color: var(--red-dark); font-weight: 600; }
+  .ft-models .own { position: relative; display: grid; }
+  .ft-models img { object-fit: contain; max-width: 100% !important; mix-blend-mode: multiply; }
+  .ft-models .own span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .ft-models .own button:first-child { padding-top: 30px; }
+  .ft-models .own .x { position: absolute; top: 0; right: 0; display: grid; place-items: center; width: 32px; height: 32px; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--gray); }
+  .ft-models .own .x:hover { background: var(--red-soft); color: var(--red-dark); } .ft-models .own .x svg { width: 15px; height: 15px; }
+  .ft-models .send { border-style: dashed; color: var(--ink); } .ft-models .send svg { width: 26px; height: 26px; margin: 11px; }
+  .ft-row img { object-fit: contain; max-width: 40px !important; }
   .ft-colors { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
   .ft-colors button { width: 32px; height: 32px; padding: 0; border: 1px solid rgba(46,52,56,.16); border-radius: 50%; cursor: pointer; }
   .ft-colors button.on { outline: 2px solid var(--ink); outline-offset: 2px; }
@@ -492,7 +500,7 @@
       <button data-tab="rodape"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 15h18M7 17.5h7"/></svg>Rodapé</button>
       </div><div role="group" aria-labelledby="g-pes"><span class="grp" id="g-pes">Pessoas</span>
       <button data-tab="niver"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h16M5 20v-8h14v8M5 15c2 0 2 1.5 3.5 1.5S10 15 12 15s2 1.5 3.500 1.500S17 15 19 15M12 12V8M12 5v.5"/></svg>Aniversários</button>
-      <button data-tab="equipe"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.500"/><path d="M2.500 20c0-4 3-6 6.500-6s6.500 2 6.500 6M16 5a3.500 3.500 0 0 1 0 6.500M18 14.500c2.300.8 3.500 2.700 3.500 5.500"/></svg>Equipe</button>
+      <button data-tab="equipe"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.500"/><path d="M2.500 20c0-4 3-6 6.500-6s6.500 2 6.500 6M16 5a3.500 3.500 0 0 1 0 6.500M18 14.500c2.300.8 3.500 2.700 3.500 5.500"/></svg>Boas-vindas</button>
       </div><div role="group" aria-labelledby="g-tv"><span class="grp" id="g-tv">Tela da TV</span>
       <button data-tab="fitas"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21 14 9.5C16 6.5 14.5 3 12 3S8 6.5 10 9.5L19 21"/></svg>Fitas</button>
       <button data-tab="fixar"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6l-1 6 4 4H6l4-4zM12 13v8"/></svg>Fixar na TV</button>
@@ -692,11 +700,11 @@
       </div>
     </div>
 
-    <!-- EQUIPE -->
+    <!-- BOAS-VINDAS -->
     <div data-pane="equipe" hidden>
       <div class="head">
-        <h2>Tempo de casa e boas-vindas</h2>
-        <p class="sub">A TV recebe quem acabou de entrar e comemora os anos de casa de cada pessoa. Uma lista só serve para os dois.</p>
+        <h2>Boas-vindas</h2>
+        <p class="sub">A TV dá as boas-vindas a quem acabou de entrar, nos primeiros dias. Depois a página sai sozinha.</p>
       </div>
       <div class="videos-grid">
         <div class="side">
@@ -710,7 +718,7 @@
           <details class="panel fold" data-fold open>
             <summary><h3>Enviar uma lista</h3><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary>
             <div class="in">
-            <p class="hint" style="margin:0">Preencha <b>nome</b>, <b>entrada</b> (15/03/2019) e <b>setor</b>, salve como <b>CSV</b> e envie. A planilha nova substitui a lista inteira. Inclua só quem concordou em aparecer.</p>
+            <p class="hint" style="margin:0">Preencha <b>nome</b>, <b>entrada</b> (04/01/2027) e <b>setor</b>, salve como <b>CSV</b> e envie. A planilha nova substitui a lista inteira. Inclua só quem concordou em aparecer.</p>
             <a class="btn ghost" href="/api/admin/equipe/modelo"><svg class="i" viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>Baixar modelo</a>
             <button class="btn ghost" id="tm-send" type="button">Enviar planilha (CSV)</button>
             <input type="file" id="tm-file" accept=".csv,text/csv" hidden>
@@ -719,9 +727,8 @@
           </details>
           <div class="panel natv">
             <h3>Na TV</h3>
-            <label class="check"><input type="checkbox" id="tm-welcome"> Boas-vindas a quem entrou</label>
+            <label class="check"><input type="checkbox" id="tm-welcome"> Mostrar boas-vindas na TV</label>
             <label class="f">Por quantos dias dar as boas-vindas<input type="number" id="tm-days" min="1" max="60"></label>
-            <label class="check"><input type="checkbox" id="tm-years"> Tempo de casa: no dia e na lista do mês</label>
           </div>
         </div>
         <div>
@@ -782,7 +789,7 @@
 
         <div class="panel">
           <h3>Páginas no meio dos vídeos</h3>
-          <p class="hint">Agenda, aniversários, equipe, contagem e dicas do clima se revezam: entra uma por vez.</p>
+          <p class="hint">Agenda, aniversários, boas-vindas, contagem e dicas do clima se revezam: entra uma por vez.</p>
           <label class="f">Mostrar uma página a cada quantos vídeos, fotos ou comunicados<input type="number" id="c-every" min="1" max="50"></label>
           <label class="f">Tempo de cada página, menos a agenda (segundos)<input type="number" id="c-slide" min="4" max="120"></label>
         </div>
@@ -817,13 +824,15 @@
     <div data-pane="fitas" hidden>
       <div class="head">
         <h2>Fitas</h2>
-        <p class="sub">Uma fita pequena com o nome da campanha, ao lado do logo na TV. Você escolhe o modelo, a cor e o título. Ela entra e sai sozinha nas datas.</p>
+        <p class="sub">Uma fita pequena com o nome da campanha, ao lado do logo na TV. Você escolhe um modelo e a cor, ou envia um ícone próprio, e escreve o título. Ela entra e sai sozinha nas datas.</p>
       </div>
       <div class="footview topview"><div class="preview"><iframe data-tv title="Prévia da fita"></iframe></div></div>
       <form class="panel" id="ft-form">
         <h3 id="ft-name" style="margin:0"></h3>
         <div class="ft-models" id="ft-models" role="group" aria-label="Modelo da fita"></div>
-        <div class="f"><span>Cor</span><div class="ft-colors" id="ft-colors"></div></div>
+        <input type="file" id="ft-file" accept=".png,.svg,.webp,.jpg,.jpeg" hidden>
+        <p class="hint" id="ft-tip" style="margin:0"><b>Ícone próprio:</b> PNG com fundo transparente ou SVG, de desenho simples e sem texto: na TV ele fica pequeno.</p>
+        <div class="f" id="ft-cor"><span>Cor</span><div class="ft-colors" id="ft-colors"></div></div>
         <div class="ft-line">
           <label class="f">Título<input type="text" id="ft-title" maxlength="36" placeholder="Ex.: Dezembro Vermelho"></label>
           <div class="f"><label for="ft-start">Começa em</label><span id="ft-start-box"></span></div>
@@ -1552,20 +1561,18 @@
     try { await api('DELETE', '/api/admin/aniversarios/' + b.closest('.event').dataset.id); await reloadPeople(); toast('Pessoa excluída'); } catch (err) { toast(err.message, true); }
   };
 
-  // ------------------------------------------------ equipe: tempo de casa e boas-vindas
+  // ------------------------------------------------ boas-vindas
   $('tm-start-box').outerHTML = dateField('', 'id="tm-start"');
   function renderTeam() {
     const list = data.team, n = list.length, c = data.config, t = data.today;
-    $('tm-welcome').checked = c.welcomeOn; $('tm-years').checked = c.yearsOn; $('tm-days').value = c.welcomeDays;
+    $('tm-welcome').checked = c.welcomeOn; $('tm-days').value = c.welcomeDays;
     $('tm-count').textContent = n ? `${n} pessoa${n > 1 ? 's' : ''}` : '';
     foldSheet('equipe', n); $('tm-export').hidden = $('tm-clear').hidden = $('tm-now').hidden = !n; $('tm-now').disabled = !n;
     const info = (p) => {
       if (p.start > t) return ['Vai entrar', '<span class="pill wait">Agendado</span>'];
       const last = new Date(Date.parse(p.start) + (c.welcomeDays - 1) * 86400000).toISOString().slice(0, 10);
       if (last >= t) return [`Boas-vindas até ${br(last)}`, c.welcomeOn ? '<span class="pill live">No ar</span>' : '<span class="pill off">Desligado</span>'];
-      const y = t.slice(0, 4) - p.start.slice(0, 4), month = p.start.slice(5, 7) === t.slice(5, 7) && y > 0;
-      const done = y - (p.start.slice(5) > t.slice(5) ? 1 : 0), years = month ? y : done;
-      return [years > 0 ? `${month && y > done ? 'Completa ' : ''}${years} ano${years > 1 ? 's' : ''}` : 'Menos de 1 ano', month ? (c.yearsOn ? '<span class="pill live">Este mês</span>' : '<span class="pill off">Desligado</span>') : '<span></span>'];
+      return ['', '<span class="pill off">Encerrado</span>'];
     };
     $('team').innerHTML = !n ? `<div class="empty"><div class="ic">${I.cal}</div><b>Nenhuma pessoa ainda</b><span>Preencha “Adicionar uma pessoa” ou envie a planilha com todas.</span></div>`
       : `<div class="events">${list.map((p) => { const [txt, pill] = info(p); return `<div class="event p" data-id="${esc(p.id)}"><div class="when">${br(p.start)}</div>
@@ -1582,12 +1589,12 @@
       await reloadTeam(); toast('Pessoa adicionada');
     } catch (err) { toast(err.message, true); }
   };
-  for (const [id, k] of [['tm-welcome', 'welcomeOn'], ['tm-years', 'yearsOn'], ['tm-days', 'welcomeDays']]) $(id).onchange = async (e) => {
+  for (const [id, k] of [['tm-welcome', 'welcomeOn'], ['tm-days', 'welcomeDays']]) $(id).onchange = async (e) => {
     const r = await put('config', { [k]: e.target.type === 'checkbox' ? e.target.checked : e.target.value }); if (r) { data.config = r; renderTeam(); toast('Salvo'); }
   };
   $('tm-now').onclick = showNow('team');
   $('tm-clear').onclick = async () => {
-    if (!confirm('Apagar a lista inteira da equipe?')) return;
+    if (!confirm('Apagar a lista inteira de boas-vindas?')) return;
     try { await api('DELETE', '/api/admin/equipe/todos'); await reloadTeam(); toast('Lista apagada'); } catch (err) { toast(err.message, true); }
   };
   $('team').onclick = async (e) => {
@@ -1764,11 +1771,44 @@
     renderModels(); renderRibbons();
   }
   function renderModels() {
-    $('ft-models').innerHTML = Fitas.models.map((m) => `<button type="button" class="${m.id === ribbon.model ? 'on' : ''}" data-model="${m.id}" aria-pressed="${m.id === ribbon.model}">${Fitas.svg(m.id, ribbon.color, 48)}${m.name}</button>`).join('');
+    $('ft-models').innerHTML = Fitas.models.map((m) => `<button type="button" class="${m.id === ribbon.model ? 'on' : ''}" data-model="${m.id}" aria-pressed="${m.id === ribbon.model}">${Fitas.svg(m.id, ribbon.color, 48)}${m.name}</button>`).join('')
+      + data.icons.map((i) => { const id = 'icone:' + i.file, on = id === ribbon.model; return `<div class="own"><button type="button" class="${on ? 'on' : ''}" data-model="${id}" aria-pressed="${on}" title="${esc(i.name)}">${Fitas.svg(id, '', 48)}<span>${esc(i.name)}</span></button><button type="button" class="x" data-del-icon="${i.file}" title="Excluir ícone" aria-label="Excluir o ícone ${esc(i.name)}">${I.del}</button></div>`; }).join('')
+      + '<button type="button" class="send" id="ft-send"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V5M7 10l5-5 5 5M5 20h14"/></svg>Enviar ícone</button>';
+    $('ft-cor').hidden = !!Fitas.file(ribbon.model); // o ícone próprio já vem com as cores dele
     $('ft-color').value = ribbon.color.toLowerCase();
     document.querySelectorAll('#ft-colors button').forEach((b) => b.classList.toggle('on', b.dataset.color.toLowerCase() === ribbon.color.toLowerCase()));
     showDraft();
   }
+  // recorta as sobras transparentes ou brancas e devolve um PNG pequeno. SVG também vira PNG
+  async function iconPng(f) {
+    const src = URL.createObjectURL(f), img = new Image();
+    try {
+      img.src = src; await img.decode().catch(() => { throw new Error('Não deu para abrir este arquivo. Envie um PNG, SVG, WebP ou JPG.'); });
+      const w0 = img.naturalWidth || 512, h0 = img.naturalHeight || 512, k = (/svg/.test(f.type) ? 1024 : Math.min(1024, Math.max(w0, h0))) / Math.max(w0, h0);
+      const c = document.createElement('canvas'), g = c.getContext('2d', { willReadFrequently: true });
+      const W = c.width = Math.max(1, Math.round(w0 * k)), H = c.height = Math.max(1, Math.round(h0 * k));
+      g.drawImage(img, 0, 0, W, H);
+      const px = g.getImageData(0, 0, W, H).data; let l = W, t = H, r = -1, b = -1;
+      for (let y = 0, i = 0; y < H; y++) for (let x = 0; x < W; x++, i += 4) {
+        if (px[i + 3] < 12 || (px[i] > 244 && px[i + 1] > 244 && px[i + 2] > 244)) continue;
+        if (x < l) l = x; if (x > r) r = x; if (y < t) t = y; if (y > b) b = y;
+      }
+      if (r < 0) throw new Error('Este ícone é todo branco e sumiria no fundo branco da TV. Envie uma versão colorida.');
+      const w = r - l + 1, h = b - t + 1, z = Math.min(1, 256 / h, 512 / w), o = document.createElement('canvas');
+      o.width = Math.max(1, Math.round(w * z)); o.height = Math.max(1, Math.round(h * z));
+      const q = o.getContext('2d'); q.imageSmoothingQuality = 'high'; q.drawImage(c, l, t, w, h, 0, 0, o.width, o.height);
+      return await new Promise((done) => o.toBlob(done, 'image/png'));
+    } finally { URL.revokeObjectURL(src); }
+  }
+  $('ft-file').onchange = async (e) => {
+    const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+    try {
+      const png = await iconPng(f), r = await fetch('/api/admin/fitas/icone?nome=' + encodeURIComponent(f.name.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ')), { method: 'POST', headers: { 'Content-Type': 'image/png' }, body: png });
+      if (r.status === 401) return showLogin();
+      const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || 'Não deu para enviar o ícone');
+      data.icons.push(j); ribbon.model = 'icone:' + j.file; renderModels(); toast('Ícone na galeria. Falta salvar a fita');
+    } catch (err) { toast(err.message, true); }
+  };
   function renderRibbons() {
     const now = Fitas.active(data.ribbons, data.today);
     const pill = (f) => (now.includes(f) ? '<span class="pill live">No ar</span>' : f.end < data.today ? '<span class="pill off">Encerrada</span>' : f.start > data.today ? '<span class="pill wait">Agendada</span>' : '<span class="pill wait" title="Cabem duas por vez">Em espera</span>');
@@ -1784,6 +1824,15 @@
   document.querySelector('[data-pane="fitas"]').addEventListener('click', async (e) => {
     const model = e.target.closest('[data-model]')?.dataset.model, color = e.target.closest('[data-color]')?.dataset.color;
     if (model || color) { Object.assign(ribbon, model ? { model } : { color }); renderModels(); if (model) document.querySelector(`[data-model="${model}"]`).focus(); }
+    if (e.target.closest('#ft-send')) return $('ft-file').click();
+    const file = e.target.closest('[data-del-icon]')?.dataset.delIcon;
+    if (file && confirm(`Excluir o ícone "${data.icons.find((i) => i.file === file).name}" da galeria?`)) {
+      try {
+        await api('DELETE', '/api/admin/fitas/icone/' + file);
+        data.icons = data.icons.filter((i) => i.file !== file); if (Fitas.file(ribbon.model) === file) ribbon.model = 'laco';
+        renderModels(); toast('Ícone excluído');
+      } catch (err) { toast(err.message, true); }
+    }
     const row = e.target.closest('.ft-row'), act = e.target.closest('[data-act]')?.dataset.act; if (!row || !act) return;
     const f = data.ribbons.find((x) => x.id === row.dataset.id);
     if (act === 'edit') { pickRibbon(f); scrollTo({ top: 0, behavior: 'smooth' }); }
@@ -1807,7 +1856,7 @@
   function pinOptions() {
     const month = data.birthdays.length && data.config.birthdaysOn, agenda = data.config.agendaOn && data.events.length;
     return [
-      ['Páginas', [...(month ? [['birthdays', 'Aniversariantes do mês']] : []), ...(data.team.length ? [['team', 'Tempo de casa e boas-vindas']] : []), ...(agenda ? [['agenda', 'Agenda cultural']] : []),
+      ['Páginas', [...(month ? [['birthdays', 'Aniversariantes do mês']] : []), ...(data.team.length ? [['team', 'Boas-vindas']] : []), ...(agenda ? [['agenda', 'Agenda cultural']] : []),
         ...data.countdowns.filter((c) => c.date >= data.today).map((c) => ['countdown:' + c.id, 'Contagem: ' + c.title])]],
       ['Vídeos e fotos', data.videos.filter((v) => v.type !== 'text' && (!v.status || v.status === 'ready')).map((v) => ['video:' + v.id, v.title])],
       ['Comunicados', data.videos.filter((v) => v.type === 'text').map((v) => ['video:' + v.id, v.title])],

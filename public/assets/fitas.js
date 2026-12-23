@@ -21,12 +21,15 @@ const Fitas = (() => {
     faixa: ['Faixa', (c, d, p) => solid(`<path d="M4 42h22v30H4l9-15zM96 42H74v30h22l-9-15z" fill="${d}"/><path d="M16 31h68v31H16z" fill="${c}"/>`, p)],
   };
   const isColor = (c) => /^#[0-9a-f]{6}$/i.test(c);
+  // ícone enviado pelo painel: o modelo guarda o nome do arquivo ("icone:icone-1a2b.png")
+  const file = (model) => /^icone:(icone-[0-9a-f]+\.png)$/.exec(model)?.[1] || '';
   function svg(model, color, size) {
+    if (file(model)) return `<img src="/uploads/${file(model)}" alt="" style="height:${size}px;max-width:${size * 1.5}px">`;
     const c = isColor(color) ? color : '#D8232A', pale = light(c);
     return `<svg viewBox="0 0 100 100" width="${size}" height="${size}" aria-hidden="true">${(MODELS[model] || MODELS.laco)[1](c, mix(c, 0, pale ? 0.12 : 0.28), pale && mix(c, 0, 0.38))}</svg>`;
   }
   // cabem duas ao lado do logo: ficam as que começaram por último
   const active = (list, today) => (list || []).filter((f) => f.start <= today && f.end >= today).sort((a, b) => b.start.localeCompare(a.start)).slice(0, 2);
-  return { models: Object.entries(MODELS).map(([id, [name]]) => ({ id, name })), has: (id) => Object.hasOwn(MODELS, id), isColor, svg, active };
+  return { models: Object.entries(MODELS).map(([id, [name]]) => ({ id, name })), has: (id) => Object.hasOwn(MODELS, id), isColor, file, svg, active };
 })();
 if (typeof module !== 'undefined') module.exports = Fitas;
