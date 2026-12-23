@@ -27,7 +27,7 @@ Precisa de HTTPS e de um navegador atualizado, com espaço para os arquivos.
 
 ## O que dá para fazer no painel
 
-- **Vídeos e fotos:** enviar, ordenar, pausar, excluir e usar "Passar agora". Uma campanha **permanente** passa
+- **Vídeos e fotos:** enviar (um ou vários de uma vez, até 30), ordenar, pausar, excluir e usar "Passar agora". Uma campanha **permanente** passa
   todo dia, sem olhar as datas. Dá para limitar a certos **dias da semana e horários** (opcional): sem isso, passa sempre.
 - **Agenda cultural:** enviar uma planilha CSV com os eventos. O modelo é baixado no próprio painel, e cada
   evento sai do ar depois da data final.

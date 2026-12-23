@@ -159,6 +159,12 @@
   .dt > button { position: absolute; right: 3px; top: 50%; transform: translateY(-50%); width: 36px; height: 36px; border: 0; background: none; color: var(--gray-dark); cursor: pointer; display: grid; place-items: center; border-radius: 8px; }
   .dt > button:hover { color: var(--red); background: var(--red-soft); }
   .dt > input[type=date] { position: absolute; right: 0; bottom: 0; width: 1px; height: 1px; min-height: 0; padding: 0; border: 0; opacity: 0; pointer-events: none; }
+  .upload.many .drop { grid-template-columns: minmax(0, 1fr); padding: 14px 16px; } .upload.many .drop .file, .upload.many .drop .t { grid-column: 1; }
+  .up-list { display: grid; gap: 10px; max-height: 340px; overflow-y: auto; margin: 0 -6px; padding: 2px 6px; }
+  .up-one { display: grid; grid-template-columns: 48px minmax(0, 1fr) 38px; gap: 4px 10px; align-items: center; }
+  .up-one .pv { width: 48px; height: 60px; border-radius: 8px; background: #1F2427; object-fit: contain; } .up-one input { min-width: 0; }
+  .up-one .why { grid-column: 2 / 4; color: var(--red-dark); font-size: 13px; font-weight: 600; line-height: 1.4; } .up-one .why:empty { display: none; }
+  .up-one.now { background: var(--red-soft); border-radius: 10px; box-shadow: 0 0 0 5px var(--red-soft); }
   .bar { height: 8px; background: var(--line); border-radius: 4px; overflow: hidden; }
   .bar i { display: block; height: 100%; width: 0; background: var(--red); transition: width .2s; }
   .disk { font-size: 13px; color: var(--gray-dark); display: grid; gap: 8px; border-top: 1px solid var(--line); padding-top: 16px; }
@@ -564,21 +570,22 @@
       <div class="videos-grid">
         <div>
         <form class="panel upload" id="up-form">
-          <h3>Enviar vídeo ou foto</h3>
-          <div class="drop" id="drop" tabindex="0" role="button" aria-label="Escolher vídeo ou foto">
+          <h3>Enviar vídeos e fotos</h3>
+          <div class="drop" id="drop" tabindex="0" role="button" aria-label="Escolher vídeos ou fotos">
             <div class="ic"><svg class="i" viewBox="0 0 24 24"><path d="M12 16V4M7 9l5-5 5 5"/><path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg></div>
-            <div class="t" id="drop-text"><b>Escolha o vídeo ou a foto</b> ou arraste aqui</div>
-            <p class="hint">Vídeo MP4 ou MOV, até <b id="max-up">2,5 GB</b>. Foto JPG, PNG ou WebP, até 50 MB. Formato ideal: vertical 4:5 (1080×1350), o mesmo do feed do Instagram.</p>
+            <div class="t" id="drop-text"><b>Escolha os vídeos ou fotos</b> ou arraste aqui</div>
+            <p class="hint">Pode ser mais de um. Vídeo MP4 ou MOV, até <b id="max-up">2,5 GB</b>. Foto JPG, PNG ou WebP, até 50 MB. Formato ideal: vertical 4:5 (1080×1350), o mesmo do feed do Instagram.</p>
             <div class="file" id="file-name"></div>
-            <input type="file" id="file" accept="video/*,image/jpeg,image/png,image/webp" hidden>
+            <input type="file" id="file" accept="video/*,image/jpeg,image/png,image/webp" multiple hidden>
           </div>
           <div class="up-more" id="up-more" hidden>
-          <label class="f">Nome do anúncio<input type="text" id="up-title" placeholder="Ex.: Dezembro Laranja"></label>
+          <div class="f" id="up-many" hidden><span>Nome de cada um</span><div class="up-list" id="up-list"></div><p class="hint" style="margin:0;font-weight:400">As datas e os horários abaixo valem para todos. QR code e contagem entram depois, no Ajustar de cada item.</p></div>
+          <label class="f" id="up-title-wrap">Nome do anúncio<input type="text" id="up-title" placeholder="Ex.: Dezembro Laranja"></label>
           <div class="dates2">
             <div class="f"><label for="up-start">Começa em</label><span id="up-start-box"></span></div>
             <div class="f"><label for="up-end">Termina em</label><span id="up-end-box"></span></div>
           </div>
-          <label class="f" id="up-secs-wrap" hidden>Tempo da foto na tela (segundos)<input type="number" id="up-secs" min="3" max="120" value="10"></label>
+          <label class="f" id="up-secs-wrap" hidden>Tempo de cada foto na tela (segundos)<input type="number" id="up-secs" min="3" max="120" value="10"></label>
           <label class="check"><input type="checkbox" id="up-perm"> Campanha permanente: passa todo dia, sem data para sair</label>
           <div id="up-sched"></div>
           <details class="sched" id="up-qr"><summary>QR code e contagem (opcional): <b>sem nada por cima</b></summary><div style="padding-top:10px" id="up-arte"></div></details>
@@ -1218,14 +1225,18 @@
     $('up-perm').checked = false; upDates.hidden = false;
   }
   resetDates();
-  let file = null;
+  let file = null, many = []; // many: quando são dois ou mais, [{ f, photo, title, url, why }]
   // os campos só aparecem depois de escolher o arquivo, com uma prévia dele
   function showPicked(photo) {
     const old = $('drop').querySelector('.pic'); if (old) { URL.revokeObjectURL(old.src); old.remove(); }
-    $('up-form').classList.toggle('picked', !!file); $('up-more').hidden = !file;
-    $('drop-text').innerHTML = file ? '<b>Trocar arquivo</b>' : '<b>Escolha o vídeo ou a foto</b> ou arraste aqui';
-    $('file-name').textContent = file ? `${file.name} · ${fmtBytes(file.size)}` : '';
-    $('up-secs-wrap').hidden = !file || !photo; $('up-btn').disabled = !file;
+    const n = many.length;
+    $('up-form').classList.toggle('picked', !!file); $('up-form').classList.toggle('many', n > 1); $('up-more').hidden = !file;
+    $('drop-text').innerHTML = n > 1 ? '<b>Trocar arquivos</b>' : file ? '<b>Trocar arquivo</b>' : '<b>Escolha os vídeos ou fotos</b> ou arraste aqui';
+    $('file-name').textContent = n > 1 ? `${n} arquivos · ${fmtBytes(many.reduce((s, x) => s + x.f.size, 0))}` : file ? `${file.name} · ${fmtBytes(file.size)}` : '';
+    $('up-secs-wrap').hidden = !file || !photo; $('up-btn').disabled = !file; $('up-btn').textContent = n > 1 ? `Enviar os ${n}` : 'Enviar';
+    $('up-many').hidden = n < 2; $('up-title-wrap').hidden = $('up-qr').hidden = n > 1;
+    if (n > 1) return renderMany();
+    $('up-list').innerHTML = '';
     if (!file) return;
     const pic = document.createElement(photo ? 'img' : 'video');
     pic.className = 'pic'; pic.muted = true; if (photo) pic.alt = ''; else pic.preload = 'metadata';
@@ -1234,6 +1245,22 @@
     $('drop').prepend(pic);
     const big = pic.cloneNode(); big.className = ''; big.muted = true; big.onerror = () => big.remove();
     const v = upArte().querySelector('.artv'); v.querySelectorAll('img, video').forEach((x) => x.remove()); v.prepend(big);
+  }
+  function renderMany() {
+    $('up-list').innerHTML = many.map((x, i) => `<div class="up-one" data-i="${i}">${x.photo ? `<img class="pv" src="${x.url}" alt="" loading="lazy">` : `<video class="pv" src="${x.url}#t=1" preload="metadata" muted></video>`}<input type="text" maxlength="120" value="${esc(x.title)}" aria-label="Nome de ${esc(x.f.name)}"><button class="icon-btn danger" type="button" title="Tirar da lista" aria-label="Tirar ${esc(x.f.name)} da lista"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button><span class="why">${esc(x.why || '')}</span></div>`).join('');
+  }
+  $('up-list').oninput = (e) => { many[e.target.closest('.up-one').dataset.i].title = e.target.value; };
+  $('up-list').onclick = (e) => {
+    if (!e.target.closest('.icon-btn') || !$('up-bar').hidden) return;
+    setMany(many.filter((x, i) => i !== +e.target.closest('.up-one').dataset.i));
+  };
+  // um arquivo só usa o formulário de sempre, com nome, QR code e contagem
+  function setMany(list) {
+    many.filter((x) => !list.includes(x)).forEach((x) => URL.revokeObjectURL(x.url));
+    many = list; file = list[0]?.f || null;
+    if (list.length === 1) { $('up-title').value = list[0].title; URL.revokeObjectURL(list[0].url); many = []; }
+    else if (list.length) { $('up-title').value = ''; $('up-qr').open = false; $('up-arte').dataset.day = ''; resetArte(); }
+    showPicked(list.some((x) => x.photo));
   }
   const upArte = () => $('up-arte').firstElementChild;
   function resetArte(media = '') { $('up-arte').innerHTML = arteBox({ ...data?.config.arte, count: '' }, { media }); arteText(); }
@@ -1249,58 +1276,91 @@
   });
   $('up-qr').addEventListener('toggle', () => { if (upArte()) drawArte(upArte()); });
   function clearUp() {
+    many.forEach((x) => URL.revokeObjectURL(x.url)); many = [];
     file = null; $('file').value = ''; $('up-title').value = ''; $('up-secs').value = 10; $('up-qr').open = false; $('up-arte').dataset.day = '';
     resetArte(); resetDates(); resetSched(); showPicked();
   }
   $('up-cancel').onclick = clearUp;
-  const pick = (f) => {
-    if (!f || !$('up-bar').hidden) return; // durante o envio não troca de arquivo
-    const photo = /\.(jpe?g|png|webp)$/i.test(f.name);
-    if (!photo && !f.type.startsWith('video/') && !/\.(mp4|m4v|mov|webm)$/i.test(f.name)) return toast(/\.(heic|heif)$/i.test(f.name) ? 'Foto HEIC (iPhone) não abre na TV. Salve como JPG e envie de novo.' : 'Escolha um vídeo (MP4 ou MOV) ou uma foto (JPG, PNG ou WebP)', true);
+  const isPic = (f) => /\.(jpe?g|png|webp)$/i.test(f.name), nameOf = (f) => f.name.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ');
+  function fileError(f) {
+    const photo = isPic(f);
+    if (!photo && !f.type.startsWith('video/') && !/\.(mp4|m4v|mov|webm)$/i.test(f.name)) return /\.(heic|heif)$/i.test(f.name) ? 'Foto HEIC (iPhone) não abre na TV. Salve como JPG e envie de novo.' : 'Escolha um vídeo (MP4 ou MOV) ou uma foto (JPG, PNG ou WebP)';
     const max = photo ? 50 * 1048576 : data ? data.maxUploadMb * 1048576 : Infinity;
-    if (f.size > max) return toast(`O arquivo tem ${fmtBytes(f.size)}. O limite é ${fmtBytes(max)}.`, true);
-    file = f; showPicked(photo);
-    if (!$('up-title').value) $('up-title').value = f.name.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ');
+    return f.size > max ? `O arquivo tem ${fmtBytes(f.size)}. O limite é ${fmtBytes(max)}.` : '';
+  }
+  const UP_MAX = 30;
+  const pick = (files) => {
+    const all = [...files]; if (!all.length || !$('up-bar').hidden) return; // durante o envio não troca de arquivo
+    const good = all.filter((f) => !fileError(f)), bad = all.filter((f) => fileError(f));
+    if (!good.length) return toast(all.length > 1 ? 'Nenhum destes arquivos serve. Use MP4, MOV, JPG, PNG ou WebP.' : fileError(all[0]), true);
+    if (bad.length) toast(`${bad.length > 1 ? `${bad.length} arquivos ficaram` : `“${bad[0].name}” ficou`} de fora. ${bad.length > 1 ? 'Use MP4, MOV, JPG, PNG ou WebP.' : fileError(bad[0])}`, true);
+    else if (good.length > UP_MAX) toast(`São ${good.length} arquivos. Ficaram os ${UP_MAX} primeiros; envie o resto depois.`, true);
+    if (good.length > 1) { // na ordem do nome, que é a ordem em que entram na fila da TV
+      good.sort((a, b) => a.name.localeCompare(b.name, 'pt-BR', { numeric: true }));
+      return setMany(good.slice(0, UP_MAX).map((f) => ({ f, photo: isPic(f), title: nameOf(f), url: URL.createObjectURL(f) })));
+    }
+    if (many.length) setMany([]);
+    file = good[0]; showPicked(isPic(file));
+    if (!$('up-title').value) $('up-title').value = nameOf(file);
   };
   $('drop').onclick = () => $('file').click();
   $('drop').onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); $('file').click(); } };
-  $('file').onchange = () => pick($('file').files[0]);
+  $('file').onchange = () => { pick($('file').files); $('file').value = ''; };
   $('drop').ondragover = (e) => { e.preventDefault(); $('drop').classList.add('over'); };
   $('drop').ondragleave = () => $('drop').classList.remove('over');
-  $('drop').ondrop = (e) => { e.preventDefault(); $('drop').classList.remove('over'); pick(e.dataTransfer.files[0]); };
+  $('drop').ondrop = (e) => { e.preventDefault(); $('drop').classList.remove('over'); pick(e.dataTransfer.files); };
 
-  $('up-form').onsubmit = (e) => {
+  $('up-form').onsubmit = async (e) => {
     e.preventDefault();
-    if (!file) return;
+    if (!file || !$('up-bar').hidden) return;
     const perm = $('up-perm').checked, start = perm ? '' : readDate($('up-start').value), end = perm ? '' : readDate($('up-end').value);
     if (start === null || end === null) return toast('Confira as datas: use dia/mês/ano, como 05/01/2027', true);
     if (end && start > end) return toast('A data final é antes da inicial', true);
     const sched = readSched($('up-sched'));
     if (sched.from && sched.from === sched.to) return toast('O horário de início e de fim são iguais', true);
-    const fd = new FormData();
-    fd.append('days', sched.days.join(',')); fd.append('from', sched.from); fd.append('to', sched.to);
-    fd.append('title', $('up-title').value); fd.append('start', start); fd.append('end', end); fd.append('permanent', perm ? '1' : '');
-    if (!$('up-secs-wrap').hidden) fd.append('seconds', $('up-secs').value);
-    fd.append('link', linkOf(upArte())); fd.append('arte', upArte().dataset.arte);
-    fd.append('file', file);
-    const xhr = new XMLHttpRequest();
-    xhr.open('POST', '/api/admin/videos');
-    $('up-bar').hidden = false; $('up-btn').disabled = $('up-cancel').disabled = true; $('up-btn').textContent = 'Enviando… 0%';
-    xhr.upload.onprogress = (ev) => {
-      if (!ev.lengthComputable) return;
-      const p = Math.round(ev.loaded / ev.total * 100);
-      $('up-bar').firstElementChild.style.width = p + '%'; $('up-btn').textContent = `Enviando… ${p}%`;
+    const list = many.length ? [...many] : [{ f: file, photo: isPic(file), title: $('up-title').value }], n = list.length, failed = [];
+    const link = linkOf(upArte()), arte = upArte().dataset.arte, seconds = $('up-secs').value;
+    const lock = (on) => {
+      $('up-bar').hidden = !on; $('up-bar').firstElementChild.style.width = 0; $('up-btn').disabled = $('up-cancel').disabled = on;
+      $('up-list').querySelectorAll('input, button').forEach((x) => { x.disabled = on; });
     };
-    xhr.onloadend = async () => {
-      $('up-bar').hidden = true; $('up-bar').firstElementChild.style.width = 0; $('up-btn').textContent = 'Enviar'; $('up-cancel').disabled = false;
-      if (xhr.status === 401) return showLogin();
-      if (xhr.status !== 200) { $('up-btn').disabled = false; let m = 'Falha no envio'; try { m = JSON.parse(xhr.responseText).error || m; } catch {} return toast(m, true); }
-      const photo = !$('up-secs-wrap').hidden; clearUp();
-      toast(photo ? 'Foto enviada!' : 'Vídeo enviado! Convertendo para a TV…');
-      if (photo) await new Promise((ok) => setTimeout(ok, 700)); // a foto fica pronta quase na hora
-      refresh();
-    };
-    xhr.send(fd);
+    // um de cada vez: não disputam a internet, e se um falhar os outros seguem
+    const send = (x, i) => new Promise((done) => {
+      const fd = new FormData(), xhr = new XMLHttpRequest(), label = n > 1 ? `Enviando ${i + 1} de ${n}…` : 'Enviando…';
+      fd.append('days', sched.days.join(',')); fd.append('from', sched.from); fd.append('to', sched.to);
+      fd.append('title', x.title); fd.append('start', start); fd.append('end', end); fd.append('permanent', perm ? '1' : '');
+      if (x.photo) fd.append('seconds', seconds);
+      fd.append('link', link); fd.append('arte', arte); fd.append('file', x.f);
+      xhr.open('POST', '/api/admin/videos');
+      $('up-btn').textContent = `${label} 0%`; $('up-bar').firstElementChild.style.width = 0;
+      xhr.upload.onprogress = (ev) => {
+        if (!ev.lengthComputable) return;
+        const p = Math.round(ev.loaded / ev.total * 100);
+        $('up-bar').firstElementChild.style.width = p + '%'; $('up-btn').textContent = `${label} ${p}%`;
+      };
+      xhr.onloadend = () => { let m = 'Falha no envio'; try { m = JSON.parse(xhr.responseText).error || m; } catch {} done({ status: xhr.status, error: m }); };
+      xhr.send(fd);
+    });
+    lock(true);
+    for (const [i, x] of list.entries()) {
+      const row = $('up-list').children[i]; $('up-list').querySelector('.now')?.classList.remove('now');
+      if (row) { row.classList.add('now'); row.scrollIntoView({ block: 'nearest' }); }
+      const r = await send(x, i);
+      if (r.status === 401) { failed.push(...list.slice(i)); showLogin(); break; } // a sessão caiu: o que falta continua na lista
+      if (r.status !== 200) { x.why = r.error; failed.push(x); } else if (n > 1 && i < n - 1) refresh().catch(() => {});
+    }
+    lock(false);
+    const sent = n - failed.length;
+    if (failed.length) {
+      if (n > 1) setMany(failed); else $('up-btn').textContent = 'Enviar';
+      if (!$('app').hidden) toast(n > 1 ? `${sent ? `${sent} enviado${sent > 1 ? 's' : ''}. ` : ''}${failed.length} não ${failed.length > 1 ? 'foram' : 'foi'}: ${failed[0].why}` : failed[0].why, true);
+      if (!sent) return;
+    } else {
+      clearUp();
+      toast(n > 1 ? `${n} arquivos enviados!${list.some((x) => !x.photo) ? ' Convertendo os vídeos para a TV…' : ''}` : list[0].photo ? 'Foto enviada!' : 'Vídeo enviado! Convertendo para a TV…');
+    }
+    if (list.some((x) => x.photo)) await new Promise((ok) => setTimeout(ok, 700)); // a foto fica pronta quase na hora
+    if (!$('app').hidden) refresh();
   };
 
   // ------------------------------------------------ lista de vídeos
@@ -1508,7 +1568,7 @@
     document.querySelector('[data-seg=tips]').classList.toggle('dirty', edits['save-tips'].dirty);
   }
   for (const ev of ['input', 'change', 'click']) document.addEventListener(ev, () => { if (data) checkEdits(); });
-  addEventListener('beforeunload', (e) => { if (Object.values(edits).some((x) => x.dirty)) e.preventDefault(); });
+  addEventListener('beforeunload', (e) => { if (!$('up-bar').hidden || Object.values(edits).some((x) => x.dirty)) e.preventDefault(); }); // edição por salvar ou envio no meio
   // ao trocar de aba o texto continua lá, mas ainda não foi para a TV
   document.querySelector('nav').addEventListener('click', (e) => {
     const to = e.target.closest('[data-tab]')?.dataset.tab, pane = document.querySelector('[data-pane]:not([hidden])');
