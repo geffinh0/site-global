@@ -52,8 +52,9 @@ Precisa de HTTPS e de um navegador atualizado, com espaço para os arquivos.
 - **Dicas conforme o clima:** tempestade, chuva, ar seco, calor, sol forte e frio. Entram sozinhas quando o tempo pede, e os
   textos podem ser trocados. Sem medição recente, não aparecem.
 - **Rodapé:** recados curtos que correm junto com as notícias, com datas opcionais, e a velocidade da faixa.
-- **Fitas:** uma fita pequena com o nome da campanha ("Dezembro Vermelho", por exemplo), ao lado do logo. São 8 modelos
+- **Fitas:** uma fita pequena com o nome da campanha ("Dezembro Vermelho", por exemplo), ao lado do logo. São 9 modelos
   de cor livre, ou um ícone próprio (PNG, SVG, WebP ou JPG), com título e data para entrar e sair. Cabem duas por vez.
+  O modelo **Natal** traz junto uma neve leve no topo da TV.
 - **Fixar na TV:** deixa uma coisa só no destaque entre duas datas (vídeo, foto, comunicado, contagem, agenda
   ou a lista de aniversariantes, para a festa do mês) e depois volta ao normal.
 - **Configurações:** cidade do clima, fontes de notícias (várias ao mesmo tempo), cotações, tempo de cada página

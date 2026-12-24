@@ -42,6 +42,12 @@
   .fita span span { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .fita .par { font-size: 20px; gap: 10px; } .fita .par svg { width: 38px; height: 38px; } .fita .par img { max-height: 38px; max-width: 57px !important; }
 
+  /* neve da fita de Natal: só no topo branco, por trás de tudo, e some antes da previsão */
+  .neve { position: absolute; left: 0; right: 0; top: 0; height: 356px; overflow: hidden; -webkit-mask-image: linear-gradient(#000 55%, transparent); mask-image: linear-gradient(#000 55%, transparent); animation: surge 2s; }
+  .neve i { position: absolute; top: -30px; animation: neva linear infinite; will-change: transform; }
+  .neve svg { display: block; } .neve b { display: block; border-radius: 50%; background: #BFD3E2; }
+  @keyframes neva { 25% { transform: translate(14px, 100px) rotate(45deg); } 50% { transform: translate(0, 200px) rotate(90deg); } 75% { transform: translate(-14px, 300px) rotate(135deg); } to { transform: translate(0, 400px) rotate(180deg); } }
+
   .now {
     position: absolute; left: 56px; right: 56px; top: 128px; height: 222px;
     display: flex; align-items: flex-start; justify-content: space-between; gap: 40px;
@@ -317,11 +323,12 @@
     background: rgba(0,0,0,.72); color: #fff; padding: 14px 28px; border-radius: 40px; font-size: 22px; display: none;
   }
   .hint.on { display: block; }
-  @media (prefers-reduced-motion: reduce) { .clock .colon, .agenda.on .evs > *, .fest i, .fest svg { animation: none; } }
+  @media (prefers-reduced-motion: reduce) { .clock .colon, .agenda.on .evs > *, .fest i, .fest svg { animation: none; } .neve { display: none; } }
 </style>
 </head>
 <body>
 <div id="stage">
+  <div class="neve" id="neve" aria-hidden="true" hidden></div>
   <header>
     <img class="logo" src="/assets/logo-texto.png" alt="Grupo Global Care · Health Solutions">
     <div class="fita" id="fita"></div>
@@ -364,7 +371,7 @@
 
 <script src="/assets/qrcode.js"></script>
 <script src="/assets/horario.js"></script>
-<script src="/assets/fitas.js?2"></script>
+<script src="/assets/fitas.js?3"></script>
 <script src="/assets/dicas.js"></script>
 <script src="/assets/arte.js"></script>
 <script src="/assets/comunicado.js?2"></script>
@@ -942,9 +949,16 @@
     const text = !alone || !cut ? `<span><b>${esc(f.title)}</b></span>` : `<span>${esc(words.slice(0, cut).join(' '))}</span><span><b>${esc(words.slice(cut).join(' '))}</b></span>`;
     return `<div class="${alone ? (f.title.length > 24 ? 'long' : '') : 'par'}">${Fitas.svg(f.model, f.color, 58)}<span>${text}</span></div>`;
   }
+  // 30 flocos, cada um no seu ritmo: bolinhas espalhadas e, a cada cinco, um cristal (longe dos logos)
+  const snowHtml = () => [...Array(30)].map((_, i) => {
+    const x = i % 5 ? (i * 397 + 40) % 1080 : [545, 318, 1046, 610, 16, 660][i / 5], secs = 13 + (i * 7) % 9, size = i % 5 ? 6 + (i * 3) % 6 : 24;
+    const flake = i % 5 ? `<b style="width:${size}px;height:${size}px"></b>` : `<svg viewBox="0 0 24 24" width="${size}" height="${size}" fill="none" stroke="#A9C3D6" stroke-width="1.6" stroke-linecap="round"><path d="M12 2v20M3.3 7l17.4 10M3.3 17 20.7 7M9.5 3.8 12 6l2.5-2.2M9.5 20.2 12 18l2.5 2.2"/></svg>`;
+    return `<i style="left:${x}px;animation-duration:${secs}s;animation-delay:-${((i * 5.3) % secs).toFixed(1)}s">${flake}</i>`;
+  }).join('');
   function decorate() {
     renderInfo();
-    const html = state ? Fitas.active(state.ribbons, clock().today).map(fitaHtml).join('') : '';
+    const now = state ? Fitas.active(state.ribbons, clock().today) : [], html = now.map(fitaHtml).join('');
+    const snow = Fitas.snows(now); if (snow && !$('neve').innerHTML) $('neve').innerHTML = snowHtml(); $('neve').hidden = !snow;
     if (html !== fitaKey) { $('fita').innerHTML = fitaKey = html; fitFitas(); }
   }
   // título comprido não é cortado: diminui a letra até caber (mede de novo quando o ícone e as fontes carregam)

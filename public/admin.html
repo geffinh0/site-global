@@ -978,7 +978,7 @@
 </dialog>
 <div id="toast" role="status"></div>
 
-<script src="/assets/fitas.js?2"></script>
+<script src="/assets/fitas.js?3"></script>
 <script src="/assets/arte.js"></script>
 <script src="/assets/comunicado.js?2"></script>
 <script src="/assets/qrcode.js"></script>
@@ -2161,6 +2161,9 @@
   }
   document.querySelector('[data-pane="fitas"]').addEventListener('click', async (e) => {
     const model = e.target.closest('[data-model]')?.dataset.model, color = e.target.closest('[data-color]')?.dataset.color;
+    if (model === 'natal' && ribbon.model !== 'natal' && !ribbon.id && !$('ft-title').value.trim()) { // já vem pronta: é só conferir e adicionar
+      const last = data.today.slice(0, 4) + '-12-25'; ribbon.color = '#1E8449'; $('ft-title').value = 'Feliz Natal'; if (data.today <= last) $('ft-end').value = br(last);
+    }
     if (model || color) { Object.assign(ribbon, model ? { model } : { color }); renderModels(); if (model) document.querySelector(`[data-model="${model}"]`).focus(); }
     if (e.target.closest('#ft-send')) return $('ft-file').click();
     const file = e.target.closest('[data-del-icon]')?.dataset.delIcon;

@@ -5,7 +5,7 @@ self.addEventListener('install', (e) => e.waitUntil((async () => {
   const css = await (await fetch('/assets/fonts.css')).text();
   const fontes = [...css.matchAll(/url\(([^)]+)\)/g)].map((m) => '/assets/' + m[1]);
   const tela = await caches.open(TELA);
-  await tela.addAll(['/tv', '/assets/fonts.css', '/assets/qrcode.js', '/assets/horario.js', '/assets/fitas.js?2', '/assets/dicas.js',
+  await tela.addAll(['/tv', '/assets/fonts.css', '/assets/qrcode.js', '/assets/horario.js', '/assets/fitas.js?3', '/assets/dicas.js',
     '/assets/arte.js', '/assets/arte.css', '/assets/comunicado.js?2', '/assets/comunicado.css?2', '/assets/comunicado-topo.jpg', '/assets/be-care.png',
     '/assets/logo-texto.png', '/assets/marcas.png', '/assets/simbolo.png', ...fontes]);
   await self.skipWaiting();

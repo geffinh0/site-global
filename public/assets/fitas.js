@@ -20,6 +20,10 @@ const Fitas = (() => {
     marcador: ['Marcador', (c, d, p) => solid(`<path d="M30 8h40v84L50 75 30 92z" fill="${c}"/><path d="M30 8h40v9H30z" fill="${d}"/>`, p)],
     faixa: ['Faixa', (c, d, p) => solid(`<path d="M4 42h22v30H4l9-15zM96 42H74v30h22l-9-15z" fill="${d}"/><path d="M16 31h68v31H16z" fill="${c}"/>`, p)],
   };
+  // pinheirinho com neve nos galhos. Na TV, traz também a neve caindo no topo
+  MODELS.natal = ['Natal, com neve', (c, d, p) => solid(`<path d="M44 80h12v14H44z" fill="#8A5A3C"/><path d="M50 40 82 82H18z" fill="${d}"/><path d="M50 26 76 62H24z" fill="${c}"/><path d="M50 14 69 42H31z" fill="${d}"/>`, p)
+    + '<path d="M31 42c4 3.5 7-1.5 11 1.5s6 1 9-.5 6 2.5 9-1 5 1 9 0l-4-6H35zM24 62c5 4 8-1.5 13 1.5s9 1 13-.5 9 3 13-1 7 1.5 13 .5l-4.5-6h-43zM18 82c6 4.5 10-1.5 16 1.5s10 1 15-.5 11 3 16-1 9 2 17 0l-4.5-6h-55z" fill="#fff" stroke="#C3D2DE" stroke-width="1.5" stroke-linejoin="round"/><path d="M50 3l3.2 6.7 7.3 1-5.3 5.1 1.3 7.3-6.5-3.5-6.5 3.5 1.3-7.3-5.3-5.1 7.3-1z" fill="#F6B70E"/>'];
+  const snows = (list) => list.some((f) => f.model === 'natal');
   const isColor = (c) => /^#[0-9a-f]{6}$/i.test(c);
   // ícone enviado pelo painel: o modelo guarda o nome do arquivo ("icone:icone-1a2b.png")
   const file = (model) => /^icone:(icone-[0-9a-f]+\.png)$/.exec(model)?.[1] || '';
@@ -30,6 +34,6 @@ const Fitas = (() => {
   }
   // cabem duas ao lado do logo: ficam as que começaram por último
   const active = (list, today) => (list || []).filter((f) => f.start <= today && f.end >= today).sort((a, b) => b.start.localeCompare(a.start)).slice(0, 2);
-  return { models: Object.entries(MODELS).map(([id, [name]]) => ({ id, name })), has: (id) => Object.hasOwn(MODELS, id), isColor, file, svg, active };
+  return { models: Object.entries(MODELS).map(([id, [name]]) => ({ id, name })), has: (id) => Object.hasOwn(MODELS, id), isColor, file, svg, active, snows };
 })();
 if (typeof module !== 'undefined') module.exports = Fitas;
