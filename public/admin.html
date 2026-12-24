@@ -978,7 +978,7 @@
 </dialog>
 <div id="toast" role="status"></div>
 
-<script src="/assets/fitas.js"></script>
+<script src="/assets/fitas.js?2"></script>
 <script src="/assets/arte.js"></script>
 <script src="/assets/comunicado.js?2"></script>
 <script src="/assets/qrcode.js"></script>
@@ -1067,9 +1067,11 @@
   async function boot() {
     try { data = await api('GET', '/api/admin/data'); } catch { return; }
     $('login').hidden = true; $('app').hidden = false;
-    renderVideos(); if (!file) resetArte(); renderModel(); clearCom(); renderConfig(); renderAgenda(); renderAgendaConfig(); renderPeople(); renderCountdowns();
-    renderNotes(); pickRibbon(); renderPin(); renderTeam(); renderTips(); pickCert();
-    openTab(tabInUrl()); certPopup();
+    // cada parte por si: um erro em uma aba não deixa as outras em branco
+    for (const draw of [renderVideos, () => { if (!file) resetArte(); }, renderModel, clearCom, renderConfig, renderAgenda, renderAgendaConfig, renderPeople, () => renderCountdowns(),
+      () => renderNotes(), () => pickRibbon(), () => renderPin(), renderTeam, renderTips, () => pickCert(), () => openTab(tabInUrl()), certPopup]) {
+      try { draw(); } catch (err) { console.error(err); }
+    }
   }
   async function refresh() { data = await api('GET', '/api/admin/data'); renderVideos(); renderPin(); }
 
@@ -1086,14 +1088,19 @@
     toggleMenu(false);
     document.querySelectorAll('[data-pane]').forEach((p) => {
       p.hidden = p.dataset.pane !== name;
-      // só a prévia da aba aberta fica rodando
-      const tv = p.querySelector('iframe[data-tv]'); if (!tv) return;
-      if (p.hidden) { if (tv.src) { const n = tv.cloneNode(); n.removeAttribute('src'); tv.replaceWith(n); } } // troca o quadro para não sujar o Voltar
-      else if (!tv.getAttribute('src')) { tv.onload = () => { lastDraft = ''; showDraft(); }; tv.src = '/tv'; }
     });
+    runPreviews();
     if (name === 'fixar') renderPin();
     if (name === 'comunicados') loadTipNow();
     fitPreview();
+  }
+  // só a prévia que está à vista fica rodando: escondida, a tela da TV não tem tamanho para se montar
+  function runPreviews() {
+    document.querySelectorAll('iframe[data-tv]').forEach((tv) => {
+      const src = tv.getAttribute('src');
+      if (tv.closest('[hidden]')) { if (src) { const n = tv.cloneNode(); n.removeAttribute('src'); tv.replaceWith(n); } } // troca o quadro para não sujar o Voltar
+      else if (!src) { tv.onload = () => { lastDraft = ''; showDraft(); }; tv.src = '/tv'; }
+    });
   }
   function tabInUrl() { const n = location.hash.slice(1); return [...document.querySelectorAll('nav button')].some((b) => b.dataset.tab === n) ? n : 'videos'; }
   function toggleMenu(open) { $('menu').classList.toggle('open', open); $('menu-btn').setAttribute('aria-expanded', open); }
@@ -1582,7 +1589,7 @@
   function openSeg(name) {
     $('av-sub').textContent = SEGS[name];
     for (const k in SEGS) { $('av-' + k).hidden = k !== name; document.querySelector(`[data-seg=${k}]`).setAttribute('aria-pressed', k === name); }
-    fitPreview();
+    runPreviews(); fitPreview();
   }
   $('av-seg').onclick = (e) => { const b = e.target.closest('[data-seg]'); if (b) openSeg(b.dataset.seg); };
   openSeg('cards');

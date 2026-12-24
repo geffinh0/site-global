@@ -499,6 +499,7 @@
   }
   // a rolagem é uma animação só de transform, sem conta a cada quadro: 1 ms dela = 1 ponto, e a velocidade é o ritmo
   function moveTicker(html) {
+    if (!$('stage').getBoundingClientRect().width) { tickerKey = null; return; } // tela escondida: tenta de novo na próxima atualização
     const at = tickerMove?.html === html ? tickerMove.currentTime : 0;
     tickerMove?.cancel(); tickerMove = null;
     if (!html) return;
