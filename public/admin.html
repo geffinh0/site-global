@@ -846,13 +846,14 @@
       </div>
       <div class="cfg">
         <div class="panel">
-          <h3>Cidade do clima</h3>
+          <h3>Local do clima</h3>
           <p class="hint">Atual: <b id="city-now"></b></p>
           <form class="row" id="city-form">
-            <label class="f" style="flex:1;min-width:200px">Buscar cidade<input type="text" id="city-q" placeholder="Ex.: Campinas"></label>
+            <label class="f" style="flex:1;min-width:200px">Bairro, CEP ou cidade<input type="text" id="city-q" placeholder="Ex.: Pinheiros, São Paulo" maxlength="120"></label>
             <button class="btn ghost" type="submit">Buscar</button>
           </form>
           <div class="cities" id="cities"></div>
+          <p class="hint">Busca: © colaboradores do OpenStreetMap</p>
         </div>
 
         <div class="panel news">
@@ -2273,11 +2274,11 @@
     $('cities').innerHTML = '<div class="hint">Buscando…</div>';
     try {
       const list = await api('GET', '/api/admin/geocode?q=' + encodeURIComponent(q));
-      $('cities').innerHTML = list.length ? list.map((c, i) => `<button type="button" data-i="${i}"><b>${esc(c.name)}</b> · ${esc(c.region)} · ${esc(c.country)}</button>`).join('') : '<div class="hint">Nenhuma cidade encontrada.</div>';
+      $('cities').innerHTML = list.length ? list.map((c, i) => `<button type="button" data-i="${i}"><b>${esc(c.name)}</b> · ${esc(c.detail)}</button>`).join('') : '<div class="hint">Nada encontrado. Tente o bairro com a cidade, como "Pinheiros, São Paulo".</div>';
       $('cities').onclick = (ev) => {
         const b = ev.target.closest('button'); if (!b) return;
         pendingCity = list[b.dataset.i];
-        $('city-now').textContent = `${pendingCity.name} · ${pendingCity.region}`;
+        $('city-now').textContent = [pendingCity.name, pendingCity.region].filter(Boolean).join(' · ');
         $('cities').innerHTML = '';
       };
     } catch (err) { $('cities').innerHTML = `<div class="hint">${esc(err.message)}</div>`; }

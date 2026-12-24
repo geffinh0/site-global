@@ -1141,22 +1141,64 @@ app.put('/api/admin/fixar', requireAdmin, (req, res) => {
   res.json(db.pin);
 });
 
+// Local do clima: bairro, CEP, endereço ou cidade, pelo OpenStreetMap.
+// Sem resposta dele, a busca de cidades do Open-Meteo fica de reserva.
+const UF_ZONES = { AC: 'Rio_Branco', AM: 'Manaus', MS: 'Campo_Grande', MT: 'Cuiaba', RO: 'Porto_Velho', RR: 'Boa_Vista' };
+const ufZone = (uf) => `America/${UF_ZONES[uf] || 'Sao_Paulo'}`;
+async function searchPlaces(q, isCep) {
+  const u = new URL('https://nominatim.openstreetmap.org/search');
+  for (const [k, v] of Object.entries({ q, format: 'jsonv2', addressdetails: 1, limit: 8, layer: 'address', countrycodes: 'br', 'accept-language': 'pt-BR' })) u.searchParams.set(k, v);
+  const seen = new Set();
+  return (await getJson(u)).filter((r) => !isCep || (r.addresstype === 'postcode' && r.name === q)).map((r) => {
+    const a = r.address || {}, type = r.addresstype;
+    const uf = String(a['ISO3166-2-lvl4'] || '').slice(3);
+    const city = a.city || a.town || a.village || a.municipality;
+    if (!uf || !city) return null; // estado, região, país
+    const own = ['suburb', 'neighbourhood', 'quarter', 'district', 'city_district', 'hamlet'].includes(type);
+    const isCity = ['city', 'town', 'village', 'municipality'].includes(type);
+    const area = own ? r.name : isCity ? '' : a.suburb || a.neighbourhood || a.quarter || '';
+    const pos = { latitude: Number(r.lat), longitude: Number(r.lon), timezone: ufZone(uf) };
+    return area && area !== city ? { name: area, region: city, detail: `${city}, ${uf}`, ...pos } : { name: isCity ? r.name : city, region: uf, detail: uf, ...pos };
+  }).filter((p) => p && !seen.has(p.name + p.detail) && seen.add(p.name + p.detail));
+}
+// CEP que o mapa não conhece, ou conhece sem o bairro: descobre o bairro pelo CEP e procura o bairro
+async function placeByCep(cep) {
+  const c = await getJson(`https://brasilapi.com.br/api/cep/v2/${cep}`);
+  const area = String(c.neighborhood || '').split('/').map((x) => x.replace(/\.+$/, '').trim()).filter(Boolean).sort((a, b) => a.length - b.length)[0]; // "Nome comprido/Nome curto."
+  await new Promise((r) => setTimeout(r, 1000)); // o mapa pede no máximo uma busca por segundo
+  const found = await searchPlaces([area, c.city, c.state].filter(Boolean).join(', ')).catch(() => []);
+  if (found.length) return found.slice(0, 1);
+  const { latitude, longitude } = c.location?.coordinates || {};
+  if (!latitude || !longitude) return [];
+  const pos = { latitude: Number(latitude), longitude: Number(longitude), timezone: ufZone(c.state) };
+  return [area ? { name: area, region: c.city, detail: `${c.city}, ${c.state}`, ...pos } : { name: c.city, region: c.state, detail: c.state, ...pos }];
+}
+async function searchCities(q) {
+  const u = new URL('https://geocoding-api.open-meteo.com/v1/search');
+  u.searchParams.set('name', q.split(',')[0].trim());
+  u.searchParams.set('count', '6');
+  u.searchParams.set('language', 'pt');
+  return ((await getJson(u)).results || []).map((r) => {
+    const area = r.feature_code === 'PPLX' && r.admin2; // bairro
+    return { name: r.name, region: area || r.admin1 || '', detail: [area, r.admin1, r.country].filter(Boolean).join(', '), latitude: r.latitude, longitude: r.longitude, timezone: r.timezone };
+  });
+}
 app.get('/api/admin/geocode', requireAdmin, async (req, res) => {
-  const q = String(req.query.q || '').trim();
+  const q = String(req.query.q || '').trim().slice(0, 120);
   if (!q) return res.json([]);
-  try {
-    const u = new URL('https://geocoding-api.open-meteo.com/v1/search');
-    u.searchParams.set('name', q);
-    u.searchParams.set('count', '6');
-    u.searchParams.set('language', 'pt');
-    const j = await getJson(u);
-    res.json((j.results || []).map((r) => ({
-      name: r.name, region: r.admin1 || '', country: r.country || '',
-      latitude: r.latitude, longitude: r.longitude, timezone: r.timezone,
-    })));
-  } catch (err) {
-    res.status(502).json({ error: 'Não foi possível buscar a cidade agora.' });
+  const cep = /^\d{5}-?\d{3}$/.test(q) && q.replace('-', '');
+  const byMap = () => searchPlaces(`${cep.slice(0, 5)}-${cep.slice(5)}`, true);
+  const ways = cep ? [async () => (await byMap()).filter((p) => p.detail !== p.region), () => placeByCep(cep)] : [() => searchPlaces(q), () => searchCities(q)];
+  let answered = false;
+  for (const way of ways) {
+    try {
+      const list = await way();
+      answered = true;
+      if (list.length) return res.json(list);
+    } catch (err) { /* tenta o próximo */ }
   }
+  if (answered) return res.json([]);
+  res.status(502).json({ error: 'Não foi possível buscar o local agora.' });
 });
 
 // ---------------------------------------------------------------- conversão de vídeos

@@ -57,7 +57,7 @@ Precisa de HTTPS e de um navegador atualizado, com espaço para os arquivos.
   O modelo **Natal** traz junto uma neve leve no topo da TV.
 - **Fixar na TV:** deixa uma coisa só no destaque entre duas datas (vídeo, foto, comunicado, contagem, agenda
   ou a lista de aniversariantes, para a festa do mês) e depois volta ao normal.
-- **Configurações:** cidade do clima, fontes de notícias (várias ao mesmo tempo), cotações, tempo de cada página
+- **Configurações:** local do clima (bairro, CEP ou cidade), fontes de notícias (várias ao mesmo tempo), cotações, tempo de cada página
   e limpeza automática.
 - **Prévia:** mostra a tela da TV ao vivo. Rodapé, Fitas e Fixar têm uma prévia própria, antes de salvar.
 
