@@ -28,10 +28,11 @@ Precisa de HTTPS e de um navegador atualizado, com espaço para os arquivos.
 ## O que dá para fazer no painel
 
 - **Vídeos e fotos:** enviar (um ou vários de uma vez, até 30), ordenar, pausar, excluir e usar "Passar agora". Uma campanha **permanente** passa
-  todo dia, sem olhar as datas. Dá para limitar a certos **dias da semana e horários** (opcional): sem isso, passa sempre.
+  todo dia, sem olhar as datas. Uma linha no topo conta o que sai e o que entra nos **próximos 7 dias**, e avisa se algum dia ficar sem nada. Dá para limitar a certos **dias da semana e horários** (opcional): sem isso, passa sempre.
 - **Agenda cultural:** enviar uma planilha CSV com os eventos. O modelo é baixado no próprio painel, e cada
   evento sai do ar depois da data final.
 - **Aniversários:** planilha CSV com nome, dia e setor. A TV dá os parabéns no dia e mostra todos do mês.
+  Na segunda, lembra também quem fez aniversário no sábado e no domingo.
 - **Boas-vindas:** recebe quem acabou de entrar, nos primeiros dias. As pessoas entram uma a uma pelo painel ou por
   planilha CSV com nome, data de entrada e setor. A foto é opcional: o rosto é enquadrado no próprio painel. Ela é
   apagada com a pessoa ou algum tempo depois das boas-vindas (o mesmo prazo da limpeza automática).
@@ -55,6 +56,7 @@ Precisa de HTTPS e de um navegador atualizado, com espaço para os arquivos.
 - **Fitas:** uma fita pequena com o nome da campanha ("Dezembro Vermelho", por exemplo), ao lado do logo. São 9 modelos
   de cor livre, ou um ícone próprio (PNG, SVG, WebP ou JPG), com título e data para entrar e sair. Cabem duas por vez.
   O modelo **Natal** traz junto uma neve leve no topo da TV.
+- **O que é de hoje primeiro:** o aniversariante do dia, a contagem que chegou e quem entrou hoje aparecem mais que as outras páginas.
 - **Fixar na TV:** deixa uma coisa só no destaque entre duas datas (vídeo, foto, comunicado, contagem, agenda
   ou a lista de aniversariantes, para a festa do mês) e depois volta ao normal.
 - **Configurações:** local do clima (bairro, CEP ou cidade), fontes de notícias (várias ao mesmo tempo), cotações, tempo de cada página

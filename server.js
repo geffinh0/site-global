@@ -342,12 +342,17 @@ function parseBirthdays(buf) {
 }
 // só saem para a TV os aniversariantes do mês atual
 function birthdaysNow(today) {
-  const [year, month] = today.split('-');
-  const list = db.birthdays.filter((p) => p.day.startsWith(month)).map(({ name, sector, day }) => {
-    const date = `${year}-${day}`;
-    return { name, sector, date: isDate(date) ? date : `${year}-02-28` }; // 29/2 aparece em 28/2
-  }).sort((a, b) => a.date.localeCompare(b.date) || a.name.localeCompare(b.name));
-  return { today: list.filter((p) => p.date === today), month: list };
+  const inMonth = (at) => {
+    const [year, month] = at.split('-');
+    return db.birthdays.filter((p) => p.day.startsWith(month)).map(({ name, sector, day }) => {
+      const date = `${year}-${day}`;
+      return { name, sector, date: isDate(date) ? date : `${year}-02-28` }; // 29/2 aparece em 28/2
+    }).sort((a, b) => a.date.localeCompare(b.date) || a.name.localeCompare(b.name));
+  };
+  const list = inMonth(today), on = (at) => inMonth(at).filter((p) => p.date === at);
+  // na segunda, a TV lembra também quem fez aniversário no sábado e no domingo
+  const weekend = new Date(today).getUTCDay() === 1 ? [...on(addDays(today, -2)), ...on(addDays(today, -1))] : [];
+  return { today: list.filter((p) => p.date === today), weekend, month: list };
 }
 // boas-vindas: quem entrou há pouco tempo
 const TEAM_COLS = [
@@ -600,7 +605,7 @@ app.get('/api/state', (req, res) => {
     // o que começa nos próximos 3 dias: a TV já baixa
     soon: db.videos.filter((v) => !isLive(v, today) && v.start > today && isLive(v, v.start) && v.start <= addDays(today, 3)).map(forTv),
     events: db.config.agendaOn ? currentEvents(today) : [],
-    birthdays: db.config.birthdaysOn ? birthdaysNow(today) : { today: [], month: [] },
+    birthdays: db.config.birthdaysOn ? birthdaysNow(today) : { today: [], weekend: [], month: [] },
     team: teamNow(today),
     certificates: certsNow(today),
     countdowns: countdownsNow(today),
@@ -829,7 +834,7 @@ app.post('/api/admin/play-now', requireAdmin, (req, res) => {
     const today = todayIn(db.config.timezone), b = birthdaysNow(today);
     const why = {
       agenda: !db.config.agendaOn ? 'A agenda está desligada. Ligue e salve primeiro.' : !currentEvents(today).length && 'Nenhum evento em cartaz',
-      birthdays: !db.config.birthdaysOn ? 'Os aniversários estão desligados.' : !b.month.length && 'Ninguém da lista faz aniversário este mês',
+      birthdays: !db.config.birthdaysOn ? 'Os aniversários estão desligados.' : !b.month.length && !b.weekend.length && 'Ninguém da lista faz aniversário este mês',
       team: !teamNow(today).hello.some((p) => p.date <= today) && 'Ninguém entrou há pouco tempo',
       certificates: !certsNow(today).length && 'Nenhum certificado válido para mostrar',
       countdown: !countdownsNow(today).length && 'Nenhuma contagem para mostrar hoje',

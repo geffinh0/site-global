@@ -560,18 +560,24 @@
   // páginas do painel (agenda, aniversários, contagem): entra uma a cada X itens, em rodízio
   const PER_PAGE = 3;
   const chunk = (list, n) => Array.from({ length: Math.ceil(list.length / n) }, (_, i) => list.slice(i * n, (i + 1) * n));
+  // hoje: o que só vale no dia (parabéns, "É hoje!", primeiro dia de quem entrou) aparece mais que o resto
   const PAGES = {
     birthdays: () => [
-      ...chunk(state?.birthdays?.today || [], 3).map((list) => ({ party: list })),
+      ...chunk(state?.birthdays?.today || [], 3).map((list) => ({ party: list, hoje: true })),
+      ...chunk(state?.birthdays?.weekend || [], 3).map((list) => ({
+        party: list.map((p) => ({ ...p, sector: [new Date(p.date).getUTCDay() ? 'Sábado' : 'Domingo', p.sector].filter(Boolean).join(' · ') })),
+        wish: `Comemor${list.length > 1 ? 'aram' : 'ou'} no fim de semana.<br>Parabéns de toda a equipe!`, hoje: true,
+      })),
       ...chunk(state?.birthdays?.month || [], 12).map((list) => ({ month: list })),
     ],
     team: () => {
       if (!state?.team) return [];
       const { today } = clock();
-      return chunk(state.team.hello.filter((p) => p.date <= today && p.until >= today), 3).map((list) => ({ party: list, title: 'Boas-vindas!', wish: `Que bom ter você${list.length > 1 ? 's' : ''} com a gente!` }));
+      const here = state.team.hello.filter((p) => p.date <= today && p.until >= today), first = (p) => p.date === today;
+      return [here.filter(first), here.filter((p) => !first(p))].flatMap((group, i) => chunk(group, 3).map((list) => ({ party: list, title: 'Boas-vindas!', wish: `Que bom ter você${list.length > 1 ? 's' : ''} com a gente!`, hoje: !i })));
     },
     tip: () => (state?.config?.tipsOn === false ? [] : Dicas.active(info?.weather, state?.config?.tips, Date.now() + (state?.skew || 0)).map((t) => ({ tip: t }))),
-    countdown: () => (state?.countdowns || []).map((c) => ({ count: c })),
+    countdown: () => (state?.countdowns || []).map((c) => ({ count: c, hoje: c.days === 0 })),
     agenda: () => chunk(state?.events || [], PER_PAGE).map((list) => ({ events: list })),
     certificates: () => {
       if (!state?.certificates) return [];
@@ -580,7 +586,10 @@
     },
   };
   const KINDS = Object.keys(PAGES); // as que entram no rodízio
-  const pageAt = { birthdays: 0, team: 0, tip: 0, countdown: 0, agenda: 0, certificates: 0, pin: 0 };
+  PAGES.hoje = () => KINDS.flatMap((k) => PAGES[k]()).filter((p) => p.hoje);
+  // no rodízio, cada tipo mostra só o resto: o que é de hoje tem a sua vez
+  const pagesOf = (v) => (v.rest ? PAGES[v.kind]().filter((p) => !p.hoje) : PAGES[v.kind]());
+  const pageAt = { hoje: 0, birthdays: 0, team: 0, tip: 0, countdown: 0, agenda: 0, certificates: 0, pin: 0 };
   // fixado: a TV mostra só isto entre as datas escolhidas
   const pin = () => { const p = state?.pin, t = p && clock().today; return p && p.start <= t && p.until >= t ? p : null; };
   PAGES.pin = () => {
@@ -593,16 +602,25 @@
   const pinned = () => { const p = pin(); return !!p && (p.what === 'video' || PAGES.pin().length > 0); };
   const pinKey = () => (pinned() ? pin().what + ':' + pin().id : '');
   const pinItem = () => ({ ...(pin().what === 'video' ? pin().item : pageItem('pin')), pin: pinKey() });
-  let lastKind = -1, sincePage = 0;
+  let lastKind = -1, sincePage = 0, sinceAt = 0, lastToday = false;
   const hasPages = () => KINDS.some((k) => PAGES[k]().length);
   const isPage = (v) => v?.type === 'page';
   const pageItem = (kind) => ({ type: 'page', url: 'page', kind, seconds: (kind === 'agenda' || (kind === 'pin' && pin()?.what === 'agenda') ? state?.config?.agendaSeconds : state?.config?.slideSeconds) || 15 });
+  // o que é de hoje entra uma vez sim, outra não: o resto do rodízio nunca fica sem lugar
   function nextPage() {
+    const today = PAGES.hoje().length > 0;
+    if (today && !lastToday) { lastToday = true; return pageItem('hoje'); }
     for (let i = 1; i <= KINDS.length; i++) {
-      const k = (lastKind + i) % KINDS.length;
-      if (PAGES[KINDS[k]]().length) { lastKind = k; return pageItem(KINDS[k]); }
+      const k = (lastKind + i) % KINDS.length, item = { ...pageItem(KINDS[k]), rest: true };
+      if (pagesOf(item).length) { lastKind = k; lastToday = false; return item; }
     }
-    return null;
+    return today ? pageItem('hoje') : null;
+  }
+  // hora de uma página: depois de X itens, ou antes se eles forem longos (15 s por item, sem cortar nenhum).
+  // Com um item só no ar, entra uma página depois de cada vez dele: a tela não parece travada.
+  function pageTime(items) {
+    const every = state.config.agendaEvery || 3;
+    return sincePage >= every || (sincePage > 0 && (items === 1 || performance.now() - sinceAt >= every * 15000));
   }
   const qrCache = {};
   function qrSvg(link) {
@@ -618,8 +636,8 @@
     if (forcedNext) { const v = forcedNext; forcedNext = null; return v; }
     if (pinned()) return pinItem();
     const list = vids(); if (!list.length) return null;
-    if (sincePage >= (state.config.agendaEvery || 3) && hasPages()) return nextPage();
-    sincePage++;
+    if (pageTime(list.length) && hasPages()) return nextPage();
+    if (!sincePage++) sinceAt = performance.now();
     idx = idx % list.length;
     const v = list[idx];
     idx = (idx + 1) % list.length;
@@ -821,7 +839,7 @@
   };
   const arts = {}; // artes de contagem e certificados já abertos
   function playPage(v) {
-    const list = PAGES[v.kind]();
+    const list = pagesOf(v);
     if (!list.length) { advance(); return; }
     const i = pageAt[v.kind] % list.length, pg = list[i], file = pg.count?.art || pg.cert?.file, art = file && `/uploads/${file}`;
     if (art && !(art in arts)) { // o item anterior fica na tela até a arte abrir; se não abrir, vai o fundo vermelho
@@ -878,7 +896,7 @@
       else if (hasPages()) idle();
       return;
     }
-    if (isPage(now)) { if (!PAGES[now.kind]().length) advance(); return; }
+    if (isPage(now)) { if (!pagesOf(now).length) advance(); return; }
     // o link da campanha pode ter mudado no painel
     const v = list.find((x) => x.url === now.url);
     if (isText(v)) { if (v.title + v.text + v.link + v.side !== now.title + now.text + now.link + now.side) { now = { ...v, forced: now.forced }; drawText(v); } }
@@ -895,7 +913,8 @@
     if (state.today === today) return;
     state.today = today;
     state.events = state.events.filter((e) => e.end >= today);
-    const b = state.birthdays;
+    const b = state.birthdays, day = Date.parse(today), ago = (p) => Math.round((day - Date.parse(p.date)) / 86400000);
+    b.weekend = new Date(today).getUTCDay() === 1 ? (b.month || []).filter((p) => ago(p) === 1 || ago(p) === 2) : [];
     b.month = (b.month || []).filter((p) => p.date.slice(0, 7) === today.slice(0, 7));
     b.today = b.month.filter((p) => p.date === today);
     const left = (c) => ({ ...c, days: Math.round((Date.parse(c.date) - Date.parse(today)) / 86400000) });

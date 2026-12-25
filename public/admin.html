@@ -176,6 +176,8 @@
   .list-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 4px 0 14px; }
   .list-head .count { font-size: 13px; color: var(--gray-dark); font-weight: 600; }
   #videos, #coms { display: grid; gap: 12px; }
+  .semana { background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 13px 18px; margin: 0 0 18px; font-size: 14px; line-height: 1.55; color: var(--gray-dark); font-weight: 500; overflow-wrap: anywhere; }
+  .semana b { color: var(--ink); font-weight: 600; } .semana .falta { color: var(--amber); font-weight: 600; }
   .vid-head { display: flex; align-items: baseline; justify-content: space-between; gap: 4px 12px; flex-wrap: wrap; padding: 4px 0 0; }
   * + .vid-head { margin-top: 20px; }
   .vid-head h3 { margin: 0; }
@@ -607,6 +609,7 @@
         </div>
 
         <div>
+          <p class="semana" id="semana" hidden></p>
           <div id="videos"></div>
         </div>
       </div>
@@ -709,7 +712,7 @@
     <div data-pane="niver" hidden>
       <div class="head">
         <h2>Aniversários</h2>
-        <p class="sub">A TV dá os parabéns no dia e mostra todos os aniversariantes do mês. A lista vale para o ano todo.</p>
+        <p class="sub">A TV dá os parabéns no dia e mostra todos os aniversariantes do mês. Na segunda, lembra também quem fez no fim de semana. A lista vale para o ano todo.</p>
       </div>
       <div class="videos-grid">
         <div class="side">
@@ -869,7 +872,7 @@
 
         <div class="panel">
           <h3>Páginas no meio dos vídeos</h3>
-          <p class="hint">Agenda, aniversários, boas-vindas, certificados, contagem e dicas do clima se revezam: entra uma por vez.</p>
+          <p class="hint">Agenda, aniversários, boas-vindas, certificados, contagem e dicas do clima se revezam: entra uma por vez. O que é de hoje, como o aniversariante do dia, aparece mais. Com vídeos longos, a página entra antes, sem cortar nenhum.</p>
           <label class="f">Mostrar uma página a cada quantos vídeos, fotos ou comunicados<input type="number" id="c-every" min="1" max="50"></label>
           <label class="f">Tempo de cada página, menos a agenda (segundos)<input type="number" id="c-slide" min="4" max="120"></label>
         </div>
@@ -1438,13 +1441,31 @@
   const GROUPS = [['envio', 'Envios'], ['ar', 'Na programação'], ['depois', 'Vão entrar'], ['fora', 'Fora do ar']];
   const groupOf = (v) => v.status === 'processing' || v.status === 'error' ? 'envio' : v.live ? 'ar' : v.active && !(v.last && v.last < data.today) ? 'depois' : 'fora';
   const onAirText = () => { const n = data.videos.filter((v) => v.onNow).length; return n ? `${n} no ar agora, em sequência` : 'Nada no ar agora'; };
+  // próximos 7 dias: o que sai, o que entra e os dias em que não sobra nada. Sem novidade, a linha some
+  function weekAhead() {
+    const NAMES = ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado'];
+    const days = [...Array(7)].map((_, i) => new Date(Date.parse(data.today) + i * 86400000).toISOString().slice(0, 10));
+    const name = (i) => (i < 2 ? ['hoje', 'amanhã'][i] : NAMES[new Date(days[i]).getUTCDay()]);
+    const on = (i) => (i < 2 ? name(i) : `${/o$/.test(name(i)) ? 'no' : 'na'} ${name(i)}`);
+    const items = data.videos.filter((v) => v.active && v.status !== 'error').map((v) => ({ title: v.title.length > 42 ? v.title.slice(0, 40).trim() + '…' : v.title, from: v.permanent ? '' : v.start || '', to: v.last || '' }))
+      .filter((v) => !v.to || v.to >= data.today);
+    const said = [], join = (l) => (l.length > 3 ? [...l.slice(0, 2), `mais ${l.length - 2}`] : l).join(', ').replace(/, ([^,]*)$/, ' e $1');
+    const tell = (list, text) => { if (list.length) said.push(text(join(list.map((v) => `<b>${esc(v.title)}</b>`)), list.length > 1)); };
+    days.forEach((d, i) => tell(items.filter((v) => v.to === d && v.from <= data.today), (who, many) => `${who} ${many ? 'ficam' : 'fica'} até ${name(i)}.`));
+    days.forEach((d, i) => i && tell(items.filter((v) => v.from === d), (who, many) => `${who} ${many ? 'entram' : 'entra'} ${on(i)}.`));
+    const free = days.map((d) => !items.some((v) => v.from <= d && (!v.to || v.to >= d))), a = free.indexOf(true), z = free.indexOf(false, a), none = 'nenhum vídeo, foto ou comunicado.';
+    const cap = (t) => t[0].toUpperCase() + t.slice(1);
+    const gap = a < 0 ? '' : z < 0 ? (a ? `A partir de ${name(a)}, ${none}` : `Nenhum vídeo, foto ou comunicado programado.`) : z - a === 1 ? `${cap(on(a))}, ${none}` : z - a === 2 ? `${cap(on(a))} e ${on(z - 1)}, ${none}` : `De ${name(a)} a ${name(z - 1)}, ${none}`;
+    return data.videos.length && (said.length || gap) ? ['Próximos 7 dias:', ...said, gap && `<span class="falta">${gap}</span>`].filter(Boolean).join(' ') : '';
+  }
+  function renderWeek() { const t = weekAhead(); $('semana').innerHTML = t; $('semana').hidden = !t; }
   // resumo do item: quando passa e por quanto tempo
   function whenText(v) {
     const short = (d) => br(d).slice(0, 5), dates = v.permanent ? 'Permanente' : v.start && v.end ? `${short(v.start)} a ${short(v.end)}` : v.end ? `Até ${short(v.end)}` : v.start ? `A partir de ${short(v.start)}` : 'Sem data para sair';
     return [dates, (v.days?.length || v.from || v.to) && schedText(v), (v.type === 'image' || v.type === 'text') && `${v.seconds} segundos`, v.link && 'com QR code', v.arte?.count && v.type !== 'text' && `contagem até ${br(v.arte.count).slice(0, 5)}`].filter(Boolean).join(' · ');
   }
   function renderVideos() {
-    renderDisk(); schedulePoll();
+    renderDisk(); schedulePoll(); renderWeek();
     renderList($('videos'), data.videos, `<div class="empty"><div class="ic">${I.film}</div><b>Nada na programação ainda</b><span>Escolha um arquivo em “Enviar vídeo ou foto” ou escreva um comunicado.</span></div>`, 'Nada no ar agora.');
     renderList($('coms'), data.videos.filter((v) => v.type === 'text'), `<div class="empty"><div class="ic">${ICO_MSG}</div><b>Nenhum comunicado ainda</b><span>Escreva o primeiro em “Novo comunicado”.</span></div>`, 'Nenhum comunicado no ar agora.');
     fitComs();
@@ -1529,7 +1550,7 @@
         data = await api('GET', '/api/admin/data');
         const nv = data.videos.find((x) => x.id === id), p = row.querySelector('.line1 .pill');
         if (nv) { row.querySelector('.adj summary b').textContent = whenText(nv); if (p) p.outerHTML = status(nv); }
-        if ($('v-count')) $('v-count').textContent = onAirText(); renderPin();
+        if ($('v-count')) $('v-count').textContent = onAirText(); renderPin(); renderWeek();
       } catch (err) { toast(err.message, true); }
     });
     box.addEventListener('change', async (e) => {
@@ -1549,7 +1570,7 @@
           if (nv && pill) pill.outerHTML = status(nv);
           if (nv) row.querySelector('.adj summary b').textContent = whenText(nv);
           if (nv?.type === 'text') { row.querySelector('.thumb').outerHTML = thumb(nv); fitComs(); }
-          if ($('v-count')) $('v-count').textContent = onAirText(); renderPin();
+          if ($('v-count')) $('v-count').textContent = onAirText(); renderPin(); renderWeek();
         }
       } catch (err) { toast(err.message, true); if (el.classList.contains('dtx')) el.classList.add('bad'); if (sched) refresh(); if (f === 'link') el.value = data.videos.find((x) => x.id === id)?.link || ''; }
     });
